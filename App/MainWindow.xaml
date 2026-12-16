@@ -1,0 +1,67 @@
+<Window x:Class="QuestWeaver.Desktop.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="QuestWeaver" Width="1000" Height="760" MinWidth="640" MinHeight="480"
+ Background="{StaticResource Paper}" FontFamily="Segoe UI" FontSize="15">
+ <DockPanel Margin="24">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+   <TextBlock Text="QuestWeaver" FontSize="32" FontWeight="SemiBold"/>
+   <TextBlock Text="More quests. Fewer trips." Foreground="{StaticResource Accent}"/>
+   <TextBlock x:Name="Summary" Margin="0,12,0,0" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+  </StackPanel>
+  <TabControl x:Name="Tabs" Background="{StaticResource Paper}">
+   <TabItem Header="_Next Trip">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="Next" Margin="18"/>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem Header="_Route">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Route" Margin="18"/></ScrollViewer>
+   </TabItem>
+   <TabItem Header="_Quest Log">
+    <DockPanel Margin="18">
+     <StackPanel DockPanel.Dock="Top">
+      <TextBlock x:Name="Coverage" Margin="0,0,0,8"/>
+      <TextBlock Text="Filter quests"/>
+      <TextBox x:Name="Filter" AutomationProperties.Name="Filter quests" TextChanged="FilterChanged" Margin="0,2,0,8" Padding="6"/>
+     </StackPanel>
+     <ListBox x:Name="QuestList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+              AutomationProperties.Name="Quest log" SelectionChanged="QuestSelected"/>
+    </DockPanel>
+   </TabItem>
+   <TabItem x:Name="SetupTab" Header="_Setup">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel Margin="18">
+      <TextBlock Text="Connect RuneLite" FontSize="24" FontWeight="SemiBold"/>
+      <TextBlock Margin="0,8,0,8" Text="Install Character Export from the RuneLite Plugin Hub. Sign in on the character you want to plan for, then open its bank once. Quest Helper is optional for in-game steps. Mobile progress appears here after your next RuneLite login and export."/>
+      <TextBlock Text="Export folder"/>
+      <ComboBox x:Name="Folders" AutomationProperties.Name="Character export folder" DisplayMemberPath="Label" Margin="0,4,0,4"/>
+      <WrapPanel>
+       <Button Content="_Use selected" Click="UseSelected"/>
+       <Button Content="_Browse…" Click="Browse"/>
+       <Button Content="_Refresh exports" Click="RefreshClicked"/>
+       <Button Content="Try _demo" Click="DemoClicked"/>
+      </WrapPanel>
+      <TextBlock x:Name="Datasets" Margin="0,8,0,12" AutomationProperties.LiveSetting="Polite"/>
+      <CheckBox x:Name="Iron" Content="Avoid GE purchases (Ironman or self-supplied)" Margin="0,0,0,8"/>
+      <CheckBox x:Name="Guild" Content="I have Warriors’ Guild access" Margin="0,0,0,8"/>
+      <CheckBox x:Name="Pie" Content="I can use a summer pie for Regicide’s Agility gate" Margin="0,0,0,8"/>
+      <CheckBox x:Name="Tyras" Content="I am currently at Port Tyras" Margin="0,0,0,8"/>
+      <StackPanel Orientation="Horizontal">
+       <Label Content="Quest points" Target="{Binding ElementName=Points}"/>
+       <TextBox x:Name="Points" Width="62" Padding="4" Margin="0,0,16,0"/>
+       <Label Content="Reserve slots" Target="{Binding ElementName=Slots}"/>
+       <TextBox x:Name="Slots" Width="62" Padding="4"/>
+      </StackPanel>
+      <WrapPanel>
+       <Button Content="_Save preferences" Click="SavePreferences"/>
+       <Button x:Name="WikiRefresh" Content="Refresh _Wiki catalogue" Click="WikiClicked"/>
+      </WrapPanel>
+      <TextBlock x:Name="SetupMessage" Margin="0,8,0,4"/>
+      <TextBlock Text="QuestWeaver stores preferences and checkpoints on this PC. Wiki refresh requests contain public page information only."/>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>

@@ -1,0 +1,83 @@
+{
+  "exported_at": "2026-06-01T12:00:00+00:00",
+  "plugin_version": "fixture",
+  "session_id": "anonymous",
+  "reason": "manual",
+  "stats": {
+    "Cooking": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Crafting": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Mining": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Prayer": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Magic": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Agility": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Thieving": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Herblore": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Farming": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Hunter": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Ranged": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Hitpoints": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Smithing": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Strength": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    },
+    "Attack": {
+      "real_level": 12,
+      "boosted_level": 12,
+      "experience": 1584
+    }
+  }
+}

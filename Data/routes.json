@@ -1,0 +1,1039 @@
+[
+  {
+    "name": "Cook's Assistant",
+    "stops": [
+      {
+        "key": "cake",
+        "region": "Lumbridge",
+        "objective": "Bring the ingredients to the cook in Lumbridge Castle.",
+        "needs": [
+          {
+            "name": "Egg"
+          },
+          {
+            "name": "Bucket of milk"
+          },
+          {
+            "name": "Pot of flour"
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Cooking",
+        "xp": 300
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Sheep Shearer",
+    "stops": [
+      {
+        "key": "wool",
+        "region": "Lumbridge",
+        "objective": "Give Fred the Farmer 20 balls of wool.",
+        "needs": [
+          {
+            "name": "Ball of wool",
+            "quantity": 20
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Crafting",
+        "xp": 150
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "The Restless Ghost",
+    "stops": [
+      {
+        "key": "amulet",
+        "region": "Lumbridge",
+        "objective": "Talk to Father Aereck, then Father Urhney in the swamp.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Ghostspeak amulet",
+            "quantity": 1,
+            "ge": false,
+            "consume": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "skull",
+        "region": "Wizards’ Tower",
+        "objective": "Speak to the ghost first, then collect its skull from the tower basement.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Ghost’s skull",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "return",
+        "region": "Lumbridge",
+        "objective": "Return the skull to the coffin.",
+        "needs": [
+          {
+            "name": "Ghost’s skull",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Ghostspeak amulet",
+            "quantity": 1,
+            "ge": false,
+            "consume": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Prayer",
+        "xp": 1125
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Rune Mysteries",
+    "stops": [
+      {
+        "key": "package",
+        "region": "Lumbridge",
+        "objective": "Collect Duke Horacio’s air talisman.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Air talisman",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "sedridor",
+        "region": "Wizards’ Tower",
+        "objective": "Hand the talisman to Sedridor and take his research package.",
+        "needs": [
+          {
+            "name": "Air talisman"
+          }
+        ],
+        "produces": [
+          {
+            "name": "Research package",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "aubury",
+        "region": "Varrock",
+        "objective": "Give the package to Aubury and collect his notes.",
+        "needs": [
+          {
+            "name": "Research package",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "produces": [
+          {
+            "name": "Research notes",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "notes",
+        "region": "Wizards’ Tower",
+        "objective": "Deliver the research notes to Sedridor.",
+        "needs": [
+          {
+            "name": "Research notes",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [],
+    "points": 1,
+    "unlocks": [
+      "Rune essence mine"
+    ]
+  },
+  {
+    "name": "Doric's Quest",
+    "stops": [
+      {
+        "key": "delivery",
+        "region": "Falador",
+        "objective": "Give Doric the ores and clay.",
+        "needs": [
+          {
+            "name": "Clay",
+            "quantity": 6
+          },
+          {
+            "name": "Copper ore",
+            "quantity": 4
+          },
+          {
+            "name": "Iron ore",
+            "quantity": 2
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Mining",
+        "xp": 1300
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Imp Catcher",
+    "stops": [
+      {
+        "key": "beads",
+        "region": "Wizards’ Tower",
+        "objective": "Give Wizard Mizgog the four beads.",
+        "needs": [
+          {
+            "name": "Black bead"
+          },
+          {
+            "name": "Red bead"
+          },
+          {
+            "name": "White bead"
+          },
+          {
+            "name": "Yellow bead"
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Magic",
+        "xp": 875
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Witch's Potion",
+    "stops": [
+      {
+        "key": "potion",
+        "region": "Rimmington",
+        "objective": "Bring Hetty the ingredients and drink from the cauldron.",
+        "needs": [
+          {
+            "name": "Burnt meat"
+          },
+          {
+            "name": "Eye of newt"
+          },
+          {
+            "name": "Onion"
+          },
+          {
+            "name": "Rat tail",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Magic",
+        "xp": 325
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Goblin Diplomacy",
+    "stops": [
+      {
+        "key": "armour",
+        "region": "Goblin Village",
+        "objective": "Show the generals orange, blue and undyed goblin mail.",
+        "needs": [
+          {
+            "name": "Orange dye"
+          },
+          {
+            "name": "Blue dye"
+          },
+          {
+            "name": "Goblin mail",
+            "quantity": 3,
+            "ge": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Crafting",
+        "xp": 200
+      }
+    ],
+    "points": 5
+  },
+  {
+    "name": "Pirate's Treasure",
+    "stops": [
+      {
+        "key": "rum",
+        "region": "Port Sarim",
+        "objective": "Use the guide to smuggle Karamjan rum to Redbeard Frank.",
+        "needs": [
+          {
+            "name": "Coins",
+            "quantity": 60,
+            "stack": true
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      },
+      {
+        "key": "chest",
+        "region": "Varrock",
+        "objective": "Open the chest upstairs at the Blue Moon Inn using Frank’s key.",
+        "needs": [],
+        "produces": [],
+        "minutes": 5
+      },
+      {
+        "key": "treasure",
+        "region": "Falador",
+        "objective": "Dig in Falador Park and complete the quest.",
+        "needs": [
+          {
+            "name": "Spade",
+            "quantity": 1,
+            "consume": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "The Knight's Sword",
+    "stops": [
+      {
+        "key": "sword",
+        "region": "Falador",
+        "objective": "Use the guide to replace the squire’s sword. Verify ice dungeon supplies.",
+        "needs": [
+          {
+            "name": "Redberry pie"
+          },
+          {
+            "name": "Iron bar",
+            "quantity": 2
+          },
+          {
+            "name": "Pickaxe",
+            "quantity": 1,
+            "consume": false,
+            "alternatives": [
+              "Bronze pickaxe",
+              "Iron pickaxe",
+              "Rune pickaxe"
+            ]
+          }
+        ],
+        "produces": [],
+        "minutes": 20
+      }
+    ],
+    "requires": [],
+    "gates": [
+      {
+        "skill": "Mining",
+        "level": 10,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Smithing",
+        "xp": 12725
+      }
+    ],
+    "points": 1,
+    "manual": true
+  },
+  {
+    "name": "Waterfall Quest",
+    "stops": [
+      {
+        "key": "waterfall",
+        "region": "Baxtorian Falls",
+        "objective": "Complete the waterfall guide. Confirm survival gear and leave space for quest items.",
+        "needs": [
+          {
+            "name": "Rope",
+            "quantity": 1
+          },
+          {
+            "name": "Air rune",
+            "quantity": 6,
+            "stack": true
+          },
+          {
+            "name": "Water rune",
+            "quantity": 6,
+            "stack": true
+          },
+          {
+            "name": "Earth rune",
+            "quantity": 6,
+            "stack": true
+          }
+        ],
+        "produces": [],
+        "minutes": 25
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Attack",
+        "xp": 13750
+      },
+      {
+        "skill": "Strength",
+        "xp": 13750
+      }
+    ],
+    "points": 1,
+    "manual": true
+  },
+  {
+    "name": "Tree Gnome Village",
+    "stops": [
+      {
+        "key": "village",
+        "region": "Tree Gnome Village",
+        "objective": "Use the guide to help the gnomes and return the orbs. Verify combat preparation.",
+        "needs": [
+          {
+            "name": "Logs",
+            "quantity": 6
+          }
+        ],
+        "produces": [],
+        "minutes": 25
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Attack",
+        "xp": 11450
+      }
+    ],
+    "points": 2,
+    "manual": true,
+    "unlocks": [
+      "Spirit trees"
+    ]
+  },
+  {
+    "name": "The Grand Tree",
+    "stops": [
+      {
+        "key": "tree",
+        "region": "Tree Gnome Stronghold",
+        "objective": "Use the guide to investigate and save the Grand Tree. Verify combat preparation.",
+        "needs": [],
+        "produces": [],
+        "minutes": 35
+      }
+    ],
+    "requires": [],
+    "gates": [
+      {
+        "skill": "Agility",
+        "level": 25,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Attack",
+        "xp": 18400
+      },
+      {
+        "skill": "Agility",
+        "xp": 7900
+      },
+      {
+        "skill": "Magic",
+        "xp": 2150
+      }
+    ],
+    "points": 5,
+    "manual": true,
+    "unlocks": [
+      "Gnome gliders"
+    ]
+  },
+  {
+    "name": "Regicide",
+    "stops": [
+      {
+        "key": "entry",
+        "region": "Underground Pass",
+        "objective": "Follow the guide through the Underground Pass and reach the Tyras camp.",
+        "needs": [
+          {
+            "name": "Rope",
+            "quantity": 2
+          },
+          {
+            "name": "Spade",
+            "quantity": 1,
+            "consume": false
+          },
+          {
+            "name": "Tinderbox",
+            "quantity": 1,
+            "consume": false
+          }
+        ],
+        "produces": [],
+        "minutes": 22
+      },
+      {
+        "key": "tar",
+        "region": "Tirannwn",
+        "objective": "Collect sulphur, fill a barrel with coal-tar, and speak to Lord Iorwerth.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Barrel of coal-tar",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Sulphur",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 12
+      },
+      {
+        "key": "distil",
+        "region": "Rimmington",
+        "objective": "Use the Chemist’s still to distil plain naphtha. Verify the fuel and bring the coal in loads if needed.",
+        "needs": [
+          {
+            "name": "Barrel of coal-tar",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Coal",
+            "quantity": 20
+          }
+        ],
+        "produces": [
+          {
+            "name": "Naphtha",
+            "ge": false
+          }
+        ],
+        "minutes": 12
+      },
+      {
+        "key": "bomb",
+        "region": "Rimmington",
+        "objective": "Use one plain naphtha to assemble the Regicide barrel bomb. Leave any spare naphtha plain.",
+        "needs": [
+          {
+            "name": "Naphtha",
+            "ge": false,
+            "alternatives": [
+              "Barrel of naphtha"
+            ]
+          },
+          {
+            "name": "Sulphur",
+            "ge": false
+          },
+          {
+            "name": "Limestone"
+          },
+          {
+            "name": "Pot"
+          },
+          {
+            "name": "Pestle and mortar",
+            "consume": false
+          },
+          {
+            "name": "Gloves",
+            "consume": false,
+            "alternatives": [
+              "Leather gloves"
+            ]
+          },
+          {
+            "name": "Strip of cloth"
+          }
+        ],
+        "produces": [
+          {
+            "name": "Barrel bomb",
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "return",
+        "region": "Tirannwn",
+        "objective": "Return overland through the Underground Pass, use the bomb and finish with King Lathas.",
+        "needs": [
+          {
+            "name": "Barrel bomb",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Rope",
+            "quantity": 2
+          },
+          {
+            "name": "Tinderbox",
+            "quantity": 1,
+            "consume": false
+          }
+        ],
+        "produces": [],
+        "minutes": 25
+      }
+    ],
+    "requires": [
+      "Underground Pass"
+    ],
+    "gates": [
+      {
+        "skill": "Crafting",
+        "level": 10,
+        "boost": 0
+      },
+      {
+        "skill": "Agility",
+        "level": 56,
+        "boost": 5
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Agility",
+        "xp": 13750
+      }
+    ],
+    "points": 3,
+    "manual": true,
+    "unlocks": [
+      "Inbound Port Tyras charter",
+      "Arandar"
+    ]
+  },
+  {
+    "name": "Mourning's End Part I",
+    "stops": [
+      {
+        "key": "mourners",
+        "region": "West Ardougne",
+        "objective": "Follow the guide through the mourner objectives and finish. Keep plain naphtha for the dye mixture.",
+        "needs": [
+          {
+            "name": "Naphtha",
+            "quantity": 1,
+            "ge": false,
+            "alternatives": [
+              "Barrel of naphtha"
+            ]
+          }
+        ],
+        "produces": [],
+        "minutes": 55
+      }
+    ],
+    "requires": [
+      "Roving Elves",
+      "Big Chompy Bird Hunting",
+      "Sheep Herder"
+    ],
+    "gates": [
+      {
+        "skill": "Ranged",
+        "level": 60,
+        "boost": 0
+      },
+      {
+        "skill": "Thieving",
+        "level": 50,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Thieving",
+        "xp": 40000
+      },
+      {
+        "skill": "Hitpoints",
+        "xp": 25000
+      }
+    ],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "While Guthix Sleeps",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Taverley",
+        "objective": "Use the complete guide, verify gear and supplies, and finish the quest before counting its XP.",
+        "needs": [],
+        "produces": [],
+        "minutes": 180,
+        "unlock": "Warriors’ Guild access"
+      }
+    ],
+    "requires": [
+      "Defender of Varrock",
+      "The Path of Glouphrie",
+      "Fight Arena",
+      "Dream Mentor",
+      "The Hand in the Sand",
+      "Wanted!",
+      "Temple of the Eye",
+      "A Tail of Two Cats",
+      "Tears of Guthix",
+      "Nature Spirit"
+    ],
+    "gates": [
+      {
+        "skill": "Thieving",
+        "level": 72,
+        "boost": 0
+      },
+      {
+        "skill": "Magic",
+        "level": 67,
+        "boost": 0
+      },
+      {
+        "skill": "Agility",
+        "level": 66,
+        "boost": 0
+      },
+      {
+        "skill": "Herblore",
+        "level": 65,
+        "boost": 0
+      },
+      {
+        "skill": "Farming",
+        "level": 65,
+        "boost": 0
+      },
+      {
+        "skill": "Hunter",
+        "level": 62,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Thieving",
+        "xp": 80000
+      },
+      {
+        "skill": "Farming",
+        "xp": 75000
+      },
+      {
+        "skill": "Herblore",
+        "xp": 75000
+      },
+      {
+        "skill": "Hunter",
+        "xp": 50000
+      }
+    ],
+    "points": 5,
+    "min_points": 180,
+    "manual": true,
+    "unlocks": [
+      "Tormented Demons"
+    ]
+  },
+  {
+    "name": "Monkey Madness I",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Tree Gnome Stronghold",
+        "objective": "Follow the guide and verify the Dungeon and Demon supplies before departure.",
+        "needs": [],
+        "produces": [],
+        "minutes": 65
+      }
+    ],
+    "requires": [
+      "The Grand Tree",
+      "Tree Gnome Village"
+    ],
+    "gates": [],
+    "rewards": [],
+    "points": 3,
+    "manual": true
+  },
+  {
+    "name": "Fairytale I - Growing Pains",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Draynor",
+        "objective": "Follow the guide and confirm the three randomly assigned items before banking.",
+        "needs": [],
+        "produces": [],
+        "minutes": 40
+      }
+    ],
+    "requires": [
+      "Lost City",
+      "Nature Spirit"
+    ],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Farming",
+        "xp": 3500
+      },
+      {
+        "skill": "Attack",
+        "xp": 2000
+      },
+      {
+        "skill": "Magic",
+        "xp": 1000
+      }
+    ],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "The Dig Site",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Digsite",
+        "objective": "Complete the guide and check the examination and excavation supplies.",
+        "needs": [],
+        "produces": [],
+        "minutes": 35
+      }
+    ],
+    "requires": [],
+    "gates": [
+      {
+        "skill": "Agility",
+        "level": 10,
+        "boost": 0
+      },
+      {
+        "skill": "Herblore",
+        "level": 10,
+        "boost": 0
+      },
+      {
+        "skill": "Thieving",
+        "level": 25,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Mining",
+        "xp": 15300
+      },
+      {
+        "skill": "Herblore",
+        "xp": 2000
+      }
+    ],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "Roving Elves",
+    "gates": [
+      {
+        "skill": "Agility",
+        "level": 56,
+        "boost": 5
+      }
+    ],
+    "requires": [
+      "Regicide",
+      "Waterfall Quest"
+    ],
+    "rewards": [
+      {
+        "skill": "Strength",
+        "xp": 10000
+      }
+    ],
+    "points": 1,
+    "manual": true,
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Tirannwn",
+        "objective": "Use the guide for the tomb, seed and waterfall objectives. Check combat gear and access items.",
+        "minutes": 25,
+        "needs": [
+          {
+            "name": "Rope",
+            "consume": false
+          },
+          {
+            "name": "Spade",
+            "consume": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "A Tail of Two Cats",
+    "gates": [],
+    "requires": [
+      "Icthlarin's Little Helper"
+    ],
+    "rewards": [],
+    "points": 2,
+    "manual": true,
+    "lamp": {
+      "count": 2,
+      "xp": 2500,
+      "minimum_level": 31,
+      "skills": [
+        "Agility",
+        "Attack",
+        "Construction",
+        "Cooking",
+        "Crafting",
+        "Defence",
+        "Farming",
+        "Firemaking",
+        "Fishing",
+        "Fletching",
+        "Herblore",
+        "Hitpoints",
+        "Hunter",
+        "Magic",
+        "Mining",
+        "Prayer",
+        "Ranged",
+        "Runecraft",
+        "Sailing",
+        "Slayer",
+        "Smithing",
+        "Strength",
+        "Thieving",
+        "Woodcutting"
+      ]
+    },
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Burthorpe",
+        "objective": "Follow the guide to help Unferth and find Bob. Confirm your cat, amulet and full supply list.",
+        "minutes": 45
+      }
+    ]
+  }
+]
