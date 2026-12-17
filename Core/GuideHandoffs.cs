@@ -128,8 +128,9 @@ public static class GuideHandoffs
             for (int awardIndex = 0; awardIndex < lamp.Count; awardIndex++)
             {
                 var skill = lamp.Options.Where(skill => lamp.CanUse(skill, xp, completed, access) && Gap(skill) > 0)
-                    .OrderByDescending(skill => Math.Min(lamp.Xp, Gap(skill)) * preferences.RewardWeight(skill))
-                    .ThenByDescending(Gap).ThenBy(skill => skill, StringComparer.Ordinal).FirstOrDefault();
+                    .OrderByDescending(skill => preferences.RewardMinutesFor(skill, Math.Min(lamp.Xp, Gap(skill))))
+                    .ThenByDescending(skill => preferences.TrainingMinutesFor(skill, Gap(skill)))
+                    .ThenBy(skill => skill, StringComparer.Ordinal).FirstOrDefault();
                 if (skill == null) break;
                 var target = targets[Catalogue.Normalize(skill)];
                 saved += Credit(new(skill, lamp.Xp));

@@ -51,7 +51,7 @@ public static class Feasibility
                     !TrainingGates(target, route).Any(g => Catalogue.Normalize(g.Skill) == skill &&
                         Planner.BaseLevelNeeded(g, access) == training.Level) ||
                     Experience.At(training.Level) - current != training.Xp ||
-                    training.Minutes != training.Xp / Planner.EstimatedXpPerMinute)
+                    training.Minutes != prefs.TrainingMinutesFor(training.Skill, training.Xp))
                 {
                     findings.Add("Invalid training projection for " + training.Quest);
                     continue;

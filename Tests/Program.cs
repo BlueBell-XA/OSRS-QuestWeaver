@@ -1417,6 +1417,18 @@ Check(trainingForecast.TrainingXp == 100 && trainingForecast.Unresolved.Length =
     trainingForecast.Trips[0].Objectives.Single().Quest == shortTrainingQuest &&
     Feasibility.Validate(trainingForecast, trainingProfile, earlyPrefs, now, trainingCatalogue).Length == 0,
     "The cheaper training route earns rewards that clear both skill gates and release Warriors’ Guild access");
+var differentRates = earlyPrefs with { TrainingRates = new() { ["Crafting"] = 600, ["Cooking"] = 60_000 } };
+var ratedTraining = Planner.Build(trainingCatalogue, trainingProfile, differentRates, now, projectTraining: true);
+Check(Planner.Build(trainingCatalogue, trainingProfile, differentRates, now).NextTraining?.Quest == longTrainingQuest.Name &&
+    ratedTraining.Trips.SelectMany(trip => trip.Objectives).Select(objective => objective.Quest)
+        .First(quest => quest == longTrainingQuest || quest == shortTrainingQuest) == longTrainingQuest,
+    "Personal training rates can change which quest comes first");
+Check(ratedTraining.Trips.SelectMany(trip => trip.TrainingBefore ?? []).Any(training =>
+        training.Skill == "Cooking" && training.Minutes == Experience.At(20) / 1_000d) &&
+    Feasibility.Validate(ratedTraining, trainingProfile, differentRates, now, trainingCatalogue).Length == 0 &&
+    Feasibility.Validate(ratedTraining, trainingProfile, earlyPrefs, now, trainingCatalogue)
+        .Any(issue => issue.Contains("Invalid training projection", StringComparison.Ordinal)),
+    "The feasibility validator checks forecast durations against the selected rates");
 var guildFirst = Planner.Build(new([guildQuest], null), trainingProfile, earlyPrefs, now);
 Check(guildFirst.Trips.Length == 0 && guildFirst.Unresolved.Single().Reason.Contains("Warriors’ Guild access"),
     "A temporarily boosted Attack level does not qualify for the Warriors’ Guild");
@@ -1513,6 +1525,15 @@ Check(earlyLamps.Trips.SelectMany(t => t.Lamps ?? []).SequenceEqual(
     ]) && earlyLamps.TrainingXp == 0 && earlyLamps.Unresolved.Length == 0 &&
     Feasibility.Validate(earlyLamps, earlyLampProfile, earlyLampPrefs, now, earlyLampCatalogue).Length == 0,
     "Romeo & Juliet and X Marks the Spot use their exact lamp rewards to avoid two training targets");
+var singleRewardCatalogue = new Catalogue([marksLampQuest, earlyLampGate], null);
+var slowerPrayer = earlyLampPrefs with { TrainingRates = new() { ["Prayer"] = 6_000, ["Firemaking"] = 60_000 } };
+Check(Planner.Build(singleRewardCatalogue, earlyLampProfile, earlyLampPrefs, now).Trips
+        .SelectMany(trip => trip.Lamps ?? []).Single().Skill == "Firemaking" &&
+    Planner.Build(singleRewardCatalogue, earlyLampProfile, slowerPrayer, now).Trips
+        .SelectMany(trip => trip.Lamps ?? []).Single().Skill == "Prayer" &&
+    (slowerPrayer with { TrainingRates = new() { ["Prayer"] = 0 } }).TrainingXpPerHour("Prayer") ==
+        Preferences.DefaultTrainingXpPerHour,
+    "Use flexible XP where it saves more training time and fall back from invalid saved rates");
 var carriedLampGate = new Quest("test:carried-lamp", "Carried lamp check", true,
     Route: new("Carried lamp check", [new("Prayer", 2)], [], [], [new("verify", "Test", "Reach the Prayer gate")]));
 var carriedLampCatalogue = new Catalogue([marksLampQuest, romeoLampQuest, carriedLampGate], null);
@@ -2131,6 +2152,13 @@ Check(runecraftFirst.GuideRewards.SingleOrDefault(reward => reward.Quest == favo
     runecraftFirst.GuideRewards.SingleOrDefault(reward => reward.Quest == legends) is
         { Choices: { Length: 4 } restrictedChoices } && restrictedChoices.All(choice => choice.Award.Skill == "Agility"),
     "A preferred Runecraft gate can take flexible rewards while Legends respects its restricted skill list");
+var equalPriorities = agilityPriority with { PrioritySkills = [] };
+var slowerAgility = equalPriorities with { TrainingRates = new() { ["Agility"] = 10_000, ["Runecraft"] = 80_000 } };
+Check(Planner.Build(repeatableRewardCatalogue, repeatableRewardProfile, equalPriorities, now).GuideRewards
+        .Single(reward => reward.Quest == favour).Choices.All(choice => choice.Award.Skill == "Runecraft") &&
+    Planner.Build(repeatableRewardCatalogue, repeatableRewardProfile, slowerAgility, now).GuideRewards
+        .Single(reward => reward.Quest == favour).Choices.All(choice => choice.Award.Skill == "Agility"),
+    "Personal training rates also steer flexible guide rewards towards the slower skill");
 var legendsBelowGate = repeatableRewardProfile with { Stats = repeatableRewardProfile.Stats with
     { Data = new(repeatableRewardProfile.Stats.Data!) { ["Agility"] = new(49, 49, Experience.At(49)) } } };
 Check(Planner.Build(repeatableRewardCatalogue, legendsBelowGate, agilityPriority, now).GuideRewards

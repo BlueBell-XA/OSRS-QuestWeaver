@@ -4,12 +4,25 @@ public record Preferences(bool Ironman = true, int ReserveSlots = 4, int QuestPo
     Dictionary<string, int>? Checkpoints = null, string[]? Unlocks = null, bool AtPortTyras = false,
     string[]? ConfirmedComplete = null, TripAnchor? CurrentTrip = null,
     Dictionary<string, CheckpointTimer>? CheckpointTimers = null, Dictionary<string, int>? Delivered = null,
-    bool StandardSpellbook = false, string[]? PrioritySkills = null)
+    bool StandardSpellbook = false, string[]? PrioritySkills = null, Dictionary<string, int>? TrainingRates = null)
 {
+    public const int DefaultTrainingXpPerHour = 30_000;
+    public static bool IsTrainingRateValid(int rate) => rate is >= 100 and <= 5_000_000;
+
+    public int TrainingXpPerHour(string skill) =>
+        TrainingRates?.GetValueOrDefault(skill) is int rate && IsTrainingRateValid(rate)
+            ? rate : DefaultTrainingXpPerHour;
+
+    internal double TrainingMinutesFor(string skill, long xp) => xp / (TrainingXpPerHour(skill) / 60d);
+
     public string[] RewardPriorities() => PrioritySkills ?? ["Agility", "Runecraft"];
 
-    internal int RewardWeight(string skill) => RewardPriorities().Any(preferred =>
-        Catalogue.Normalize(preferred) == Catalogue.Normalize(skill)) ? 3 : 1;
+    internal double RewardMinutesFor(string skill, int xp)
+    {
+        string key = Catalogue.Normalize(skill);
+        int weight = RewardPriorities().Any(preferred => Catalogue.Normalize(preferred) == key) ? 3 : 1;
+        return TrainingMinutesFor(skill, (long)xp * weight);
+    }
 
     public Preferences WithCheckpoint(Quest quest, int boundary, DateTimeOffset now)
     {
@@ -276,7 +289,6 @@ public static class Travel
 
 public static class Planner
 {
-    internal const double EstimatedXpPerMinute = 500;
     private static string Name(string name) => Catalogue.Normalize(name);
     public static string CheckpointKey(Quest quest) => quest.RuneLiteId is int id ? "rl:" + id : quest.Key;
 
@@ -363,12 +375,12 @@ public static class Planner
                 .OrderBy(o => immediate && o.SupplyCheck)
                 .ThenBy(o => batch ? o.Prep : 0)
                 .ThenByDescending(o => o.Objective.Quest.Key == focus)
-                .ThenByDescending(o => RewardValue(o.Objective.Quest.Route!, pendingGates, xp, completed, unlocks))
+                .ThenByDescending(o => RewardValue(o.Objective.Quest.Route!, pendingGates, xp, completed, unlocks, prefs))
                 .ThenBy(o => o.Objective.Stop.Minutes)
                 .ThenBy(o => o.Objective.Quest.Name, StringComparer.Ordinal).ToArray();
             if (choices.Length == 0)
             {
-                if (!projectTraining || RankTraining(TrainingTargets()).FirstOrDefault() is not { } train) break;
+                if (!projectTraining || RankTraining(TrainingTargets(), prefs).FirstOrDefault() is not { } train) break;
                 // Projection advances a copy of XP. Live planning still waits for a new export.
                 Credit(xp, train.Skill, train.Xp);
                 InferAccess(xp, unlocks);
@@ -441,7 +453,7 @@ public static class Planner
                     ? "These objectives share a destination and fit in one departure load."
                     : "One load covers both destinations and shares the supply preparation.";
             else
-                why = RewardValue(selected.Quest.Route!, pendingGates, xp, completed, unlocks) > 0 ?
+                why = RewardValue(selected.Quest.Route!, pendingGates, xp, completed, unlocks, prefs) > 0 ?
                     "Its XP can reduce a later training target." :
                     pinned != null ? "Your saved next stop is still available." :
                     "You meet the requirements QuestWeaver can check for this stop.";
@@ -474,8 +486,8 @@ public static class Planner
                     for (var i = 0; i < lamp.Count; i++)
                     {
                         var skill = lamp.Options.Where(s => lamp.CanUse(s, xp, completed, unlocks))
-                            .OrderByDescending(s => Saving(targets, xp, unlocks, s, lamp.Xp) * prefs.RewardWeight(s))
-                            .ThenByDescending(s => Saving(targets, xp, unlocks, s, int.MaxValue))
+                            .OrderByDescending(s => prefs.RewardMinutesFor(s, Saving(targets, xp, unlocks, s, lamp.Xp)))
+                            .ThenByDescending(s => prefs.TrainingMinutesFor(s, Saving(targets, xp, unlocks, s, int.MaxValue)))
                             .ThenBy(s => s, StringComparer.Ordinal).FirstOrDefault();
                         if (skill != null && Saving(targets, xp, unlocks, skill, lamp.Xp) > 0)
                         {
@@ -540,7 +552,7 @@ public static class Planner
         var guides = batch && !projectTraining
             ? GuideHandoffs.Available(catalogue, snapshot, completed, qp, xp, null, region) : [];
         var trainingTargets = TrainingTargets();
-        var nextTraining = RankTraining(trainingTargets).FirstOrDefault();
+        var nextTraining = RankTraining(trainingTargets, prefs).FirstOrDefault();
         HeldLampSuggestion[] heldLamps = [];
         GuideReward[] guideRewards = [];
         if (batch && !projectTraining)
@@ -573,7 +585,7 @@ public static class Planner
             // Rank by the XP still needed for every skill gate on the stop.
             // Each option commits the carried lamps to just one skill, so
             // a quest with multiple gates cannot spend the same lamp twice.
-            nextTraining = RankTraining(trainingTargets,
+            nextTraining = RankTraining(trainingTargets, prefs,
                 target => options[(Name(target.Skill), target.Xp)].Credits).FirstOrDefault();
             if (nextTraining is { } targetSkill)
             {
@@ -634,7 +646,7 @@ public static class Planner
                     var gate = gates.MaxBy(g => BaseLevelNeeded(g, unlocks))!;
                     int level = BaseLevelNeeded(gate, unlocks);
                     int delta = Experience.At(level) - xp[gates.Key];
-                    if (delta > 0) deficits.Add(new(q.Name, gate.Skill, level, delta, delta / EstimatedXpPerMinute));
+                    if (delta > 0) deficits.Add(new(q.Name, gate.Skill, level, delta, prefs.TrainingMinutesFor(gate.Skill, delta)));
                 }
                 if (deficits.Count > 0) targets.Add([.. deficits]);
             }
@@ -647,19 +659,21 @@ public static class Planner
                 .Concat(source.Choices.Select(choice => (choice.Award.Skill, choice.Award.Xp))))
             .GroupBy(award => Name(award.Skill)).ToDictionary(skill => skill.Key, skill => skill.Sum(award => (long)award.Xp));
 
-    private static IEnumerable<Training> RankTraining(IEnumerable<Training[]> targets,
+    private static IEnumerable<Training> RankTraining(IEnumerable<Training[]> targets, Preferences prefs,
         Func<Training, Dictionary<string, long>>? creditsFor = null)
     {
         return targets.SelectMany(gates => gates.Select(target =>
             {
                 var credits = creditsFor?.Invoke(target);
                 long Remaining(Training gate) => Math.Max(0, gate.Xp - (credits?.GetValueOrDefault(Name(gate.Skill)) ?? 0));
-                return (Target: target, Minutes: gates.Sum(gate => (int)Math.Ceiling(Remaining(gate) / EstimatedXpPerMinute)),
-                    TotalXp: gates.Sum(Remaining), NextXp: Remaining(target));
+                double Time(Training gate) => prefs.TrainingMinutesFor(gate.Skill, Remaining(gate));
+                return (Target: target, Minutes: gates.Sum(gate => (int)Math.Ceiling(Time(gate))),
+                    ExactMinutes: gates.Sum(Time), TotalXp: gates.Sum(Remaining),
+                    NextMinutes: Time(target), NextXp: Remaining(target));
             }))
-            .OrderBy(option => option.Minutes).ThenBy(option => option.TotalXp)
+            .OrderBy(option => option.Minutes).ThenBy(option => option.ExactMinutes).ThenBy(option => option.TotalXp)
             .ThenBy(option => option.Target.Quest, StringComparer.Ordinal)
-            .ThenBy(option => option.NextXp).ThenBy(option => option.Target.Xp)
+            .ThenBy(option => option.NextMinutes).ThenBy(option => option.NextXp).ThenBy(option => option.Target.Xp)
             .ThenBy(option => option.Target.Skill, StringComparer.Ordinal).Select(option => option.Target);
     }
 
@@ -821,15 +835,18 @@ public static class Planner
             .Select(g => Math.Max(0, Experience.At(BaseLevelNeeded(g, unlocks)) - current))
             .DefaultIfEmpty().Max()) : 0;
 
-    private static int RewardValue(Model model, Gate[] gates, Dictionary<string, int> xp,
-        HashSet<string> completed, HashSet<string> unlocks)
+    private static double RewardValue(Model model, Gate[] gates, Dictionary<string, int> xp,
+        HashSet<string> completed, HashSet<string> unlocks, Preferences prefs)
     {
-        var fixedXp = model.Rewards.Sum(x => Saving(gates, xp, unlocks, x.Skill, x.Xp));
-        if (model.Lamp is not { } lamp) return fixedXp;
+        var fixedValue = model.Rewards.Sum(x => Estimate(x.Skill, x.Xp));
+        if (model.Lamp is not { } lamp) return fixedValue;
         // Rank by the best verified use of one lamp. The planner assesses
         // subsequent lamps against the XP left after each allocation.
-        return fixedXp + lamp.Options.Where(s => lamp.CanUse(s, xp, completed, unlocks))
-            .Select(s => Saving(gates, xp, unlocks, s, lamp.Xp)).DefaultIfEmpty().Max();
+        return fixedValue + lamp.Options.Where(s => lamp.CanUse(s, xp, completed, unlocks))
+            .Select(s => Estimate(s, lamp.Xp)).DefaultIfEmpty().Max();
+
+        double Estimate(string skill, int award) => (double)Saving(gates, xp, unlocks, skill, award) *
+            Preferences.DefaultTrainingXpPerHour / prefs.TrainingXpPerHour(skill);
     }
 
     internal static Stop StopForLevels(Quest quest, Stop stop, Dictionary<string, int> xp, HashSet<string> unlocks)

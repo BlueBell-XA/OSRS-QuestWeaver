@@ -513,6 +513,7 @@ public partial class MainWindow
             BotanicalPie.IsChecked = true;
             AxemanFolly.IsChecked = true;
             MushroomPie.IsChecked = true;
+            TrainingRates.Text = "Agility=25000, Runecrafting=45000";
             SavePreferences(BotanicalPie, new RoutedEventArgs());
             string[] boostPreferences = ["Boost Herblore +4", "Boost Woodcutting +1", "Boost Crafting +4"];
             var savedBoosts = ReadPrefs().Unlocks ?? [];
@@ -520,12 +521,21 @@ public partial class MainWindow
             ShowPrefs();
             if (BotanicalPie.IsChecked != true || AxemanFolly.IsChecked != true || MushroomPie.IsChecked != true)
                 return 49;
+            if (ReadPrefs().TrainingXpPerHour("Agility") != 25000 ||
+                ReadPrefs().TrainingXpPerHour("Runecraft") != 45000 ||
+                TrainingRates.Text != "Agility=25000, Runecraft=45000") return 83;
+            TrainingRates.Text = "Agility=0";
+            SavePreferences(TrainingRates, new RoutedEventArgs());
+            if (!SetupMessage.Text.Contains("training rates", StringComparison.Ordinal) ||
+                ReadPrefs().TrainingXpPerHour("Agility") != 25000) return 83;
+            TrainingRates.Clear();
             BotanicalPie.IsChecked = false;
             AxemanFolly.IsChecked = false;
             MushroomPie.IsChecked = false;
             SavePreferences(BotanicalPie, new RoutedEventArgs());
             var clearedBoosts = ReadPrefs().Unlocks ?? [];
-            if (boostPreferences.Any(clearedBoosts.Contains)) return 50;
+            if (boostPreferences.Any(clearedBoosts.Contains) ||
+                ReadPrefs().TrainingXpPerHour("Agility") != Preferences.DefaultTrainingXpPerHour) return 50;
             if (!await SmokeWikiFallbackAsync(root, corruptCache: false)) return 44;
             if (!await SmokeWikiFallbackAsync(root, corruptCache: true)) return 45;
             StopWatchingExports();

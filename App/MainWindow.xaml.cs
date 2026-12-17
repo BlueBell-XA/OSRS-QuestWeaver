@@ -525,6 +525,8 @@ public partial class MainWindow : Window
         Tyras.IsChecked = prefs.AtPortTyras;
         StandardSpellbook.IsChecked = prefs.StandardSpellbook;
         PrioritySkills.Text = string.Join(", ", prefs.RewardPriorities());
+        TrainingRates.Text = string.Join(", ", (prefs.TrainingRates ?? []).OrderBy(rate => rate.Key, StringComparer.Ordinal)
+            .Select(rate => $"{rate.Key}={rate.Value}"));
         PlayerHouse.IsChecked = prefs.Unlocks?.Contains("Player-owned house") == true;
         Points.Text = prefs.QuestPoints.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Slots.Text = prefs.ReserveSlots.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -555,9 +557,28 @@ public partial class MainWindow : Window
             }
             prioritySkills.Add(skill);
         }
+        var trainingRates = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var entered in TrainingRates.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var pair = entered.Split('=', StringSplitOptions.TrimEntries);
+            if (pair.Length != 2 || Lamp.FindSkill(pair[0]) is not { } skill ||
+                !int.TryParse(pair[1], out int rate) || !Preferences.IsTrainingRateValid(rate))
+            {
+                SetupMessage.Text = "Enter training rates like Agility=25000, from 100 to 5,000,000 XP/hour.";
+                TrainingRates.Focus();
+                return;
+            }
+            if (!trainingRates.TryAdd(skill, rate))
+            {
+                SetupMessage.Text = $"Enter one training rate for {skill}.";
+                TrainingRates.Focus();
+                return;
+            }
+        }
         if (Persist(prefs with { Ironman = Iron.IsChecked == true, QuestPoints = points, ReserveSlots = slots,
             Unlocks = [.. unlocks], AtPortTyras = Tyras.IsChecked == true,
-            StandardSpellbook = StandardSpellbook.IsChecked == true, PrioritySkills = [.. prioritySkills] }))
+            StandardSpellbook = StandardSpellbook.IsChecked == true, PrioritySkills = [.. prioritySkills],
+            TrainingRates = trainingRates }))
             SetupMessage.Text = "Preferences saved.";
     }
 
@@ -759,7 +780,8 @@ public partial class MainWindow : Window
                     });
                 }
             }
-            Text(comparison, "Training estimate at 30,000 XP/hour. The mapped forecast excludes guide rewards, guide time and sourcing time outside the GE.");
+            Text(comparison, $"Training uses your Setup rates, with {Preferences.DefaultTrainingXpPerHour:N0} XP/hour for other skills.");
+            Text(comparison, "The mapped forecast excludes guide rewards, guide time and sourcing time outside the GE.");
             Route.Children.Add(new Expander { Header = "Compare routes and estimates", Content = comparison,
                 IsExpanded = comparisonExpanded, Margin = new Thickness(0, 4, 0, 10) });
         }
@@ -843,7 +865,8 @@ public partial class MainWindow : Window
         foreach (var training in trip.TrainingBefore ?? [])
         {
             var time = training.Minutes < 1 ? "under 1 min" : $"about {Math.Ceiling(training.Minutes):N0} min";
-            Text(panel, $"Train {training.Skill} to {training.Level} for {training.Quest} · {training.Xp:N0} XP · {time} at the forecast rate");
+            Text(panel, $"{training.Skill} {training.Level} · {training.Xp:N0} XP · {time} at " +
+                $"{prefs.TrainingXpPerHour(training.Skill):N0} XP/hour · {training.Quest}");
         }
         if (interactive)
         {

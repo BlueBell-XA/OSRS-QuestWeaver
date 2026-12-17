@@ -33,6 +33,7 @@ For example, if **Cook’s Assistant** and **Sheep Shearer** are both ready, Que
 - Enable the standard spellbook in **Setup → Planning preferences** to let QuestWeaver plan Trollheim or Kourend Castle Teleport when you meet the quest and Magic requirements and have the runes. Update the preference if you change spellbooks.
 - In **Route**, select a trip with a lamp reward to see which skill to choose, the quest requirement it helps, and any XP still needed. **Next Trip** can combine recognised lamps already in your inventory. Use the lamps in RuneLite and let Character Export update your XP. Use a members’ world for members’ skills. Confirm your player-owned house in **Setup → Planning preferences** if you bought one, so the planner can suggest Construction.
 - Look for **Quest XP before training** in **Next Trip**. It lists available rewards and compares training needs after those rewards. Change **Skills to prioritise for quest XP** in **Setup → Planning preferences** to decide where flexible rewards should go. The default priorities are Agility and Runecraft.
+- Set **Training rates (XP/hour)** to compare skills by the time they take you to train. For example, enter `Agility=25000, Runecraft=35000`. Skills without a custom rate use an estimate of 30,000 XP/hour.
 
 ## Your data stays on your PC
 
