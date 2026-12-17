@@ -3,27 +3,49 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="QuestWeaver" Width="1000" Height="760" MinWidth="640" MinHeight="480"
  Background="{StaticResource Paper}" FontFamily="Segoe UI" FontSize="15">
- <DockPanel Margin="24">
-  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-   <TextBlock Text="QuestWeaver" FontSize="32" FontWeight="SemiBold"/>
+ <DockPanel Margin="18">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+   <TextBlock Text="QuestWeaver" FontSize="28" FontWeight="SemiBold"/>
    <TextBlock Text="More quests. Fewer trips." Foreground="{StaticResource Accent}"/>
-   <TextBlock x:Name="Summary" Margin="0,12,0,0" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+   <TextBlock x:Name="Summary" Margin="0,8,0,0" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
   </StackPanel>
   <TabControl x:Name="Tabs" Background="{StaticResource Paper}">
    <TabItem Header="_Next Trip">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-     <StackPanel x:Name="Next" Margin="18"/>
+     <Border Margin="14" Padding="14" Background="White" BorderBrush="#D5DED7" BorderThickness="1" CornerRadius="5">
+      <StackPanel x:Name="Next"/>
+     </Border>
     </ScrollViewer>
    </TabItem>
-   <TabItem Header="_Route">
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Route" Margin="18"/></ScrollViewer>
+   <TabItem x:Name="RouteTab" Header="_Route">
+    <ScrollViewer x:Name="RouteViewport" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Route" Margin="18"/></ScrollViewer>
    </TabItem>
-   <TabItem Header="_Quest Log">
+   <TabItem x:Name="QuestLogTab" Header="_Quest Log">
     <DockPanel Margin="18">
      <StackPanel DockPanel.Dock="Top">
       <TextBlock x:Name="Coverage" Margin="0,0,0,8"/>
-      <TextBlock Text="Filter quests"/>
-      <TextBox x:Name="Filter" AutomationProperties.Name="Filter quests" TextChanged="FilterChanged" Margin="0,2,0,8" Padding="6"/>
+      <Grid Margin="0,0,0,8">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition/>
+        <ColumnDefinition Width="170"/>
+       </Grid.ColumnDefinitions>
+       <StackPanel Margin="0,0,12,0">
+        <TextBlock Text="Quest name"/>
+        <TextBox x:Name="Filter" AutomationProperties.Name="Quest name" TextChanged="FilterChanged" Margin="0,2,0,0" Padding="6"/>
+       </StackPanel>
+       <StackPanel Grid.Column="1">
+        <TextBlock Text="Status"/>
+        <ComboBox x:Name="QuestStatus" AutomationProperties.Name="Quest status" SelectedIndex="0"
+                  SelectionChanged="QuestStatusChanged" Margin="0,2,0,0" Padding="6">
+         <ComboBoxItem Content="All quests"/>
+         <ComboBoxItem Content="In the route"/>
+         <ComboBoxItem Content="Needs attention"/>
+         <ComboBoxItem Content="Complete"/>
+        </ComboBox>
+       </StackPanel>
+      </Grid>
+      <TextBlock x:Name="QuestFilterStatus" Visibility="Collapsed" Margin="0,0,0,8"
+                 Text="No quests match this name and status." AutomationProperties.LiveSetting="Polite"/>
      </StackPanel>
      <ListBox x:Name="QuestList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
               AutomationProperties.Name="Quest log" SelectionChanged="QuestSelected"/>
@@ -32,29 +54,76 @@
    <TabItem x:Name="SetupTab" Header="_Setup">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel Margin="18">
+      <StackPanel x:Name="ConnectedExports" Visibility="Collapsed" Margin="0,0,0,12">
+       <TextBlock Text="Export status" FontSize="20" FontWeight="SemiBold"/>
+       <TextBlock x:Name="Datasets" Margin="0,4,0,4" AutomationProperties.LiveSetting="Polite"/>
+       <WrapPanel>
+        <Button Content="_Refresh connected exports" Click="RefreshClicked"/>
+        <Button Content="Open connected export folder" Click="OpenConnectedFolder"/>
+       </WrapPanel>
+       <Expander Header="Connected export folder path" Margin="0,4,0,0">
+        <TextBox x:Name="ConnectedFolderPath" IsReadOnly="True" Padding="5" HorizontalScrollBarVisibility="Auto"
+                 AutomationProperties.Name="Connected export folder path"/>
+       </Expander>
+      </StackPanel>
       <TextBlock Text="Connect RuneLite" FontSize="24" FontWeight="SemiBold"/>
-      <TextBlock Margin="0,8,0,8" Text="Install Character Export from the RuneLite Plugin Hub. Sign in on the character you want to plan for, then open its bank once. Quest Helper is optional for in-game steps. Mobile progress appears here after your next RuneLite login and export."/>
-      <TextBlock Text="Export folder"/>
-      <ComboBox x:Name="Folders" AutomationProperties.Name="Character export folder" DisplayMemberPath="Label" Margin="0,4,0,4"/>
+      <TextBlock x:Name="DiscoveryMessage" AutomationProperties.LiveSetting="Polite" Text="Looking for Character Export files…"/>
+      <ComboBox x:Name="Folders" AutomationProperties.Name="Character export folder" SelectionChanged="ExportFolderSelected" Margin="0,4,0,4">
+       <ComboBox.ItemTemplate>
+        <DataTemplate>
+         <TextBlock Text="{Binding Label}" ToolTip="{Binding Path}"/>
+        </DataTemplate>
+       </ComboBox.ItemTemplate>
+      </ComboBox>
       <WrapPanel>
-       <Button Content="_Use selected" Click="UseSelected"/>
-       <Button Content="_Browse…" Click="Browse"/>
-       <Button Content="_Refresh exports" Click="RefreshClicked"/>
+       <Button x:Name="ConnectCharacter" Content="_Connect character" Click="UseSelected" IsEnabled="False"/>
        <Button Content="Try _demo" Click="DemoClicked"/>
+       <Button Content="_Browse folders…" Click="Browse"/>
+       <Button Content="_Search again" Click="FindExports"/>
       </WrapPanel>
-      <TextBlock x:Name="Datasets" Margin="0,8,0,12" AutomationProperties.LiveSetting="Polite"/>
+      <TextBlock Margin="0,9,0,4" FontWeight="SemiBold" Text="First time using Character Export?"/>
+      <TextBlock Margin="0,0,0,4" Text="1. In RuneLite’s Plugin Hub, search for Character Export. Install and enable it."/>
+      <TextBlock Margin="0,0,0,4" Text="2. Sign in to your character, open the bank once and click Sync Available in the Character Export panel."/>
+      <TextBlock Margin="0,0,0,4" Text="3. In QuestWeaver, choose your character and click Connect character."/>
+      <WrapPanel Margin="0,0,0,5">
+       <Button x:Name="CharacterExportPlugin" Content="Character Export · required" Click="OpenCharacterExport"/>
+       <Button x:Name="QuestHelperPlugin" Content="Quest Helper · optional in-game guidance" Click="OpenQuestHelper"/>
+      </WrapPanel>
+      <Expander x:Name="MissingCharacterHelp" Header="Can’t find your character?" Margin="0,4,0,6">
+       <StackPanel Margin="0,4,0,4">
+        <TextBlock Margin="0,0,0,5" Text="In the RuneLite Character Export panel, click Open Folder. Copy the address from File Explorer and paste it below, or choose the folder with Browse folders."/>
+        <TextBox x:Name="FolderAddress" AutomationProperties.Name="Character Export folder address" Margin="0,2,0,2" Padding="5"/>
+        <Button Content="Find in this folder" Click="FindAddress" HorizontalAlignment="Left"/>
+        <TextBlock x:Name="LocationMessage" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock Margin="0,4,0,4" Text="Folders checked"/>
+        <TextBox x:Name="SearchLocations" AutomationProperties.Name="Folders checked for Character Export" IsReadOnly="True"
+                 TextWrapping="Wrap" MaxHeight="100" VerticalScrollBarVisibility="Auto" Padding="5"/>
+       </StackPanel>
+      </Expander>
+      <TextBlock Margin="0,4,0,6" Text="After playing on mobile, sign into RuneLite again to update your files."/>
+      <Expander Header="Planning preferences" Margin="0,4,0,4">
+       <StackPanel Margin="0,6,0,0">
       <CheckBox x:Name="Iron" Content="Avoid GE purchases (Ironman or self-supplied)" Margin="0,0,0,8"/>
       <CheckBox x:Name="Guild" Content="I have Warriors’ Guild access" Margin="0,0,0,8"/>
-      <CheckBox x:Name="Pie" Content="I can use a summer pie for Regicide’s Agility gate" Margin="0,0,0,8"/>
+      <CheckBox x:Name="Pie" Content="I can bring summer pies to boost Agility" Margin="0,0,0,8"/>
+      <CheckBox x:Name="BotanicalPie" Content="I can bring botanical pies for Eadgar’s Ruse" Margin="0,0,0,8"/>
+      <CheckBox x:Name="AxemanFolly" Content="I can bring Axeman’s folly for Lost City" Margin="0,0,0,8"/>
+      <CheckBox x:Name="MushroomPie" Content="I can bring mushroom pie for Lost City" Margin="0,0,0,8"/>
+      <CheckBox x:Name="RangedBoost" Content="I can use a Ranging potion at the Underground Pass bridge" Margin="0,0,0,8"/>
       <CheckBox x:Name="Tyras" Content="I am currently at Port Tyras" Margin="0,0,0,8"/>
+      <CheckBox x:Name="StandardSpellbook" Content="I can use the standard spellbook for travel" Margin="0,0,0,8"/>
+      <CheckBox x:Name="PlayerHouse" Content="I have a player-owned house (allows Construction lamps)" Margin="0,0,0,8"/>
       <StackPanel Orientation="Horizontal">
-       <Label Content="Quest points" Target="{Binding ElementName=Points}"/>
+       <Label Content="Quest points (optional)" Target="{Binding ElementName=Points}"/>
        <TextBox x:Name="Points" Width="62" Padding="4" Margin="0,0,16,0"/>
        <Label Content="Reserve slots" Target="{Binding ElementName=Slots}"/>
        <TextBox x:Name="Slots" Width="62" Padding="4"/>
       </StackPanel>
+      <TextBlock x:Name="PointsMessage" Margin="0,3,0,4"/>
+      <Button Content="_Save preferences" Click="SavePreferences" HorizontalAlignment="Left"/>
+       </StackPanel>
+      </Expander>
       <WrapPanel>
-       <Button Content="_Save preferences" Click="SavePreferences"/>
        <Button x:Name="WikiRefresh" Content="Refresh _Wiki catalogue" Click="WikiClicked"/>
       </WrapPanel>
       <TextBlock x:Name="SetupMessage" Margin="0,8,0,4"/>

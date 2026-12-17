@@ -5,6 +5,71 @@
   "reason": "manual",
   "quests": [
     {
+      "id": 43,
+      "name": "Enter the Abyss",
+      "state": "FINISHED"
+    },
+    {
+      "id": 87,
+      "name": "The Lost Tribe",
+      "state": "FINISHED"
+    },
+    {
+      "id": 9,
+      "name": "Biohazard",
+      "state": "FINISHED"
+    },
+    {
+      "id": 109,
+      "name": "Plague City",
+      "state": "FINISHED"
+    },
+    {
+      "id": 10,
+      "name": "Black Knights' Fortress",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 44,
+      "name": "Ernest the Chicken",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 94,
+      "name": "Misthalin Mystery",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 155,
+      "name": "Vampyre Slayer",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 34,
+      "name": "Druidic Ritual",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 52,
+      "name": "Fishing Contest",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 60,
+      "name": "Gertrude's Cat",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 121,
+      "name": "Romeo & Juliet",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 162,
+      "name": "X Marks the Spot",
+      "state": "NOT_STARTED"
+    },
+    {
       "id": 8,
       "name": "Big Chompy Bird Hunting",
       "state": "FINISHED"

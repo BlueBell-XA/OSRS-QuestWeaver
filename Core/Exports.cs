@@ -5,16 +5,45 @@ using System.Text.Json.Serialization;
 namespace QuestWeaver;
 
 public enum QuestState { NOT_STARTED, IN_PROGRESS, FINISHED }
-public record Stat(int RealLevel, int BoostedLevel, int Experience);
-public record Progress(int Id, string Name, QuestState State);
-public record Item(int Slot, int Id, int Quantity, string Name);
-public record Dataset<T>(T? Data, DateTimeOffset? Time, string Message) where T : class
+public record Stat([property: JsonRequired] int RealLevel, [property: JsonRequired] int BoostedLevel,
+    [property: JsonRequired] int Experience);
+public record Progress([property: JsonRequired] int Id, [property: JsonRequired] string Name,
+    [property: JsonRequired] QuestState State);
+public record Item([property: JsonRequired] int Slot, [property: JsonRequired] int Id,
+    [property: JsonRequired] int Quantity, [property: JsonRequired] string Name);
+public record Dataset<T>(T? Data, DateTimeOffset? Time, string Message, string? SessionId = null) where T : class
 {
     public bool Fresh(DateTimeOffset now, TimeSpan age) =>
         Message == "Ready" && Time is { } time && time <= now.AddMinutes(5) && now - time <= age;
 }
 public record Snapshot(Dataset<Dictionary<string, Stat>> Stats, Dataset<Progress[]> Quests,
-    Dataset<Item[]> Bank, Dataset<Item[]> Inventory, Dataset<Item[]> Equipment);
+    Dataset<Item[]> Bank, Dataset<Item[]> Inventory, Dataset<Item[]> Equipment)
+{
+    public static readonly TimeSpan ContainerAge = TimeSpan.FromHours(12);
+
+    public bool CoreSessionMismatch =>
+        Stats.SessionId is { } stats && Quests.SessionId is { } quests && stats != quests;
+
+    public (bool Bank, bool Inventory, bool Equipment) ContainerFreshness(DateTimeOffset now) =>
+        (Bank.Fresh(now, ContainerAge), Inventory.Fresh(now, ContainerAge), Equipment.Fresh(now, ContainerAge));
+
+    // The caller checks freshness at render time. A new timestamp alone
+    // should update Setup without rebuilding the trip and its controls.
+    public bool HasSamePlanningData(Snapshot other) =>
+        CoreSessionMismatch == other.CoreSessionMismatch &&
+        Stats.Message == other.Stats.Message && Quests.Message == other.Quests.Message &&
+        SameStats(Stats.Data, other.Stats.Data) && SameRows(Quests.Data, other.Quests.Data) &&
+        SameRows(Bank.Data, other.Bank.Data) && SameRows(Inventory.Data, other.Inventory.Data) &&
+        SameRows(Equipment.Data, other.Equipment.Data);
+
+    private static bool SameStats(Dictionary<string, Stat>? first, Dictionary<string, Stat>? second) =>
+        ReferenceEquals(first, second) || first != null && second != null &&
+        first.Count == second.Count && first.All(entry =>
+            second.TryGetValue(entry.Key, out var stat) && entry.Value == stat);
+
+    private static bool SameRows<T>(T[]? first, T[]? second) =>
+        ReferenceEquals(first, second) || first != null && second != null && first.SequenceEqual(second);
+}
 
 public sealed class ExportReader(string folder)
 {
@@ -37,11 +66,26 @@ public sealed class ExportReader(string folder)
         var equipment = Read("equipment", "items", previous?.Equipment, rows => ValidItems(rows, 32), token);
         await Task.WhenAll(stats, quests, bank, inventory, equipment);
         token.ThrowIfCancellationRequested();
-        return previous = new(await stats, await quests, await bank, await inventory, await equipment);
+        var state = await stats;
+        var progress = await quests;
+        // Bank and inventory writes have independent schedules. At login an old file can
+        // still be within the age limit while belonging to a different RuneLite session.
+        var activeSession = state.Time >= progress.Time || progress.Time == null
+            ? state.SessionId ?? progress.SessionId : progress.SessionId ?? state.SessionId;
+        return previous = new(InSession(state, activeSession), InSession(progress, activeSession),
+            InSession(await bank, activeSession), InSession(await inventory, activeSession),
+            InSession(await equipment, activeSession));
     }
 
+    private static Dataset<T> InSession<T>(Dataset<T> dataset, string? currentSession) where T : class =>
+        dataset is { Message: "Ready", SessionId: { } session } && currentSession != null &&
+        !string.Equals(session, currentSession, StringComparison.Ordinal)
+            ? dataset with { Message = "Previous RuneLite session" }
+            : dataset;
+
     private static bool ValidStats(Dictionary<string, Stat> rows) =>
-        rows.Count > 0 && rows.Values.All(x => x.Experience is >= 0 and <= 200_000_000 &&
+        rows.Count > 0 && rows.Keys.Select(Catalogue.Normalize).Distinct().Count() == rows.Count &&
+        rows.Values.All(x => x.Experience is >= 0 and <= 200_000_000 &&
             x.RealLevel is >= 1 and <= 99 && x.BoostedLevel is >= 0 and <= 126);
 
     private static bool ValidItems(Item[] rows, int slots) =>
@@ -63,9 +107,13 @@ public sealed class ExportReader(string folder)
                 var root = json.RootElement;
                 if (field == "items" && root.GetProperty("kind").GetString() != file) throw new JsonException();
                 var time = root.GetProperty("exported_at").GetDateTimeOffset();
+                var sessionId = root.TryGetProperty("session_id", out var session) && session.ValueKind == JsonValueKind.String
+                    ? session.GetString() : null;
                 var data = root.GetProperty(field).Deserialize<T>(Json);
                 if (data is null || !validate(data)) throw new JsonException();
-                return new(data, time, "Ready");
+                if (last?.Time is { } lastTime && time < lastTime)
+                    return last with { Message = "Older file · using last good export" };
+                return new(data, time, "Ready", sessionId);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                 JsonException or KeyNotFoundException or InvalidOperationException or FormatException or NullReferenceException)
@@ -74,7 +122,7 @@ public sealed class ExportReader(string folder)
                 if (attempt < 2 && message != "Missing") await Task.Delay(125 * (attempt + 1), token);
             }
         }
-        return new(last?.Data, last?.Time, message + (last?.Data is null ? "" : " · using last good export"));
+        return new(last?.Data, last?.Time, message + (last?.Data is null ? "" : " · using last good export"), last?.SessionId);
     }
 
     public static bool IsExport(string? name) => name != null &&

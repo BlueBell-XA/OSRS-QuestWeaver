@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -14,107 +15,369 @@ namespace QuestWeaver.Desktop;
 
 public partial class MainWindow : Window
 {
+    private enum QuestLogScope { All, Planned, NeedsAttention, Complete }
     private record FolderChoice(string Label, string Path);
-    private readonly string storage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuestWeaver");
+    private record CheckpointDraft(string QuestKey, int Boundary, string RemainingEssence);
+    private readonly string storage;
     private readonly DispatcherTimer debounce = new() { Interval = TimeSpan.FromMilliseconds(450) };
-    private readonly HttpClient http = WikiCatalogue.CreateClient();
+    private readonly DispatcherTimer discoverTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer freshnessTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly HttpClient http;
     private readonly WikiCatalogue wiki;
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? refreshToken;
     private string? folder;
     private FileSystemWatcher? watcher;
+    private FileSystemWatcher? directoryWatcher;
     private ExportReader? reader;
     private Snapshot? snapshot;
     private Catalogue? cached;
     private Catalogue? catalogue;
     private Plan? plan;
     private Preferences prefs = new();
-    private Trip? pinned;
+    private CheckpointDraft? checkpointDraft;
     private readonly bool smoke;
     private bool closed;
+    private bool searching;
+    private int searchVersion;
+    private string? customLocation;
+    private string? lastConnectedId;
+    private (bool Bank, bool Inventory, bool Equipment)? displayedFreshness;
+    private string? displayedTimers;
     public bool RenderedDemo => plan?.Trips.Length > 0 && Next.Children.Count > 0;
 
-    public MainWindow(bool smoke)
+    public MainWindow(bool smoke, string? smokeStorage = null, HttpClient? smokeWikiClient = null)
     {
         InitializeComponent();
         this.smoke = smoke;
+        storage = smokeStorage ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuestWeaver");
+        http = smokeWikiClient ?? WikiCatalogue.CreateClient();
         wiki = new(http, Path.Combine(storage, "wiki.json"));
         debounce.Tick += async (_, _) => { debounce.Stop(); await RefreshExports(); };
+        discoverTimer.Tick += async (_, _) => { if (Tabs.SelectedItem == SetupTab) await ScanFolders(); };
+        freshnessTimer.Tick += async (_, _) =>
+        {
+            // Reconcile missed file notifications without interrupting an
+            // export read already scheduled by the watcher.
+            if (reader != null && refreshToken == null && !debounce.IsEnabled)
+                await RefreshExports();
+            else
+                RefreshWhenFreshnessChanges(DateTimeOffset.UtcNow);
+        };
         Closed += (_, _) =>
         {
             closed = true;
             debounce.Stop();
-            watcher?.Dispose();
+            discoverTimer.Stop();
+            freshnessTimer.Stop();
+            StopWatchingExports();
             refreshToken?.Cancel();
             lifetime.Cancel();
             http.Dispose();
         };
-        if (smoke) { StartDemo(); return; }
-        cached = wiki.Cached();
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".runelite", "character-exporter");
-        try
-        {
-            if (Directory.Exists(root))
-                foreach (var dir in Directory.EnumerateDirectories(root).Order(StringComparer.OrdinalIgnoreCase))
-                    Folders.Items.Add(new FolderChoice(Path.GetFileName(dir), dir));
-        }
-        catch (IOException) { SetupMessage.Text = "Cannot read the RuneLite export folder. Choose a folder manually."; }
-        catch (UnauthorizedAccessException) { SetupMessage.Text = "Cannot read the RuneLite export folder. Choose a folder manually."; }
-        Folders.SelectedIndex = Folders.Items.Count == 1 ? 0 : -1;
         Tabs.SelectedItem = SetupTab;
         Summary.Text = "Choose a character or try the anonymous demo";
-        if (cached?.Refreshed is not { } stamp || DateTimeOffset.UtcNow - stamp > TimeSpan.FromDays(7))
+        Loaded += async (_, _) =>
+        {
+            await ScanFolders();
+            if (!closed)
+            {
+                discoverTimer.Start();
+                freshnessTimer.Start();
+            }
+        };
+        customLocation = ReadDiscoveryLocation();
+        FolderAddress.Text = customLocation ?? "";
+        lastConnectedId = ReadSetting("last-connected.txt");
+        cached = wiki.Cached();
+        if ((!smoke || smokeWikiClient != null) && WikiCatalogue.NeedsRefresh(cached, DateTimeOffset.UtcNow))
             Loaded += async (_, _) => await RefreshWiki(WikiRefresh);
     }
 
     private async void UseSelected(object sender, RoutedEventArgs e)
+        => await ConnectSelected();
+
+    private async Task ConnectSelected()
     {
         if (Folders.SelectedItem is FolderChoice choice) await SelectFolder(choice.Path);
-        else SetupMessage.Text = "Choose a character folder first.";
+        else DiscoveryMessage.Text = "Choose your character from the list.";
     }
 
     private async void Browse(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Choose the folder containing character.json" };
-        if (dialog.ShowDialog(this) == true) await SelectFolder(dialog.FolderName);
+        var dialog = new OpenFolderDialog { Title = "Choose a RuneLite, Character Export, or character folder" };
+        if (dialog.ShowDialog(this) == true) await UseDiscoveryLocation(dialog.FolderName);
+    }
+
+    private async void FindExports(object sender, RoutedEventArgs e) => await ScanFolders(interactive: true);
+    private async void FindAddress(object sender, RoutedEventArgs e) => await UseDiscoveryLocation(FolderAddress.Text);
+
+    private void OpenCharacterExport(object sender, RoutedEventArgs e) =>
+        OpenPlugin("https://runelite.net/plugin-hub/show/character-export");
+
+    private void OpenQuestHelper(object sender, RoutedEventArgs e) =>
+        OpenPlugin("https://runelite.net/plugin-hub/show/quest-helper");
+
+    private void OpenConnectedFolder(object sender, RoutedEventArgs e)
+    {
+        if (smoke || folder == null) return;
+        try { Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception)
+        { SetupMessage.Text = "The connected export folder could not be opened. Check the path above using File Explorer."; }
+    }
+
+    private void OpenPlugin(string url)
+    {
+        if (smoke) return;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception)
+        { DiscoveryMessage.Text = "Open this address in your browser: " + url; }
+    }
+
+    private async Task UseDiscoveryLocation(string address)
+    {
+        MissingCharacterHelp.IsExpanded = true;
+        var path = Environment.ExpandEnvironmentVariables(address.Trim().Trim('"'));
+        if (!Path.IsPathFullyQualified(path) || !Directory.Exists(path))
+        {
+            LocationMessage.Text = "That folder could not be opened. Copy its address from File Explorer or use Browse folders.";
+            return;
+        }
+        customLocation = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        FolderAddress.Text = customLocation;
+        LocationMessage.Text = "Checking this folder for Character Export files…";
+        await ScanFolders(interactive: true, preferCustom: true);
+        try
+        {
+            WriteSetting(Path.Combine(storage, "export-location.txt"), customLocation);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { SetupMessage.Text = "QuestWeaver could not remember that folder for next time."; }
+    }
+
+    private string? ReadDiscoveryLocation()
+    {
+        var saved = ReadSetting("export-location.txt");
+        return saved != null && Path.IsPathFullyQualified(saved) && Directory.Exists(saved) ? saved : null;
+    }
+
+    private string? ReadSetting(string name)
+    {
+        try
+        {
+            var file = new FileInfo(Path.Combine(storage, name));
+            if (!file.Exists || file.Length > 4096) return null;
+            return File.ReadAllText(file.FullName).Trim();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        { return null; }
+    }
+
+    private async Task ScanFolders(bool interactive = false, bool preferCustom = false)
+    {
+        if (closed || (searching && !interactive)) return;
+        searching = true;
+        var version = ++searchVersion;
+        var custom = customLocation;
+        if (interactive) DiscoveryMessage.Text = "Looking for Character Export files…";
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                var recent = custom == null ? [] : ExportDiscovery.BrowseRoots(custom);
+                var standard = smoke ? [Path.Combine(storage, ".runelite", "character-exporter")] :
+                    ExportDiscovery.WindowsRoots(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                        Environment.GetEnvironmentVariable("USERPROFILE"), Environment.GetEnvironmentVariable("HOME"),
+                        Environment.GetEnvironmentVariable("HOMEDRIVE") + Environment.GetEnvironmentVariable("HOMEPATH"),
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+                return ExportDiscovery.Find(recent.Concat(standard));
+            });
+            if (closed || version != searchVersion) return;
+            var previous = ((FolderChoice?)Folders.SelectedItem)?.Path ?? folder;
+            var repeatedNames = result.Folders.GroupBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var choices = result.Folders.Select(f => new FolderChoice(
+                $"{f.Name} · {(f.ReadyToConnect ? f.HasBank ? "bank file found" : "open bank in RuneLite" : "some exports missing")}" +
+                (repeatedNames.Contains(f.Name) ? $" · {f.Path}" : ""), f.Path)).ToArray();
+            var lastConnected = lastConnectedId == null ? null :
+                choices.FirstOrDefault(c => FolderId(c.Path) == lastConnectedId);
+            if (preferCustom && custom != null)
+            {
+                var prefix = Path.EndsInDirectorySeparator(custom) ? custom : custom + Path.DirectorySeparatorChar;
+                var matching = choices.Where(c => c.Path.Equals(custom, StringComparison.OrdinalIgnoreCase) ||
+                    c.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray();
+                LocationMessage.Text = matching.Length switch
+                {
+                    0 => "No Character Export files were found in this folder. Check the address from Open Folder in RuneLite.",
+                    1 => "Found a character here. Choose Connect character to use these files.",
+                    _ => $"Found {matching.Length} characters here. Choose the one you want to connect."
+                };
+                if (matching.Length == 1) previous = matching[0].Path;
+                if (matching.Length > 1) previous = null;
+            }
+            if (!Folders.Items.Cast<FolderChoice>().SequenceEqual(choices) || preferCustom)
+            {
+                Folders.ItemsSource = choices;
+                Folders.SelectedItem = choices.FirstOrDefault(c => string.Equals(c.Path, previous, StringComparison.OrdinalIgnoreCase)) ??
+                    (!preferCustom && previous == null ? lastConnected : null) ??
+                    (choices.Length == 1 ? choices[0] : null);
+            }
+            SearchLocations.Text = string.Join(Environment.NewLine, result.Roots);
+            DiscoveryMessage.Text = choices.Length switch
+            {
+                0 when result.Unreadable => "An export folder could not be read. Use Open Folder in the plugin and browse to the address it opens.",
+                0 when result.FoundExportDirectory => "Character Export’s folder exists. Sign in to RuneLite, open the bank and click Sync Available.",
+                0 => "No exports found yet. If Character Export is enabled, use Open Folder in the plugin.",
+                _ when folder == null && lastConnected != null && Equals(Folders.SelectedItem, lastConnected) =>
+                    "Your last connected character is selected. Choose Connect character to resume.",
+                1 => "Found one character. Check the name and choose Connect character.",
+                _ => $"Found {choices.Length} exported characters. Choose the one you want to connect."
+            };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            if (!closed && version == searchVersion)
+            {
+                DiscoveryMessage.Text = "Automatic search could not finish. Use Open Folder in Character Export and browse to that address.";
+                if (preferCustom) LocationMessage.Text = "Could not finish checking this folder. Try Browse folders.";
+            }
+        }
+        finally { if (version == searchVersion) searching = false; }
+    }
+
+    private void ExportFolderSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (ConnectCharacter != null) ConnectCharacter.IsEnabled = Folders.SelectedItem is FolderChoice;
     }
 
     private async Task SelectFolder(string path)
     {
-        watcher?.Dispose();
+        StopWatchingExports();
         refreshToken?.Cancel();
-        pinned = null;
+        debounce.Stop();
+        snapshot = null;
+        plan = null;
+        catalogue = null;
+        checkpointDraft = null;
+        Next.Children.Clear();
+        Route.Children.Clear();
+        QuestList.Items.Clear();
+        QuestFilterStatus.Visibility = Visibility.Collapsed;
+        Coverage.Text = "";
+        ConnectedExports.Visibility = Visibility.Visible;
+        Datasets.Text = "Reading exports…";
         folder = Path.GetFullPath(path);
-        reader = new(folder);
-        prefs = ReadPrefs();
+        ConnectedFolderPath.Text = folder;
+        Summary.Text = Path.GetFileName(folder) + " · reading exports";
+        var selectedReader = new ExportReader(folder);
+        reader = selectedReader;
+        prefs = ReadPrefs() with { AtPortTyras = false };
         ShowPrefs();
+        await RefreshExports();
+        if (!closed && reader == selectedReader && snapshot is { Stats.Data: not null, Quests.Data: not null, CoreSessionMismatch: false })
+            Tabs.SelectedIndex = 0;
+    }
+
+    private void EnsureExportWatchers()
+    {
+        if (folder == null) return;
+        // The file watcher follows an open directory handle. Watch its name from
+        // the parent too, so a replacement at the same path gets a new handle.
+        if (Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(folder)) is { } parent)
+            directoryWatcher ??= WatchPath(parent, NotifyFilters.DirectoryName, OnExportDirectory);
+        if (Directory.Exists(folder))
+            watcher ??= WatchPath(folder, NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size, OnExport);
+        else
+        {
+            watcher?.Dispose();
+            watcher = null;
+        }
+    }
+
+    private FileSystemWatcher? WatchPath(string path, NotifyFilters filter, FileSystemEventHandler changed)
+    {
+        FileSystemWatcher? candidate = null;
         try
         {
-            watcher = new(folder) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size };
-            watcher.Changed += OnExport;
-            watcher.Created += OnExport;
-            watcher.Deleted += OnExport;
-            watcher.Renamed += OnExport;
-            watcher.Error += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
-                SetupMessage.Text = "Automatic export watching was interrupted. Use Refresh exports or select this folder again."));
-            watcher.EnableRaisingEvents = true;
+            candidate = new(path) { NotifyFilter = filter };
+            candidate.Changed += changed;
+            candidate.Created += changed;
+            candidate.Deleted += changed;
+            candidate.Renamed += (sender, args) => changed(sender, args);
+            candidate.Error += (sender, _) => Dispatcher.BeginInvoke(new Action(() => ExportWatchInterrupted(sender)));
+            candidate.EnableRaisingEvents = true;
+            return candidate;
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
-        { SetupMessage.Text = "Automatic watching is unavailable. Use Refresh exports."; }
-        await RefreshExports();
-        if (snapshot?.Stats.Data != null && snapshot.Quests.Data != null) Tabs.SelectedIndex = 0;
+        {
+            candidate?.Dispose();
+            return null;
+        }
+    }
+
+    private void StopWatchingExports()
+    {
+        watcher?.Dispose();
+        watcher = null;
+        directoryWatcher?.Dispose();
+        directoryWatcher = null;
+    }
+
+    private void ExportWatchInterrupted(object sender)
+    {
+        if (closed) return;
+        if (ReferenceEquals(sender, watcher))
+        {
+            watcher?.Dispose();
+            watcher = null;
+        }
+        else if (ReferenceEquals(sender, directoryWatcher))
+        {
+            // A missed parent notification could have left the file watcher on a
+            // displaced directory. Reopen both before taking a fresh snapshot.
+            StopWatchingExports();
+        }
+        else return;
+        QueueExportRefresh();
+    }
+
+    private void OnExportDirectory(object sender, FileSystemEventArgs e)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (closed || !ReferenceEquals(sender, directoryWatcher) || folder == null) return;
+            var selectedPath = Path.TrimEndingDirectorySeparator(folder);
+            if (string.Equals(e.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase) ||
+                e is RenamedEventArgs rename && string.Equals(rename.OldFullPath, selectedPath, StringComparison.OrdinalIgnoreCase))
+            {
+                watcher?.Dispose();
+                watcher = null;
+                QueueExportRefresh();
+            }
+        }));
     }
 
     private void OnExport(object sender, FileSystemEventArgs e)
     {
         if (!ExportReader.IsExport(e.Name) && !(e is RenamedEventArgs rename && ExportReader.IsExport(rename.OldName))) return;
-        Dispatcher.BeginInvoke(new Action(() => { if (!closed) { debounce.Stop(); debounce.Start(); } }));
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!closed && ReferenceEquals(sender, watcher)) QueueExportRefresh();
+        }));
+    }
+
+    private void QueueExportRefresh()
+    {
+        debounce.Stop();
+        debounce.Start();
     }
 
     private async void RefreshClicked(object sender, RoutedEventArgs e) => await RefreshExports();
     private async Task RefreshExports()
     {
         if (reader == null) return;
+        EnsureExportWatchers();
         refreshToken?.Cancel();
         var tokenSource = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         refreshToken = tokenSource;
@@ -123,8 +386,15 @@ public partial class MainWindow : Window
             var fresh = await reader.Refresh(tokenSource.Token);
             if (!tokenSource.IsCancellationRequested)
             {
+                var now = DateTimeOffset.UtcNow;
+                var freshness = fresh.ContainerFreshness(now);
+                bool keepRoute = snapshot is { } previous && previous.HasSamePlanningData(fresh) &&
+                    freshness == displayedFreshness && TimerMinutes(now) == displayedTimers;
                 snapshot = fresh;
-                Render();
+                if (fresh is { Stats.Message: "Ready", Quests.Message: "Ready", CoreSessionMismatch: false })
+                    RememberConnectedFolder();
+                if (keepRoute) RenderExportStatus(fresh, freshness);
+                else Render(now);
             }
         }
         catch (OperationCanceledException) { }
@@ -138,24 +408,37 @@ public partial class MainWindow : Window
     private void DemoClicked(object sender, RoutedEventArgs e) => StartDemo();
     private void StartDemo()
     {
-        watcher?.Dispose();
-        watcher = null;
+        StopWatchingExports();
+        debounce.Stop();
         refreshToken?.Cancel();
         reader = null;
         folder = null;
-        pinned = null;
+        ConnectedExports.Visibility = Visibility.Collapsed;
         prefs = new(Ironman: false);
+        checkpointDraft = null;
         ShowPrefs();
         snapshot = Demo.Create();
         Render();
         Tabs.SelectedIndex = 0;
     }
 
-    private string? PrefFile()
+    private static string FolderId(string path) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path.TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant())));
+
+    private string? PrefFile() => folder == null ? null : Path.Combine(storage, FolderId(folder) + ".json");
+
+    private void RememberConnectedFolder()
     {
-        if (folder == null) return null;
-        var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folder.TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant())));
-        return Path.Combine(storage, id + ".json");
+        if (folder == null) return;
+        var id = FolderId(folder);
+        if (id == lastConnectedId) return;
+        try
+        {
+            WriteSetting(Path.Combine(storage, "last-connected.txt"), id);
+            lastConnectedId = id;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { SetupMessage.Text = "QuestWeaver could not remember this character for next time."; }
     }
 
     private Preferences ReadPrefs()
@@ -175,13 +458,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var file = PrefFile();
-            if (file != null)
-            {
-                Directory.CreateDirectory(storage);
-                File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(next, ExportReader.Json));
-                File.Move(file + ".tmp", file, true);
-            }
+            WritePrefs(next);
             prefs = next;
             Render();
             return true;
@@ -190,12 +467,49 @@ public partial class MainWindow : Window
         { MessageBox.Show(this, "Could not save QuestWeaver preferences.", "QuestWeaver"); return false; }
     }
 
+    private void WritePrefs(Preferences next)
+    {
+        if (PrefFile() is not { } file) return;
+        WriteSetting(file, JsonSerializer.Serialize(next, ExportReader.Json));
+    }
+
+    private void WriteSetting(string file, string content)
+    {
+        Directory.CreateDirectory(storage);
+        var temporary = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, content);
+            File.Move(temporary, file, true);
+        }
+        finally { File.Delete(temporary); }
+    }
+
+    private void RememberTrip(Trip? trip)
+    {
+        if (trip == null || folder == null) return;
+        var anchor = TripAnchor.From(trip);
+        if (prefs.CurrentTrip is { Stops: { } stops } current && current.Region == anchor.Region &&
+            stops.SequenceEqual(anchor.Stops)) return;
+        var next = prefs with { CurrentTrip = anchor };
+        try { WritePrefs(next); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { SetupMessage.Text = "The current trip could not be saved for this character."; }
+        prefs = next;
+    }
+
     private void ShowPrefs()
     {
         Iron.IsChecked = prefs.Ironman;
         Guild.IsChecked = prefs.Unlocks?.Contains("Warriors’ Guild access") == true;
         Pie.IsChecked = prefs.Unlocks?.Contains("Boost Agility +5") == true;
+        BotanicalPie.IsChecked = prefs.Unlocks?.Contains("Boost Herblore +4") == true;
+        AxemanFolly.IsChecked = prefs.Unlocks?.Contains("Boost Woodcutting +1") == true;
+        MushroomPie.IsChecked = prefs.Unlocks?.Contains("Boost Crafting +4") == true;
+        RangedBoost.IsChecked = prefs.Unlocks?.Contains("Boost Ranged +4") == true;
         Tyras.IsChecked = prefs.AtPortTyras;
+        StandardSpellbook.IsChecked = prefs.StandardSpellbook;
+        PlayerHouse.IsChecked = prefs.Unlocks?.Contains("Player-owned house") == true;
         Points.Text = prefs.QuestPoints.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Slots.Text = prefs.ReserveSlots.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
@@ -208,7 +522,14 @@ public partial class MainWindow : Window
         var unlocks = new List<string>();
         if (Guild.IsChecked == true) unlocks.Add("Warriors’ Guild access");
         if (Pie.IsChecked == true) unlocks.Add("Boost Agility +5");
-        if (Persist(prefs with { Ironman = Iron.IsChecked == true, QuestPoints = points, ReserveSlots = slots, Unlocks = [.. unlocks], AtPortTyras = Tyras.IsChecked == true }))
+        if (BotanicalPie.IsChecked == true) unlocks.Add("Boost Herblore +4");
+        if (AxemanFolly.IsChecked == true) unlocks.Add("Boost Woodcutting +1");
+        if (MushroomPie.IsChecked == true) unlocks.Add("Boost Crafting +4");
+        if (RangedBoost.IsChecked == true) unlocks.Add("Boost Ranged +4");
+        if (PlayerHouse.IsChecked == true) unlocks.Add("Player-owned house");
+        if (Persist(prefs with { Ironman = Iron.IsChecked == true, QuestPoints = points, ReserveSlots = slots,
+            Unlocks = [.. unlocks], AtPortTyras = Tyras.IsChecked == true,
+            StandardSpellbook = StandardSpellbook.IsChecked == true }))
             SetupMessage.Text = "Preferences saved.";
     }
 
@@ -225,7 +546,7 @@ public partial class MainWindow : Window
             SetupMessage.Text = $"Wiki index updated {cached.Refreshed?.ToLocalTime():g}.";
             Render();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or HttpRequestException or
             JsonException or KeyNotFoundException or InvalidOperationException or OperationCanceledException)
         {
             if (!closed) SetupMessage.Text = "Wiki refresh failed. Continuing with the last available catalogue.";
@@ -233,117 +554,415 @@ public partial class MainWindow : Window
         finally { button.IsEnabled = true; }
     }
 
-    private void Render()
+    private void RefreshWhenFreshnessChanges(DateTimeOffset now)
+    {
+        if (snapshot is { } data && (TimerMinutes(now) != displayedTimers ||
+            (folder != null && data.ContainerFreshness(now) != displayedFreshness)))
+            Render(now);
+    }
+
+    private string TimerMinutes(DateTimeOffset now) => string.Join(",",
+        (prefs.CheckpointTimers ?? []).OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => Math.Max(0, Math.Ceiling((p.Value.ReadyAt - now).TotalMinutes))));
+
+    private void RenderExportStatus(Snapshot data, (bool Bank, bool Inventory, bool Equipment) freshness)
+    {
+        var (bankFresh, inventoryFresh, equipmentFresh) = freshness;
+        var status = new List<string>
+        {
+            Status("Stats (character.json)", data.Stats),
+            Status("Quests (quests.json)", data.Quests),
+            Status("Bank (bank.json)", data.Bank, bankFresh),
+            Status("Inventory (inventory.json)", data.Inventory, inventoryFresh),
+            Status("Equipment (optional)", data.Equipment, equipmentFresh)
+        };
+        if (data.Stats.Message != "Ready" || data.Quests.Message != "Ready" || !inventoryFresh)
+            status.Add("Sign in to this character in RuneLite and click Sync Available in Character Export. Then click Refresh connected exports.");
+        if (!bankFresh) status.Add("Open the bank in RuneLite to confirm supplies.");
+        if (folder != null && watcher == null)
+            status.Add("QuestWeaver will retry watching this folder automatically.");
+        var text = string.Join("\n", status);
+        if (Datasets.Text != text) Datasets.Text = text;
+    }
+
+    private void Render(DateTimeOffset? at = null)
     {
         if (snapshot is not { } data) return;
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        catalogue = cached ?? Catalogue.Offline(data.Quests.Data);
-        plan = Planner.Build(catalogue, data, prefs, now);
-        var baseline = Planner.Build(catalogue, data, prefs, now, false);
-        var issues = Feasibility.Validate(plan, data, prefs, now, catalogue);
+        var now = at ?? DateTimeOffset.UtcNow;
+        var (bankFresh, inventoryFresh, equipmentFresh) = data.ContainerFreshness(now);
+        displayedFreshness = (bankFresh, inventoryFresh, equipmentFresh);
+        RenderExportStatus(data, (bankFresh, inventoryFresh, equipmentFresh));
+        displayedTimers = TimerMinutes(now);
+        var available = Catalogue.Available(cached, data.Quests.Data);
+        catalogue = available.IncludeUnmatchedExports(data.Quests.Data);
+        var points = QuestPoints.Count(catalogue, data, prefs);
+        PointsMessage.Text = $"At least {points.FromCompletedQuests} quest points from completed quests. " +
+            "Enter your in-game total if it is higher.";
         var name = folder == null ? "Anonymous demo" : Path.GetFileName(folder);
-        var synced = data.Stats.Message == "Ready" && data.Quests.Message == "Ready" ? "Exports loaded" : "Check exports in Setup";
-        Summary.Text = $"{name}  ·  {plan.Finished}/{plan.KnownCapeQuests} classified cape quests  ·  {synced}";
-        Datasets.Text = string.Join("\n", new[] { Status("Stats", data.Stats), Status("Quests", data.Quests),
-            Status("Bank", data.Bank), Status("Inventory", data.Inventory), Status("Equipment", data.Equipment) });
-        if (!data.Bank.Fresh(now, TimeSpan.FromHours(12))) Datasets.Text += "\nOpen the bank in RuneLite to confirm supplies.";
-        Coverage.Text = $"Catalogue: {catalogue.Entries.Count(q => q.Cape)} cape, {catalogue.Entries.Count(q => !q.Classified)} unclassified. " +
-            $"Local models: {catalogue.Entries.Count(q => q.Route is { Manual: false })} checkpoint routes, " +
-            $"{catalogue.Entries.Count(q => q.Route is { Manual: true })} with guide handoffs, " +
-            $"{catalogue.Entries.Count(q => q.Route == null)} guide only. " +
-            (cached == null ? "Bundled RuneLite index. Refresh Wiki to check current coverage." :
-                $"Wiki index {cached.Refreshed?.ToLocalTime():g}.");
+        bool coreReady = data.Stats.Message == "Ready" && data.Quests.Message == "Ready";
+        var cape = catalogue.Entries.Where(q => q.Cape).ToArray();
+        Coverage.Text = $"{cape.Length} cape quests · {cape.Count(q => q.Route is { Manual: false })} checkpoint routes · " +
+            $"{cape.Count(q => q.Route is { Manual: true })} with guide handoffs · " +
+            $"{cape.Count(q => q.Route == null)} guide only · {catalogue.Entries.Count(q => !q.Classified)} unclassified. " +
+            $"Wiki index {available.Refreshed?.ToLocalTime():g}.";
+        bool comparisonExpanded = Route.Children.OfType<Expander>().Any(e => e.IsExpanded);
         Next.Children.Clear();
         Route.Children.Clear();
-        var trip = pinned == null ? null : plan.Trips.FirstOrDefault(t => SameStops(t, pinned));
-        trip ??= plan.Trips.FirstOrDefault();
-        pinned = trip;
+        if (data.CoreSessionMismatch || data.Stats.Data == null || data.Quests.Data == null)
+        {
+            plan = null;
+            QuestList.Items.Clear();
+            QuestFilterStatus.Visibility = Visibility.Collapsed;
+            Summary.Text = $"{name} · Waiting for RuneLite exports";
+            TitleText(Next, "Waiting for RuneLite");
+            if (data.CoreSessionMismatch) Text(Next, "Stats and quests came from different RuneLite sessions.");
+            Text(Next, "Sign in to this character and click Sync Available in Character Export. Check the export status in Setup.");
+            return;
+        }
+        plan = Planner.Build(catalogue, data, prefs, now);
+        var forecast = Planner.Build(catalogue, data, prefs, now, projectTraining: true);
+        var baseline = Planner.Build(catalogue, data, prefs, now, batch: false, projectTraining: true);
+        var issues = Feasibility.Validate(plan, data, prefs, now, catalogue);
+        var synced = folder == null ? "Example profile" :
+            !coreReady ? "Using last good progress · Check Setup" :
+                !bankFresh ? "Open the bank in RuneLite" :
+                !inventoryFresh ? "Check inventory export in Setup" : "Exports loaded";
+        Summary.Text = $"{name}  ·  {plan.Finished}/{plan.KnownCapeQuests} cape quests complete  ·  {synced}";
+        var trip = plan.Trips.FirstOrDefault();
+        var training = plan.NextTraining;
         if (issues.Length > 0)
         {
             TitleText(Next, "Route needs verification");
             foreach (var issue in issues) Text(Next, issue);
+            training = null;
         }
-        else if (trip != null) AddTrip(Next, trip, interactive: true);
+        else if (trip != null)
+        {
+            RememberTrip(trip);
+            AddTrip(Next, trip, interactive: true);
+            if (training is { } afterTripTarget && plan.NextHeldLamp is { } heldAfterTrip)
+            {
+                ShowHeldLamp(heldAfterTrip, afterTripTarget, afterReadyTrips: true);
+                training = null;
+            }
+            else if (training is { } target && plan.NextGuide is { TrainingXpSaved: > 0 } guide)
+            {
+                Text(Next, $"After the ready trips, check {guide.Quest.Name} before training. " +
+                    $"Its reward could save {guide.TrainingXpSaved:N0} {target.Skill} XP for {target.Quest}.");
+                AddGuideDetailsButton(guide.Quest, "View " + guide.Quest.Name);
+                training = null;
+            }
+        }
+        else if (plan.Unresolved.FirstOrDefault(p => p.CanResumeWithCheckpoint) is { Quest: var resumable })
+        {
+            TitleText(Next, "Resume " + resumable.Name);
+            Text(Next, "RuneLite shows this quest is in progress. Choose the last stop you completed to see what to do next.");
+            var checkpoint = new Button { Content = "Choose checkpoint", HorizontalAlignment = HorizontalAlignment.Left };
+            checkpoint.Click += (_, _) => ShowQuest(resumable, focusCheckpoint: true);
+            Next.Children.Add(checkpoint);
+            training = null;
+        }
+        else if (training is { } lampTarget && plan.NextHeldLamp is { } held)
+        {
+            TitleText(Next, "Use a carried lamp before training");
+            ShowHeldLamp(held, lampTarget, afterReadyTrips: false);
+            training = null;
+        }
         else
         {
-            TitleText(Next, "No ready trip");
-            Text(Next, "Check Setup for missing exports, or open Quest Log for blocked quests and guide handoffs.");
+            var handoff = plan.NextGuide;
+            if (handoff is { Quest: var guide })
+            {
+                TitleText(Next, "Guide handoff · " + guide.Name);
+                Text(Next, handoff.HasParsedRequirements
+                    ? "Your character meets the requirements QuestWeaver could check. Open the guide for the remaining requirements and supplies."
+                    : "RuneLite shows this quest is in progress. Check the guide for requirements, supplies and where to resume.");
+                if (guide.RouteNeedsReview) Text(Next, "The latest Wiki revision needs route verification.");
+                if (guide.KnownGates is { } gates) Text(Next, gates);
+                if (training is { } target && handoff.TrainingXpSaved > 0)
+                {
+                    Text(Next, $"This quest could save {handoff.TrainingXpSaved:N0} XP of {target.Skill} training for {target.Quest}.");
+                    training = null;
+                }
+                Link(Next, guide, showRevision: false);
+                AddGuideDetailsButton(guide, "View in Quest Log");
+                Text(Next, guide.Parent == null
+                    ? "Finish the quest in RuneLite. QuestWeaver will replan after the export updates."
+                    : "Finish this chapter in RuneLite. QuestWeaver will replan after the export updates.");
+            }
+            else
+            {
+                TitleText(Next, "No ready trip");
+                Text(Next, "Check Setup for missing exports, or open Quest Log for blocked quests and guide handoffs.");
+            }
         }
-        if (plan.NextTraining is { } train)
-            Text(Next, $"Next estimated training target · {train.Skill} {train.Level} ({train.Xp:N0} XP) for {train.Quest}.");
+        if (training is { } train)
+            Text(Next, $"{(trip == null ? "Modelled training target" : "After the ready trips")} · " +
+                $"{train.Skill} {train.Level} ({train.Xp:N0} XP) for {train.Quest}.");
         TitleText(Route, "Remaining trips");
-        Text(Route, $"Modelled route: {plan.Trips.Length} trips, {plan.BankVisits} bank visits, about {plan.Minutes} minutes. " +
-            $"Quest-by-quest: {baseline.Trips.Length} trips, {baseline.BankVisits} bank visits, about {baseline.Minutes} minutes.");
-        Text(Route, "Estimates include modelled stops, travel between regions and bank stops. Check guide supplies and combat readiness before departing.");
-        foreach (var item in plan.Trips) AddTrip(Route, item, interactive: false);
+        var forecastIssues = Feasibility.Validate(forecast, data, prefs, now, catalogue);
+        if (forecastIssues.Length == 0)
+        {
+            Text(Route, $"Grouped forecast · {RouteTotals(forecast)}");
+            var comparison = new StackPanel { Margin = new Thickness(0, 5, 0, 0) };
+            var baselineIssues = Feasibility.Validate(baseline, data, prefs, now, catalogue);
+            if (baselineIssues.Length == 0)
+            {
+                Text(comparison, $"Quest-by-quest forecast · {RouteTotals(baseline)}");
+                if (!forecast.CoversSameCheckpoints(baseline))
+                    Text(comparison, "These forecasts cover different checkpoints, so their totals can’t be compared directly.");
+                else
+                {
+                    int difference = baseline.EstimatedTotalMinutes - forecast.EstimatedTotalMinutes;
+                    Text(comparison, difference switch
+                    {
+                        > 0 => $"Grouping saves about {difference} minutes across the same checkpoints.",
+                        < 0 => $"Grouping adds about {-difference} minutes across the same checkpoints.",
+                        _ => "Both forecasts take about the same time across the same checkpoints."
+                    });
+                }
+            }
+            Text(comparison, "Estimates use 30,000 XP per hour, mapped walking and transport times, about six minutes for most other region changes, three minutes for banking " +
+                "and four minutes for a GE stop. Actual times vary. Guide-only quests and time to source supplies elsewhere are outside the forecast.");
+            Route.Children.Add(new Expander { Header = "Compare routes and estimates", Content = comparison,
+                IsExpanded = comparisonExpanded, Margin = new Thickness(0, 4, 0, 10) });
+        }
+        else Text(Route, "The training forecast needs verification. Showing the route before projected training.");
+        if (plan.Unresolved.Length > 0)
+        {
+            var unresolved = new Button
+            {
+                Content = "View quests that need attention",
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            unresolved.Click += (_, _) =>
+            {
+                Filter.Clear();
+                QuestStatus.SelectedIndex = (int)QuestLogScope.NeedsAttention;
+                Tabs.SelectedItem = QuestLogTab;
+                QuestList.Focus();
+            };
+            Route.Children.Add(unresolved);
+        }
+        foreach (var item in forecastIssues.Length == 0 ? forecast.Trips : plan.Trips)
+            AddTrip(Route, item, interactive: false);
         UpdateQuestList();
+
+        void AddGuideDetailsButton(Quest quest, string label)
+        {
+            var details = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Left };
+            details.Click += (_, _) => ShowQuest(quest);
+            Next.Children.Add(details);
+        }
+
+        void ShowHeldLamp(HeldLampSuggestion lamp, Training target, bool afterReadyTrips)
+        {
+            if (afterReadyTrips) Text(Next, "After the ready trips, check your carried lamp before training.");
+            Text(Next, $"Use the {lamp.Quest.Name} lamp for {lamp.Xp:N0} {target.Skill} XP. " +
+                $"This can cover {lamp.TrainingXpSaved:N0} of the {target.Xp:N0} XP needed for {target.Quest}.");
+            Text(Next, "QuestWeaver will replan after RuneLite exports the new XP.");
+        }
     }
 
-    private static bool SameStops(Trip a, Trip b) =>
-        a.Objectives.Select(x => (x.Quest.Key, x.Index)).SequenceEqual(b.Objectives.Select(x => (x.Quest.Key, x.Index)));
+    private static string RouteTotals(Plan plan) =>
+        $"{plan.Trips.Length} trips, {plan.BankVisits} bank visits, {plan.TrainingXp:N0} training XP, " +
+        $"about {plan.EstimatedTotalMinutes} minutes total.";
 
-    private static string Status<T>(string label, Dataset<T> dataset) where T : class =>
-        label + " · " + dataset.Message + (dataset.Time is { } time ? $" · {time.ToLocalTime():g}" : "");
+    private static string Status<T>(string label, Dataset<T> dataset, bool fresh = true) where T : class
+    {
+        var state = !fresh && dataset.Message == "Ready" ? "Out of date" : dataset.Message;
+        return label + " · " + state + (dataset.Time is { } time ? $" · {time.ToLocalTime():g}" : "");
+    }
 
     private void AddTrip(StackPanel panel, Trip trip, bool interactive)
     {
+        foreach (var training in trip.TrainingBefore ?? [])
+            Text(panel, $"Train {training.Skill} to {training.Level} before this trip · {training.Xp:N0} XP for {training.Quest}");
         TitleText(panel, interactive ? "Next Trip · " + trip.Region : trip.Region);
-        Text(panel, $"{trip.Why}  About {trip.Minutes} min · {trip.FreeSlots} modelled free slots at tightest point");
+        bool unknownInventory = trip.Supplies.Any(l => l is { Action: "Unknown / verify", Quantity: 0 });
+        Text(panel, $"About {trip.Minutes} min · {trip.FreeSlots} free slots with " +
+            (unknownInventory ? "the listed load" : "the heaviest planned load"));
+        if (interactive && trip.BankVisit && trip.Supplies.All(l => l.Action is not ("Deposit" or "Deposit equipped" or "Withdraw")))
+            Text(panel, trip.Journey?.PrepareAfterArrival == true
+                ? "Visit a bank after you leave Port Tyras." : "Visit a bank before this stop.");
+        if (trip.Journey is { Instruction.Length: > 0 } journey) Text(panel, journey.Instruction);
+        foreach (var fare in trip.Supplies.Where(line => line.Action == "Keep for fare"))
+            Text(panel, $"Keep for fare · {fare.Quantity} × {fare.Item}");
+        var pack = trip.Supplies.Where(line => line.Action != "Keep for fare").ToArray();
+        if (pack.Length == 0)
+            Text(panel, trip.Objectives.Any(o => o.GuideHandoff)
+                ? "Check the guide for supplies and gear." : "No extra supplies needed for these stops.");
+        else
+        {
+            panel.Children.Add(new TextBlock { Text = trip.Journey?.PrepareAfterArrival == true
+                    ? "Pack after you leave Port Tyras" : "Pack before you leave", FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 6, 0, 2) });
+            foreach (var supply in pack)
+                Text(panel, $"{supply.Action} · {(supply.Quantity > 0 ? supply.Quantity + " × " : "")}{supply.Item}");
+        }
+        var activeCheckpoints = new HashSet<string>(StringComparer.Ordinal);
+        string destination = trip.Region;
         foreach (var objective in trip.Objectives)
         {
+            if (objective.Stop.Region != destination)
+            {
+                destination = objective.Stop.Region;
+                Text(panel, "Then walk to " + destination + ".");
+            }
             Text(panel, objective.Quest.Name + " · " + objective.Stop.Objective);
             if (interactive)
             {
-                Link(panel, objective.Quest);
-                if (!objective.Final)
+                var actions = new WrapPanel();
+                panel.Children.Add(actions);
+                Link(actions, objective.Quest, showRevision: false);
+                if (!activeCheckpoints.Add(objective.Quest.Key))
+                    Text(panel, "Continue here after the earlier stop for this quest.");
+                else if (!objective.Final)
                 {
                     var button = new Button { Content = "Mark this stop done", HorizontalAlignment = HorizontalAlignment.Left };
-                    button.Click += (_, _) => SaveCheckpoint(objective.Quest, objective.Index + 1);
-                    panel.Children.Add(button);
+                    button.Click += (_, _) =>
+                    {
+                        if (objective.Stop.DeliveredAfter is int delivered)
+                            SaveDelivery(objective.Quest, delivered);
+                        else SaveCheckpoint(objective.Quest, objective.Index + 1);
+                    };
+                    actions.Children.Add(button);
                 }
                 else Text(panel, "Finish in RuneLite and refresh the export to record quest completion.");
             }
         }
         foreach (var lamp in trip.Lamps ?? [])
-            Text(panel, $"Suggested lamp use · {lamp.Skill} +{lamp.Xp:N0} XP after completion");
-        foreach (var supply in trip.Supplies)
-            Text(panel, $"{supply.Action} · {(supply.Quantity > 0 ? supply.Quantity + " × " : "")}{supply.Item}");
+        {
+            var quest = trip.Objectives.First(o => o.Quest.Key == lamp.QuestKey).Quest.Name;
+            Text(panel, $"Use the {quest} lamp for {lamp.Xp:N0} {lamp.Skill} XP after completion.");
+        }
+        if (interactive && (trip.Objectives.Length > 1 || trip.Why.StartsWith("Its XP", StringComparison.Ordinal)))
+            Text(panel, trip.Why);
+        else if (trip.WaitMinutes > 0)
+            Text(panel, $"Allow about {trip.WaitMinutes} min for the passive timer.");
     }
 
-    private void SaveCheckpoint(Quest q, int boundary)
+    private void SaveCheckpoint(Quest q, int boundary) =>
+        ApplyCheckpoint(q, prefs.WithCheckpoint(q, boundary, DateTimeOffset.UtcNow));
+
+    private void SaveDelivery(Quest q, int delivered) =>
+        ApplyCheckpoint(q, prefs.WithDelivery(q, delivered, DateTimeOffset.UtcNow));
+
+    private void ApplyCheckpoint(Quest quest, Preferences next)
     {
-        var checkpoints = new Dictionary<string, int>(prefs.Checkpoints ?? []);
-        checkpoints[Planner.CheckpointKey(q)] = boundary;
-        if (boundary < 0) checkpoints.Remove(Planner.CheckpointKey(q));
-        pinned = null;
-        Persist(prefs with { Checkpoints = checkpoints });
+        var draft = checkpointDraft;
+        if (draft?.QuestKey == Planner.CheckpointKey(quest)) checkpointDraft = null;
+        if (Persist(next)) Tyras.IsChecked = false;
+        else checkpointDraft = draft;
     }
 
     private void FilterChanged(object sender, TextChangedEventArgs e) => UpdateQuestList();
+    private void QuestStatusChanged(object sender, SelectionChangedEventArgs e) => UpdateQuestList();
+
+    private string? QuestCompletion(Quest quest)
+    {
+        var exports = snapshot?.Quests.Data ?? [];
+        bool Manual(Quest q) => prefs.ConfirmedComplete?.Contains(Planner.CheckpointKey(q), StringComparer.Ordinal) == true;
+        if (Planner.State(quest, exports) == QuestState.FINISHED) return "Complete";
+        if (Manual(quest)) return "Complete · confirmed manually";
+        if (quest.Parent is { } parent && catalogue?.Entries.FirstOrDefault(q => q.Name == parent) is { } parentQuest &&
+            (Planner.State(parentQuest, exports) == QuestState.FINISHED || Manual(parentQuest)))
+            return "Complete · parent quest finished";
+        return null;
+    }
+
     private void UpdateQuestList()
     {
-        if (catalogue == null || Filter == null || QuestList == null) return;
+        if (catalogue == null || Filter == null || QuestStatus == null || QuestList == null) return;
         var pending = plan?.Unresolved.ToDictionary(q => q.Quest.Key) ?? [];
+        var planned = plan?.Trips.SelectMany(t => t.Objectives).Select(o => o.Quest.Key)
+            .ToHashSet(StringComparer.Ordinal) ?? [];
+        var query = Catalogue.Normalize(Filter.Text);
+        var scope = (QuestLogScope)QuestStatus.SelectedIndex;
+        var previousRow = QuestList.SelectedItem as ListBoxItem;
+        var selectedKey = previousRow?.Tag is Quest previouslySelected
+            ? Planner.CheckpointKey(previouslySelected) : null;
+        var previousFocus = previousRow?.IsKeyboardFocusWithin == true ? Keyboard.FocusedElement : null;
+        ListBoxItem? selectedRow = null;
         QuestList.Items.Clear();
-        foreach (var q in catalogue.Entries.Where(q => q.Name.Contains(Filter.Text, StringComparison.OrdinalIgnoreCase))
+        foreach (var q in catalogue.Entries.Where(q => Catalogue.Normalize(q.Name).Contains(query, StringComparison.Ordinal))
             .OrderBy(q => q.Name, StringComparer.OrdinalIgnoreCase))
         {
+            var completion = QuestCompletion(q);
+            var unresolved = pending.GetValueOrDefault(q.Key);
+            bool inRoute = planned.Contains(q.Key);
+            bool visible = scope switch
+            {
+                QuestLogScope.Planned => inRoute,
+                QuestLogScope.NeedsAttention => unresolved != null,
+                QuestLogScope.Complete => completion != null,
+                _ => true
+            };
+            if (!visible) continue;
             var stack = new StackPanel { Margin = new Thickness(4) };
-            var reason = Planner.State(q, snapshot?.Quests.Data ?? []) == QuestState.FINISHED
-                ? "Complete" : prefs.ConfirmedComplete?.Contains(Planner.CheckpointKey(q), StringComparer.Ordinal) == true
-                ? "Complete · confirmed manually" : pending.GetValueOrDefault(q.Key)?.Reason ?? "In the route";
+            var reason = completion ?? unresolved?.Reason ?? (inRoute ? "In the route" : "Optional for this route");
             Text(stack, q.Name + " · " + reason);
-            QuestList.Items.Add(new ListBoxItem { Content = stack, Tag = q });
+            var row = new ListBoxItem { Content = stack, Tag = q };
+            QuestList.Items.Add(row);
+            if (Planner.CheckpointKey(q) == selectedKey) selectedRow = row;
+        }
+        QuestFilterStatus.Visibility = QuestList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (selectedRow == null) return;
+        QuestList.SelectedItem = selectedRow;
+        if (selectedRow.Content is not StackPanel detail) return;
+        if (previousFocus is TextBox previousInput &&
+            detail.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBox>())
+                .FirstOrDefault() is { } input)
+        {
+            input.BringIntoView();
+            input.Focus();
+            input.CaretIndex = Math.Min(previousInput.CaretIndex, input.Text.Length);
+        }
+        else if (previousFocus is ComboBox && detail.Children.OfType<ComboBox>().FirstOrDefault() is { } picker)
+        {
+            picker.BringIntoView();
+            picker.Focus();
         }
     }
 
     private void QuestSelected(object sender, SelectionChangedEventArgs e)
     {
         if (QuestList.SelectedItem is not ListBoxItem { Tag: Quest q, Content: StackPanel stack } || stack.Children.Count > 1) return;
-        Link(stack, q);
+        var guideLinks = new WrapPanel();
+        Link(guideLinks, q);
+        stack.Children.Add(guideLinks);
+        if (q.KnownGates is { Length: > 0 } gates) Text(stack, gates);
+        if ((q.QuickGuideSections is { Length: > 0 } quick ? quick : q.Facts?.FullGuideSections) is { Length: > 0 } sections)
+            Text(stack, "Guide sections · " + string.Join(" · ", sections));
+        if (q.Facts is { } facts)
+        {
+            if (facts.ExplicitItems is { Length: > 0 } items)
+                Text(stack, "Listed supplies · " + string.Join(", ", items.Select(i => $"{i.Quantity} × {i.Name}")));
+            if (facts.QuestPoints is > 0 || facts.FixedRewards.Length > 0)
+                Text(stack, "Known rewards · " + string.Join(", ", facts.FixedRewards
+                    .Select(a => $"{a.Xp:N0} {a.Skill} XP")
+                    .Concat(facts.QuestPoints is > 0 ? [$"{facts.QuestPoints} quest points"] : [])));
+            if (facts.AccessRewards is { Length: > 0 } access)
+                Text(stack, "Listed unlocks · " + string.Join(" · ", access.Select(reward =>
+                    reward.Kind == WikiUnlockKind.Charter ? "Charter to " + reward.Target : "Access to " + reward.Target)));
+        }
         var key = Planner.CheckpointKey(q);
         bool manual = prefs.ConfirmedComplete?.Contains(key, StringComparer.Ordinal) == true;
-        if (manual || Planner.State(q, snapshot?.Quests.Data ?? []) != QuestState.FINISHED)
+        bool completed = QuestCompletion(q) != null;
+        if (!completed && catalogue is { } index && snapshot is { } data &&
+            GuideHandoffs.MissingPrerequisites(q, index, data, prefs) is { Length: > 0 } prerequisites)
+        {
+            Text(stack, "Check these prerequisites");
+            var links = new WrapPanel();
+            foreach (var prerequisite in prerequisites)
+            {
+                var open = new Button { Content = prerequisite.Name };
+                open.Click += (_, _) => ShowQuest(prerequisite);
+                links.Children.Add(open);
+            }
+            stack.Children.Add(links);
+        }
+        if (manual || !completed)
         {
             var completion = new Button { Content = manual ? "Revert manual completion" : "Confirm quest completed",
                 HorizontalAlignment = HorizontalAlignment.Left };
@@ -357,23 +976,86 @@ public partial class MainWindow : Window
             };
             stack.Children.Add(completion);
         }
-        if (q.Route is not { } route || route.Stops.Length < 2) return;
+        if (q.Route is not { } route || route.Stops.Length < 2 || completed) return;
         var options = new ComboBox { Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(options, "Last completed stop");
         options.Items.Add("No stops completed");
-        foreach (var stop in route.Stops.Take(route.Stops.Length - 1)) options.Items.Add("After " + stop.Region + " · " + stop.Key);
-        options.SelectedIndex = Math.Clamp(prefs.Checkpoints?.GetValueOrDefault(Planner.CheckpointKey(q), -1) ?? -1,
-            -1, options.Items.Count - 1);
+        int lastBoundary = route.DeliveryStart ?? route.Stops.Length - 1;
+        for (var i = 0; i < lastBoundary; i++)
+            options.Items.Add($"After stop {i + 1} · {route.Stops[i].Region}");
+        var checkpoint = prefs.Checkpoint(q);
+        var draft = checkpointDraft?.QuestKey == key ? checkpointDraft : null;
+        options.SelectedIndex = Math.Clamp(draft?.Boundary ?? checkpoint.Boundary, -1, lastBoundary);
+        var deliveredPanel = new StackPanel();
+        Text(deliveredPanel, "Essence Drezel still needs");
+        var deliveredInput = new TextBox { Width = 80, HorizontalAlignment = HorizontalAlignment.Left,
+            Text = draft?.RemainingEssence ??
+                (route.DeliveryTotal - checkpoint.Delivered).ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        System.Windows.Automation.AutomationProperties.SetName(deliveredInput, "Essence Drezel still needs");
+        deliveredPanel.Children.Add(deliveredInput);
+        var checkpointDescription = new TextBlock { Margin = new Thickness(0, 0, 0, 4) };
+        // Export refreshes recreate Quest Log rows. Keep the current edit in
+        // memory until the player saves it or changes character.
+        options.SelectionChanged += (_, _) =>
+        {
+            RememberDraft();
+            DescribeCheckpoint();
+        };
+        deliveredInput.TextChanged += (_, _) => RememberDraft();
+        DescribeCheckpoint();
+        void RememberDraft() => checkpointDraft = new(key, options.SelectedIndex, deliveredInput.Text);
+        void DescribeCheckpoint()
+        {
+            checkpointDescription.Text = options.SelectedIndex > 0
+                ? route.Stops[options.SelectedIndex - 1].Objective : "Choose the last stop you completed in RuneLite.";
+            deliveredPanel.Visibility = options.SelectedIndex == route.DeliveryStart ? Visibility.Visible : Visibility.Collapsed;
+        }
         var save = new Button { Content = "Save checkpoint", HorizontalAlignment = HorizontalAlignment.Left };
-        save.Click += (_, _) => { if (options.SelectedIndex >= 0) SaveCheckpoint(q, options.SelectedIndex); };
+        save.Click += (_, _) =>
+        {
+            if (options.SelectedIndex < 0) return;
+            if (options.SelectedIndex != route.DeliveryStart) SaveCheckpoint(q, options.SelectedIndex);
+            else if (int.TryParse(deliveredInput.Text, out int remaining) && remaining > 0 && remaining <= route.DeliveryTotal)
+                SaveDelivery(q, route.DeliveryTotal - remaining);
+            else checkpointDescription.Text = $"Enter the amount Drezel still needs, from 1 to {route.DeliveryTotal}.";
+        };
         var revert = new Button { Content = "Revert checkpoint", HorizontalAlignment = HorizontalAlignment.Left };
         revert.Click += (_, _) => SaveCheckpoint(q, -1);
+        Text(stack, "Last completed stop");
         stack.Children.Add(options);
+        stack.Children.Add(checkpointDescription);
+        if (route.DeliveryStart != null) stack.Children.Add(deliveredPanel);
         stack.Children.Add(save);
         stack.Children.Add(revert);
     }
 
-    private void Link(StackPanel panel, Quest quest)
+    private void ShowQuest(Quest quest, bool focusCheckpoint = false)
+    {
+        var key = Planner.CheckpointKey(quest);
+        var row = QuestList.Items.OfType<ListBoxItem>().FirstOrDefault(item =>
+            item.Tag is Quest q && Planner.CheckpointKey(q) == key);
+        if (row == null && (Filter.Text.Length > 0 || QuestStatus.SelectedIndex != (int)QuestLogScope.All))
+        {
+            Filter.Clear();
+            QuestStatus.SelectedIndex = (int)QuestLogScope.All;
+            row = QuestList.Items.OfType<ListBoxItem>().FirstOrDefault(item =>
+                item.Tag is Quest q && Planner.CheckpointKey(q) == key);
+        }
+        if (row == null) return;
+        Tabs.SelectedIndex = 2;
+        QuestList.SelectedItem = row;
+        QuestList.ScrollIntoView(row);
+        if (focusCheckpoint && row.Content is StackPanel stack &&
+            stack.Children.OfType<ComboBox>().FirstOrDefault() is { } options)
+        {
+            UpdateLayout();
+            options.BringIntoView();
+            options.Focus();
+        }
+        else row.Focus();
+    }
+
+    private void Link(Panel panel, Quest quest, bool showRevision = true)
     {
         var button = new Button { Content = "Open Wiki guide", HorizontalAlignment = HorizontalAlignment.Left };
         button.Click += (_, _) =>
@@ -383,7 +1065,18 @@ public partial class MainWindow : Window
             catch (System.ComponentModel.Win32Exception) { MessageBox.Show(this, quest.Guide, "Wiki guide"); }
         };
         panel.Children.Add(button);
-        if (quest.Revision > 0) Text(panel, $"OSRS Wiki · source revision {quest.Revision}");
+        if (showRevision && quest.RevisionLink is { } revision)
+        {
+            var source = new Button { Content = $"OSRS Wiki revision {quest.Revision}",
+                HorizontalAlignment = HorizontalAlignment.Left };
+            source.Click += (_, _) =>
+            {
+                if (smoke) return;
+                try { Process.Start(new ProcessStartInfo(revision) { UseShellExecute = true }); }
+                catch (System.ComponentModel.Win32Exception) { MessageBox.Show(this, revision, "Wiki revision"); }
+            };
+            panel.Children.Add(source);
+        }
     }
 
     private static void TitleText(StackPanel panel, string value) =>

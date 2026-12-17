@@ -4,6 +4,11 @@
   "session_id": "anonymous",
   "reason": "manual",
   "stats": {
+    "Runecraft": {
+      "real_level": 1,
+      "boosted_level": 1,
+      "experience": 0
+    },
     "Cooking": {
       "real_level": 12,
       "boosted_level": 12,

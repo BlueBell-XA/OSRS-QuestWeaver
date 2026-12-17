@@ -5,6 +5,86 @@
   "reason": "manual",
   "quests": [
     {
+      "id": 43,
+      "name": "Enter the Abyss",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 87,
+      "name": "The Lost Tribe",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 145,
+      "name": "Tears of Guthix",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 167,
+      "name": "Temple of the Eye",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 9,
+      "name": "Biohazard",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 109,
+      "name": "Plague City",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 154,
+      "name": "Underground Pass",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 10,
+      "name": "Black Knights' Fortress",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 44,
+      "name": "Ernest the Chicken",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 94,
+      "name": "Misthalin Mystery",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 155,
+      "name": "Vampyre Slayer",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 34,
+      "name": "Druidic Ritual",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 52,
+      "name": "Fishing Contest",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 60,
+      "name": "Gertrude's Cat",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 121,
+      "name": "Romeo & Juliet",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 162,
+      "name": "X Marks the Spot",
+      "state": "NOT_STARTED"
+    },
+    {
       "id": 17,
       "name": "Cook's Assistant",
       "state": "NOT_STARTED"
