@@ -89,6 +89,12 @@ public partial class MainWindow : Window
         customLocation = ReadDiscoveryLocation();
         FolderAddress.Text = customLocation ?? "";
         lastConnectedId = ReadSetting("last-connected.txt");
+        Tag = "RuneLite setup";
+        ShowSetupStage(lastConnectedId == null ? SetupStage.Plugins : SetupStage.Settings);
+        UpdateLayoutMode(Width);
+        Text(Next, "Connect your RuneLite character in Setup or try the demo to see your next trip.");
+        Text(Route, "Connect a character to see its quest route and training forecast.");
+        Text(QuestDetailHost, "Connect a character or try the demo to browse quests.");
         cached = wiki.Cached();
         if ((!smoke || smokeWikiClient != null) && WikiCatalogue.NeedsRefresh(cached, DateTimeOffset.UtcNow))
             Loaded += async (_, _) => await RefreshWiki(WikiRefresh);
@@ -269,6 +275,7 @@ public partial class MainWindow : Window
         Datasets.Text = "Reading exports…";
         folder = Path.GetFullPath(path);
         ConnectedFolderPath.Text = folder;
+        Tag = Path.GetFileName(folder) + "\nReading exports";
         Summary.Text = Path.GetFileName(folder) + " · reading exports";
         var selectedReader = new ExportReader(folder);
         reader = selectedReader;
@@ -392,7 +399,14 @@ public partial class MainWindow : Window
                     freshness == displayedFreshness && TimerMinutes(now) == displayedTimers;
                 snapshot = fresh;
                 if (fresh is { Stats.Message: "Ready", Quests.Message: "Ready", CoreSessionMismatch: false })
+                {
                     RememberConnectedFolder();
+                    if (setupStage == SetupStage.Connect)
+                    {
+                        ShowSetupStage(SetupStage.Settings);
+                        if (Tabs.SelectedItem == SetupTab) Tabs.SelectedIndex = 0;
+                    }
+                }
                 if (keepRoute) RenderExportStatus(fresh, freshness);
                 else Render(now);
             }
@@ -414,6 +428,7 @@ public partial class MainWindow : Window
         reader = null;
         folder = null;
         ConnectedExports.Visibility = Visibility.Collapsed;
+        ShowSetupStage(SetupStage.Settings);
         prefs = new(Ironman: false);
         checkpointDraft = null;
         ShowPrefs();
@@ -568,6 +583,7 @@ public partial class MainWindow : Window
     private void RenderExportStatus(Snapshot data, (bool Bank, bool Inventory, bool Equipment) freshness)
     {
         var (bankFresh, inventoryFresh, equipmentFresh) = freshness;
+        UpdateCharacterStatus(data, bankFresh, inventoryFresh);
         var status = new List<string>
         {
             Status("Stats (character.json)", data.Stats),
@@ -599,13 +615,20 @@ public partial class MainWindow : Window
         PointsMessage.Text = $"At least {points.FromCompletedQuests} quest points from completed quests. " +
             "Enter your in-game total if it is higher.";
         var name = folder == null ? "Anonymous demo" : Path.GetFileName(folder);
-        bool coreReady = data.Stats.Message == "Ready" && data.Quests.Message == "Ready";
+
         var cape = catalogue.Entries.Where(q => q.Cape).ToArray();
         Coverage.Text = $"{cape.Length} cape quests · {cape.Count(q => q.Route is { Manual: false })} checkpoint routes · " +
             $"{cape.Count(q => q.Route is { Manual: true })} with guide handoffs · " +
             $"{cape.Count(q => q.Route == null)} guide only · {catalogue.Entries.Count(q => !q.Classified)} unclassified. " +
             $"Wiki index {available.Refreshed?.ToLocalTime():g}.";
         bool comparisonExpanded = Route.Children.OfType<Expander>().Any(e => e.IsExpanded);
+        var routeSelection = routeTrips?.SelectedItem is ListBoxItem { Tag: Trip selectedTrip }
+            ? TripKey(selectedTrip) : ((string Key, int Index)?)null;
+        routeTrips = null;
+        routeDetail = null;
+        nextTripColumns = null;
+        nextTripArt = null;
+        routeColumns = null;
         Next.Children.Clear();
         Route.Children.Clear();
         if (data.CoreSessionMismatch || data.Stats.Data == null || data.Quests.Data == null)
@@ -620,14 +643,11 @@ public partial class MainWindow : Window
             return;
         }
         plan = Planner.Build(catalogue, data, prefs, now);
+        UpdateCharacterStatus(data, bankFresh, inventoryFresh);
         var forecast = Planner.Build(catalogue, data, prefs, now, projectTraining: true);
         var baseline = Planner.Build(catalogue, data, prefs, now, batch: false, projectTraining: true);
         var issues = Feasibility.Validate(plan, data, prefs, now, catalogue);
-        var synced = folder == null ? "Example profile" :
-            !coreReady ? "Using last good progress · Check Setup" :
-                !bankFresh ? "Open the bank in RuneLite" :
-                !inventoryFresh ? "Check inventory export in Setup" : "Exports loaded";
-        Summary.Text = $"{name}  ·  {plan.Finished}/{plan.KnownCapeQuests} cape quests complete  ·  {synced}";
+
         var trip = plan.Trips.FirstOrDefault();
         var training = plan.NextTraining;
         if (issues.Length > 0)
@@ -699,7 +719,6 @@ public partial class MainWindow : Window
         if (training is { } train)
             Text(Next, $"{(trip == null ? "Modelled training target" : "After the ready trips")} · " +
                 $"{train.Skill} {train.Level} ({train.Xp:N0} XP) for {train.Quest}.");
-        TitleText(Route, "Remaining trips");
         var forecastIssues = Feasibility.Validate(forecast, data, prefs, now, catalogue);
         if (forecastIssues.Length == 0)
         {
@@ -744,8 +763,7 @@ public partial class MainWindow : Window
             };
             Route.Children.Add(unresolved);
         }
-        foreach (var item in forecastIssues.Length == 0 ? forecast.Trips : plan.Trips)
-            AddTrip(Route, item, interactive: false);
+        RenderTripList(forecastIssues.Length == 0 ? forecast.Trips : plan.Trips, routeSelection);
         UpdateQuestList();
 
         void AddGuideDetailsButton(Quest quest, string label)
@@ -777,49 +795,63 @@ public partial class MainWindow : Window
     private void AddTrip(StackPanel panel, Trip trip, bool interactive)
     {
         foreach (var training in trip.TrainingBefore ?? [])
-            Text(panel, $"Train {training.Skill} to {training.Level} before this trip · {training.Xp:N0} XP for {training.Quest}");
-        TitleText(panel, interactive ? "Next Trip · " + trip.Region : trip.Region);
-        bool unknownInventory = trip.Supplies.Any(l => l is { Action: "Unknown / verify", Quantity: 0 });
-        Text(panel, $"About {trip.Minutes} min · {trip.FreeSlots} free slots with " +
-            (unknownInventory ? "the listed load" : "the heaviest planned load"));
-        if (interactive && trip.BankVisit && trip.Supplies.All(l => l.Action is not ("Deposit" or "Deposit equipped" or "Withdraw")))
-            Text(panel, trip.Journey?.PrepareAfterArrival == true
-                ? "Visit a bank after you leave Port Tyras." : "Visit a bank before this stop.");
+        {
+            var time = training.Minutes < 1 ? "under 1 min" : $"about {Math.Ceiling(training.Minutes):N0} min";
+            Text(panel, $"Train {training.Skill} to {training.Level} for {training.Quest} · {training.Xp:N0} XP · {time} at the forecast rate");
+        }
+        if (interactive) panel.Children.Add(TripBanner(trip));
+        else Heading(panel, trip.Region);
+        if (!interactive) Text(panel, $"About {trip.Minutes} min · {trip.FreeSlots} planned free slots");
         if (trip.Journey is { Instruction.Length: > 0 } journey) Text(panel, journey.Instruction);
         foreach (var fare in trip.Supplies.Where(line => line.Action == "Keep for fare"))
             Text(panel, $"Keep for fare · {fare.Quantity} × {fare.Item}");
+
+        var supplies = new StackPanel();
+        bool prepareAfterArrival = trip.Journey?.PrepareAfterArrival == true;
+        Heading(supplies, prepareAfterArrival ? "Pack after you leave Port Tyras" : "What to do in RuneLite");
         var pack = trip.Supplies.Where(line => line.Action != "Keep for fare").ToArray();
+        if (interactive && trip.BankVisit && pack.All(l => l.Action is not ("Deposit" or "Deposit equipped" or "Withdraw")))
+            Text(supplies, prepareAfterArrival ? "Visit a bank after you leave Port Tyras." : "Visit a bank before this stop.");
         if (pack.Length == 0)
-            Text(panel, trip.Objectives.Any(o => o.GuideHandoff)
+            Text(supplies, trip.Objectives.Any(o => o.GuideHandoff)
                 ? "Check the guide for supplies and gear." : "No extra supplies needed for these stops.");
-        else
+        foreach (var section in pack.GroupBy(SupplySection).OrderBy(section => section.Key.Order))
         {
-            panel.Children.Add(new TextBlock { Text = trip.Journey?.PrepareAfterArrival == true
-                    ? "Pack after you leave Port Tyras" : "Pack before you leave", FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 6, 0, 2) });
-            foreach (var supply in pack)
-                Text(panel, $"{supply.Action} · {(supply.Quantity > 0 ? supply.Quantity + " × " : "")}{supply.Item}");
+            supplies.Children.Add(new TextBlock
+            {
+                Text = section.Key.Title, FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("Accent"), Margin = new Thickness(0, 4, 0, 5)
+            });
+            foreach (var supply in section) Text(supplies, SupplyInstruction(supply));
         }
+
+        var steps = new StackPanel();
+        Heading(steps, "Quest steps");
         var activeCheckpoints = new HashSet<string>(StringComparer.Ordinal);
         string destination = trip.Region;
-        foreach (var objective in trip.Objectives)
+        foreach (var (objective, index) in trip.Objectives.Select((stop, index) => (stop, index)))
         {
+            var step = new StackPanel();
             if (objective.Stop.Region != destination)
             {
                 destination = objective.Stop.Region;
-                Text(panel, "Then walk to " + destination + ".");
+                Text(step, "Then walk to " + destination + ".");
             }
-            Text(panel, objective.Quest.Name + " · " + objective.Stop.Objective);
+            step.Children.Add(new TextBlock
+            {
+                Text = $"{index + 1:00}   {objective.Quest.Name}", FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("Accent")
+            });
+            Text(step, objective.Stop.Objective);
             if (interactive)
             {
                 var actions = new WrapPanel();
-                panel.Children.Add(actions);
-                Link(actions, objective.Quest, showRevision: false);
+                step.Children.Add(actions);
                 if (!activeCheckpoints.Add(objective.Quest.Key))
-                    Text(panel, "Continue here after the earlier stop for this quest.");
+                    Text(step, "Continue here after the earlier stop for this quest.");
                 else if (!objective.Final)
                 {
-                    var button = new Button { Content = "Mark this stop done", HorizontalAlignment = HorizontalAlignment.Left };
+                    var button = new Button { Content = "Mark step complete", Style = (Style)FindResource("Primary") };
                     button.Click += (_, _) =>
                     {
                         if (objective.Stop.DeliveredAfter is int delivered)
@@ -828,14 +860,30 @@ public partial class MainWindow : Window
                     };
                     actions.Children.Add(button);
                 }
-                else Text(panel, "Finish in RuneLite and refresh the export to record quest completion.");
+                else Text(step, "Finish the quest in RuneLite. QuestWeaver updates when the export changes.");
+                Link(actions, objective.Quest, showRevision: false);
             }
+            steps.Children.Add(new Border
+            {
+                BorderBrush = (Brush)FindResource("Stroke"), BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(0, 0, 0, 9), Margin = new Thickness(0, 0, 0, 10), Child = step
+            });
         }
-        foreach (var lamp in trip.Lamps ?? [])
+        if (interactive)
         {
-            var quest = trip.Objectives.First(o => o.Quest.Key == lamp.QuestKey).Quest.Name;
-            Text(panel, $"Use the {quest} lamp for {lamp.Xp:N0} {lamp.Skill} XP after completion.");
+            var preparation = Card(supplies);
+            preparation.VerticalAlignment = VerticalAlignment.Top;
+            nextTripColumns = Pair(Card(steps), preparation, secondFirstWhenCompact: true);
+            panel.Children.Add(nextTripColumns);
         }
+        else
+        {
+            panel.Children.Add(steps);
+            var prep = new Expander { Header = "Supplies for this trip", Content = supplies, Margin = new Thickness(0, 5, 0, 12) };
+            panel.Children.Add(prep);
+        }
+
+        ShowLampRewards(panel, trip);
         if (interactive && (trip.Objectives.Length > 1 || trip.Why.StartsWith("Its XP", StringComparison.Ordinal)))
             Text(panel, trip.Why);
         else if (trip.WaitMinutes > 0)
@@ -882,7 +930,7 @@ public partial class MainWindow : Window
         var previousRow = QuestList.SelectedItem as ListBoxItem;
         var selectedKey = previousRow?.Tag is Quest previouslySelected
             ? Planner.CheckpointKey(previouslySelected) : null;
-        var previousFocus = previousRow?.IsKeyboardFocusWithin == true ? Keyboard.FocusedElement : null;
+        var previousFocus = questDetail?.IsKeyboardFocusWithin == true ? Keyboard.FocusedElement : null;
         ListBoxItem? selectedRow = null;
         QuestList.Items.Clear();
         foreach (var q in catalogue.Entries.Where(q => Catalogue.Normalize(q.Name).Contains(query, StringComparison.Ordinal))
@@ -909,7 +957,7 @@ public partial class MainWindow : Window
         QuestFilterStatus.Visibility = QuestList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (selectedRow == null) return;
         QuestList.SelectedItem = selectedRow;
-        if (selectedRow.Content is not StackPanel detail) return;
+        if (questDetail is not { } detail) return;
         if (previousFocus is TextBox previousInput &&
             detail.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBox>())
                 .FirstOrDefault() is { } input)
@@ -927,7 +975,20 @@ public partial class MainWindow : Window
 
     private void QuestSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (QuestList.SelectedItem is not ListBoxItem { Tag: Quest q, Content: StackPanel stack } || stack.Children.Count > 1) return;
+        if (!ReferenceEquals(e.Source, QuestList)) return;
+        if (questDetail?.Parent is Panel oldHost) oldHost.Children.Remove(questDetail);
+        QuestDetailHost.Children.Clear();
+        questDetail = null;
+        if (QuestList.SelectedItem is not ListBoxItem { Tag: Quest q })
+        {
+            Text(QuestDetailHost, "Select a quest to see its requirements and rewards.");
+            return;
+        }
+        var stack = new StackPanel();
+        questDetail = stack;
+        PlaceQuestDetail();
+        QuestDetailViewport.ScrollToTop();
+        Heading(stack, q.Name);
         var guideLinks = new WrapPanel();
         Link(guideLinks, q);
         stack.Children.Add(guideLinks);
@@ -1045,7 +1106,7 @@ public partial class MainWindow : Window
         Tabs.SelectedIndex = 2;
         QuestList.SelectedItem = row;
         QuestList.ScrollIntoView(row);
-        if (focusCheckpoint && row.Content is StackPanel stack &&
+        if (focusCheckpoint && questDetail is { } stack &&
             stack.Children.OfType<ComboBox>().FirstOrDefault() is { } options)
         {
             UpdateLayout();
@@ -1080,7 +1141,7 @@ public partial class MainWindow : Window
     }
 
     private static void TitleText(StackPanel panel, string value) =>
-        panel.Children.Add(new TextBlock { Text = value, FontSize = 24, FontWeight = FontWeights.SemiBold,
+        panel.Children.Add(new TextBlock { Text = value, FontFamily = new FontFamily("Georgia"), FontSize = 24,
             Margin = new Thickness(0, 9, 0, 7) });
     private static void Text(StackPanel panel, string value) =>
         panel.Children.Add(new TextBlock { Text = value, Margin = new Thickness(0, 2, 0, 4) });

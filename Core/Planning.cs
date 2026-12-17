@@ -67,13 +67,17 @@ public record Objective(Quest Quest, Stop Stop, int Index, bool Final)
         Quest.Route is { Manual: true } route && !route.Stops.Any(s => s.GuideHandoff);
 }
 public record LampUse(string QuestKey, string Skill, int Xp);
+public record LampRecommendation(LampUse Award, string TargetQuest, int RequiredLevel, int RemainingXp);
 public record HeldLampSuggestion(Quest Quest, int Xp, int TrainingXpSaved);
 public enum TravelSpell { None, Trollheim, KourendCastle }
 public record Journey(string Instruction, int Minutes, int FareCoins = 0, TravelSpell Spell = TravelSpell.None,
     bool PrepareAfterArrival = false);
 public record Trip(string Region, Objective[] Objectives, Line[] Supplies, int FreeSlots,
     bool BankVisit, int Minutes, string Why, LampUse[]? Lamps = null, Training[]? TrainingBefore = null,
-    int WaitMinutes = 0, Journey? Journey = null);
+    int WaitMinutes = 0, Journey? Journey = null)
+{
+    public LampRecommendation[] LampRecommendations { get; init; } = [];
+}
 public record Training(string Quest, string Skill, int Level, int Xp, double Minutes);
 public record Pending(Quest Quest, string Reason, bool CanResumeWithCheckpoint = false);
 public record Plan(Trip[] Trips, Pending[] Unresolved, Training? NextTraining,
@@ -432,7 +436,7 @@ public static class Planner
             if (wait > 0) why += $" Allow about {wait} min for the passive timer.";
             clock += prep + wait;
             if (journey.Spell != TravelSpell.None) Credit(xp, "magic", Travel.CastingXp(journey.Spell));
-            var lamps = new List<LampUse>();
+            var lamps = new List<LampRecommendation>();
             region = selected.Stop.Region;
             focus = selected.Quest.Key;
             foreach (var o in group)
@@ -453,7 +457,9 @@ public static class Planner
                 foreach (var a in route.Rewards) Credit(xp, a.Skill, a.Xp);
                 if (route.Lamp is { } lamp)
                 {
-                    var targets = remaining.Where(q => !completed.Contains(Name(q.Name))).SelectMany(FutureGates).ToArray();
+                    var questGates = remaining.Where(q => !completed.Contains(Name(q.Name)))
+                        .SelectMany(q => FutureGates(q).Select(gate => (Quest: q.Name, Gate: gate))).ToArray();
+                    var targets = questGates.Select(target => target.Gate).ToArray();
                     for (var i = 0; i < lamp.Count; i++)
                     {
                         var skill = lamp.Options.Where(s => lamp.CanUse(s, xp, completed, unlocks))
@@ -461,15 +467,24 @@ public static class Planner
                             .ThenBy(s => s, StringComparer.Ordinal).FirstOrDefault();
                         if (skill != null && Saving(targets, xp, unlocks, skill, lamp.Xp) > 0)
                         {
+                            // Explain the same outstanding gate that scored this lamp. Capture
+                            // the gap before crediting it so multiple rewards report their own impact.
+                            var target = questGates.Where(target => Name(target.Gate.Skill) == Name(skill))
+                                .MaxBy(target => BaseLevelNeeded(target.Gate, unlocks));
+                            int level = BaseLevelNeeded(target.Gate, unlocks);
+                            int remainingXp = Math.Max(0, Experience.At(level) - xp[Name(skill)] - lamp.Xp);
                             Credit(xp, skill, lamp.Xp);
-                            lamps.Add(new(o.Quest.Key, skill, lamp.Xp));
+                            lamps.Add(new(new LampUse(o.Quest.Key, skill, lamp.Xp), target.Quest, level, remainingXp));
                         }
                     }
                 }
                 InferAccess(xp, unlocks);
             }
             trips.Add(new(selected.Stop.Region, [.. group], gear.Lines, gear.FreeSlots, gear.Bank, clock - departAt,
-                why, [.. lamps], [.. trainingBefore], wait, journey));
+                why, lamps.Select(lamp => lamp.Award).ToArray(), [.. trainingBefore], wait, journey)
+            {
+                LampRecommendations = [.. lamps]
+            });
             trainingBefore.Clear();
 
             bool AddWhenFeasible(Objective next, ref Supplies.Result current, bool mustSavePrep = false)

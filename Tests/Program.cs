@@ -1506,7 +1506,10 @@ var earlyLampProfile = early with
 var earlyLamps = Planner.Build(earlyLampCatalogue, earlyLampProfile, earlyLampPrefs, now, projectTraining: true);
 Check(earlyLamps.Trips.SelectMany(t => t.Lamps ?? []).SequenceEqual(
     [new(romeoLampQuest.Key, "Firemaking", 500), new(marksLampQuest.Key, "Prayer", 300)]) &&
-    earlyLamps.TrainingXp == 0 && earlyLamps.Unresolved.Length == 0 &&
+    earlyLamps.Trips.SelectMany(t => t.LampRecommendations).SequenceEqual([
+        new(new(romeoLampQuest.Key, "Firemaking", 500), earlyLampGate.Name, 8, 0),
+        new(new(marksLampQuest.Key, "Prayer", 300), earlyLampGate.Name, 6, 0)
+    ]) && earlyLamps.TrainingXp == 0 && earlyLamps.Unresolved.Length == 0 &&
     Feasibility.Validate(earlyLamps, earlyLampProfile, earlyLampPrefs, now, earlyLampCatalogue).Length == 0,
     "Romeo & Juliet and X Marks the Spot use their exact lamp rewards to avoid two training targets");
 var carriedLampGate = new Quest("test:carried-lamp", "Carried lamp check", true,

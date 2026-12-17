@@ -17,6 +17,15 @@ public partial class MainWindow
 {
     private static readonly nint PerMonitorV2 = new(-4);
 
+    private static IEnumerable<T> FindContent<T>(DependencyObject parent)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+        {
+            if (child is T match) yield return match;
+            foreach (var descendant in FindContent<T>(child)) yield return descendant;
+        }
+    }
+
     [DllImport("user32.dll")]
     private static extern nint GetWindowDpiAwarenessContext(nint window);
 
@@ -79,6 +88,18 @@ public partial class MainWindow
                 !DiscoveryMessage.Text.Contains("No exports found", StringComparison.Ordinal)) return 11;
             if (!Equals(CharacterExportPlugin.Content, "Character Export · required") ||
                 !Equals(QuestHelperPlugin.Content, "Quest Helper · optional in-game guidance")) return 55;
+            Width = 640;
+            Height = 480;
+            UpdateLayout();
+            var onboardingDemo = FindContent<Button>(OnboardingCard).Single(b => Equals(b.Content, "Try _demo"));
+            if (setupStage != SetupStage.Plugins || SetupPanels.Visibility != Visibility.Collapsed || !onboardingDemo.IsVisible)
+                return 70;
+            if (preview) SavePreview("onboarding-compact", nativePreviewDpi ?? 96);
+            OnboardingNext.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (setupStage != SetupStage.Sync || SyncStep.Visibility != Visibility.Visible || !onboardingDemo.IsVisible) return 71;
+            OnboardingNext.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (setupStage != SetupStage.Connect || SetupPanels.Visibility != Visibility.Visible || !onboardingDemo.IsVisible)
+                return 72;
             await UseDiscoveryLocation(Path.Combine(root, "missing"));
             await ScanFolders();
             if (!MissingCharacterHelp.IsExpanded ||
@@ -99,11 +120,11 @@ public partial class MainWindow
                 Supplies = [new("Keep for fare", "Coins", 3200), new("Withdraw", "Knife", 1)],
                 BankVisit = true
             }, interactive: true);
-            var departureText = charterCard.Children.OfType<TextBlock>().Select(t => t.Text).ToArray();
+            var departureText = FindContent<TextBlock>(charterCard).Select(t => t.Text).ToArray();
             var fareLine = Array.IndexOf(departureText, "Keep for fare · 3200 × Coins");
             var prepHeading = Array.IndexOf(departureText, "Pack after you leave Port Tyras");
             if (fareLine < 0 || prepHeading <= fareLine ||
-                Array.IndexOf(departureText, "Withdraw · 1 × Knife") <= prepHeading) return 67;
+                Array.IndexOf(departureText, "Withdraw 1 × Knife") <= prepHeading) return 67;
             if (plan is not { NextTraining: { } demoTraining, NextGuide: { TrainingXpSaved: > 0 } demoGuide } ||
                 !Next.Children.OfType<TextBlock>().Any(t => t.Text.Contains(
                     $"{demoGuide.TrainingXpSaved:N0} {demoTraining.Skill} XP for {demoTraining.Quest}", StringComparison.Ordinal)) ||
@@ -115,24 +136,41 @@ public partial class MainWindow
                 QuestStatus.SelectedIndex != (int)QuestLogScope.All ||
                 QuestList.SelectedItem is not ListBoxItem { Tag: Quest chosenDemoGuide } ||
                 chosenDemoGuide.Key != demoGuide.Quest.Key) return 47;
-            if (!Route.Children.OfType<TextBlock>().Any(t => t.Text == "Then walk to Goblin Village.")) return 48;
+            if (routeTrips is not { } demoTrips ||
+                demoTrips.Items.OfType<ListBoxItem>().FirstOrDefault(row => row.Tag is Trip t &&
+                    t.Region != "Goblin Village" && t.Objectives.Any(o => o.Stop.Region == "Goblin Village")) is not { } walkTrip)
+                return 48;
+            demoTrips.SelectedItem = walkTrip;
+            if (!FindContent<TextBlock>(routeDetail!).Any(t => t.Text == "Then walk to Goblin Village.")) return 48;
+            var rewardTrip = demoTrips.Items.OfType<ListBoxItem>().FirstOrDefault(row => row.Tag is Trip t &&
+                t.LampRecommendations.Any(recommendation => recommendation.RemainingXp > 0));
+            if (rewardTrip?.Tag is not Trip rewardRoute) return 77;
+            demoTrips.SelectedItem = rewardTrip;
+            var impact = rewardRoute.LampRecommendations.First(recommendation => recommendation.RemainingXp > 0);
+            var rewardText = FindContent<TextBlock>(routeDetail!).Select(text => text.Text).ToArray();
+            if (!rewardText.Any(text => text.Contains($"Use a lamp on {impact.Award.Skill} for {impact.Award.Xp:N0} XP",
+                    StringComparison.Ordinal)) ||
+                !rewardText.Any(text => text.Contains($"train {impact.RemainingXp:N0} more {impact.Award.Skill} XP to reach level {impact.RequiredLevel} for {impact.TargetQuest}",
+                    StringComparison.Ordinal))) return 78;
+            demoTrips.SelectedIndex = 0;
             var unresolvedButton = Route.Children.OfType<Button>()
                 .Single(b => Equals(b.Content, "View quests that need attention"));
             unresolvedButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var unresolvedKeys = plan!.Unresolved.Select(p => p.Quest.Key).ToHashSet();
             if (Tabs.SelectedItem != QuestLogTab || QuestStatus.SelectedIndex != (int)QuestLogScope.NeedsAttention ||
                 QuestList.Items.Count != unresolvedKeys.Count || QuestList.Items.OfType<ListBoxItem>()
-                    .Any(row => row.Tag is not Quest quest || !unresolvedKeys.Contains(quest.Key))) return 63;
+                    .Any(row => row.Tag is not Quest quest || !unresolvedKeys.Contains(quest.Key))) return 73;
             Filter.Text = "mournings end part i";
             if (QuestList.Items.OfType<ListBoxItem>().FirstOrDefault()?.Tag is not Quest { Name: "Mourning's End Part I" })
-                return 64;
+                return 74;
             Filter.Text = "this name does not match any quest";
-            if (QuestList.Items.Count != 0 || QuestFilterStatus.Visibility != Visibility.Visible) return 65;
+            if (QuestList.Items.Count != 0 || QuestFilterStatus.Visibility != Visibility.Visible) return 75;
             var lostCity = catalogue!.Entries.Single(q => q.Name == "Lost City");
             ShowQuest(lostCity);
-            if (QuestList.SelectedItem is not ListBoxItem { Content: StackPanel lostCityDetails } ||
-                !lostCityDetails.Children.OfType<TextBlock>().Any(t => t.Text.Contains("The island of Entrana",
-                    StringComparison.Ordinal)) || QuestFilterStatus.Visibility != Visibility.Collapsed) return 66;
+            if (QuestList.SelectedItem is not ListBoxItem || questDetail is not { } lostCityDetails ||
+                !lostCityDetails.Children.OfType<TextBlock>().Any(t => t.Text.Contains("The island of Entrana", StringComparison.Ordinal)) ||
+                !lostCityDetails.Children.OfType<TextBlock>().Any(t => t.Text == "Listed unlocks · Access to Zanaris") ||
+                QuestFilterStatus.Visibility != Visibility.Collapsed) return 76;
 
             foreach (var (size, dpi) in new[] { (new Size(640, 480), 144), (new Size(1280, 800), 96) })
             {
@@ -155,8 +193,9 @@ public partial class MainWindow
                 ShowQuest(catalogue!.Entries.Single(q => q.Name == "Priest in Peril"));
                 UpdateLayout();
                 if (!Filter.IsVisible || !QuestList.IsVisible || QuestList.ActualHeight < 80 ||
-                    QuestList.SelectedItem is not ListBoxItem { IsVisible: true, Content: StackPanel compactQuest } ||
-                    !compactQuest.Children.OfType<WrapPanel>().SelectMany(p => p.Children.OfType<Button>())
+                    QuestList.SelectedItem is not ListBoxItem { IsVisible: true } ||
+                    questDetail is not { } details ||
+                    !details.Children.OfType<WrapPanel>().SelectMany(p => p.Children.OfType<Button>())
                         .Any(b => Equals(b.Content, "Open Wiki guide"))) return 36;
                 PreviewTab("quest-log");
 
@@ -196,9 +235,17 @@ public partial class MainWindow
             if (folder != null || Folders.SelectedItem is not FolderChoice picked || picked.Path != exports ||
                 !LocationMessage.Text.Contains("Found a character here", StringComparison.Ordinal)) return 58;
             MissingCharacterHelp.IsExpanded = false;
+            ShowSetupStage(SetupStage.Connect);
+            UpdateLayout();
+            Folders.IsDropDownOpen = true;
+            UpdateLayout();
+            if (Folders.Template.FindName("PART_Popup", Folders) is not System.Windows.Controls.Primitives.Popup { IsOpen: true })
+                return 79;
+            Folders.IsDropDownOpen = false;
             await ConnectSelected();
-            if (Tabs.SelectedIndex != 0 || !RenderedDemo || snapshot?.Bank.Message != "Ready" ||
-                ConnectedFolderPath.Text != exports) return 14;
+            if (setupStage != SetupStage.Settings || Tabs.SelectedIndex != 0 || !RenderedDemo ||
+                snapshot?.Bank.Message != "Ready" || ConnectedFolderPath.Text != exports) return 14;
+            if (preview) SavePreview("connected-next-trip", 96);
             RefreshWhenFreshnessChanges(stamp.AddHours(13));
             if (displayedFreshness is not { Bank: false } ||
                 !Datasets.Text.Contains("Bank (bank.json) · Out of date", StringComparison.Ordinal) ||
@@ -411,8 +458,8 @@ public partial class MainWindow
                 .Any(text => text.Text == "Resume Priest in Peril")) return 40;
             chooseCheckpoint.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (Tabs.SelectedItem != QuestLogTab ||
-                QuestList.SelectedItem is not ListBoxItem { Tag: Quest selectedPriest, Content: StackPanel priestDetail } ||
-                selectedPriest.Key != priest.Key) return 31;
+                QuestList.SelectedItem is not ListBoxItem { Tag: Quest selectedPriest } ||
+                questDetail is not { } priestDetail || selectedPriest.Key != priest.Key) return 31;
             priestDetail.Children.OfType<ComboBox>().Single().SelectedIndex = priest.Route!.DeliveryStart!.Value;
             priestDetail.Children.OfType<StackPanel>().Single().Children.OfType<TextBox>().Single().Text = "33";
             var editRefresh = DateTimeOffset.UtcNow;
@@ -423,8 +470,9 @@ public partial class MainWindow
             }, ExportReader.Json));
             for (var i = 0; i < 50 && snapshot?.Inventory.Time != editRefresh; i++) await Task.Delay(100);
             if (snapshot?.Inventory.Time != editRefresh || prefs.Checkpoint(priest).Boundary != -1 ||
-                QuestList.SelectedItem is not ListBoxItem { Tag: Quest refreshedPriest, Content: StackPanel refreshedDetail } ||
-                refreshedPriest.Key != priest.Key || ReferenceEquals(priestDetail, refreshedDetail) ||
+                QuestList.SelectedItem is not ListBoxItem { Tag: Quest refreshedPriest } ||
+                questDetail is not { } refreshedDetail || refreshedPriest.Key != priest.Key ||
+                ReferenceEquals(priestDetail, refreshedDetail) ||
                 refreshedDetail.Children.OfType<ComboBox>().Single().SelectedIndex != priest.Route.DeliveryStart ||
                 refreshedDetail.Children.OfType<StackPanel>().Single().Children.OfType<TextBox>().Single().Text != "33")
                 return 43;
@@ -432,8 +480,8 @@ public partial class MainWindow
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (prefs.Checkpoint(priest).Delivered != 17 || plan?.Trips.First().Objectives.Single().Stop.DeliveredAfter != 37)
                 return 32;
-            Next.Children.OfType<WrapPanel>().SelectMany(p => p.Children.OfType<Button>())
-                .Single(b => Equals(b.Content, "Mark this stop done")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FindContent<Button>(Next).Single(b => Equals(b.Content, "Mark step complete"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (prefs.Checkpoint(priest).Delivered != 37 || plan?.Trips.First().Objectives.Single().Stop.DeliveredAfter != 50)
                 return 33;
             BotanicalPie.IsChecked = true;

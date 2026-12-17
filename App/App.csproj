@@ -6,4 +6,5 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Core/Core.csproj" /></ItemGroup>
+  <ItemGroup><Resource Include="Assets/lumbridge-banner.png" /></ItemGroup>
 </Project>

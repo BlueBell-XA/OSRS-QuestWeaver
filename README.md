@@ -16,7 +16,7 @@ A public download has yet to be published. When a Windows build is available on 
 
 1. In RuneLite, open the **Plugin Hub** and install and enable **Character Export**. Quest Helper is optional. [Character Export](https://runelite.net/plugin-hub/show/character-export)
 2. Sign into your character, open its bank, then click **Sync Available** in the **Character Export** side panel.
-3. Open **Setup** in QuestWeaver. It searches for your exports automatically. Choose your character and click **Connect character**. If your character is missing, click **Open Folder** in the RuneLite Character Export panel and paste the address in **Can’t find your character?** in QuestWeaver. After connecting, **Open connected export folder** shows the files QuestWeaver is watching.
+3. Follow QuestWeaver’s setup walkthrough through **Find my character**. Choose your character and click **Connect character**. You can try the demo from any walkthrough step. If your character is missing, click **Open Folder** in the RuneLite Character Export panel and paste the address in **Can’t find your character?** in QuestWeaver. After connecting, **Open connected export folder** shows the files QuestWeaver is watching.
 4. Open **Next Trip** to see where to go, what to bring and how many slots to leave free. Use the linked Wiki guide or the optional **Quest Helper** plugin for the in-game steps.
 
 For example, if **Cook’s Assistant** and **Sheep Shearer** are both ready, QuestWeaver can group them into one Lumbridge trip so you can pack the ingredients and wool together.
@@ -31,7 +31,7 @@ For example, if **Cook’s Assistant** and **Sheep Shearer** are both ready, Que
 - If you’re an Ironman or gathering your own supplies, keep **Avoid GE purchases** checked in **Setup**. QuestWeaver counts quest points from completed quests. You can enter a higher in-game total if needed and choose how many inventory slots to reserve.
 - In **Setup**, enable summer pies if you can bring them to Regicide, the Troll Romance sled descent or the entrance to the Tomb of Bervirius in Shilo Village. Enable botanical pies if you can bring them to start Eadgar’s Ruse and mix its truth potion. Roving Elves can use the Port Tyras charter after Regicide if your Agility is below 56.
 - Enable the standard spellbook in **Setup → Planning preferences** to let QuestWeaver plan Trollheim or Kourend Castle Teleport when you meet the quest and Magic requirements and have the runes. Update the preference if you change spellbooks.
-- QuestWeaver suggests lamp skills when they can reduce later training. It can also point out a recognised quest lamp already in your inventory. After using it, allow Character Export to update your XP so the route can replan. Use a members’ world for members’ skills. Confirm your player-owned house in **Setup → Planning preferences** if you bought one, so the planner can suggest Construction.
+- In **Route**, select a trip with a lamp reward to see which skill to choose, the quest requirement it helps, and any XP still needed. QuestWeaver can also point out a recognised quest lamp already in your inventory. Use the lamp in RuneLite and let Character Export update your XP. Use a members’ world for members’ skills. Confirm your player-owned house in **Setup → Planning preferences** if you bought one, so the planner can suggest Construction.
 
 ## Your data stays on your PC
 
