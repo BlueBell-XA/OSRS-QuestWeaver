@@ -2124,6 +2124,41 @@ Check(afterGuideReward.NextTraining == null && afterGuideReward.NextGuide == nul
     Feasibility.Validate(afterGuideReward, guideRewardExported, earlyPrefs, now, guideRewardChain).Length == 0,
     "The guide-only reward opens the target route after RuneLite exports its XP and completion");
 
+var cookingHandoff = new Quest("test:cooking-handoff", "Cooking handoff", true, RuneLiteId: 20797,
+    Facts: new([], [], [new("Cooking", 83)], 2, true, StructuredSkillGates: []), ListedQuestPoints: 2);
+var farmingHandoff = guideReward with { Facts = guideReward.Facts! with
+    { Prerequisites = [cookingHandoff.Name], MinimumQuestPoints = 2 } };
+var selfGatedHandoff = new Quest("test:self-gated-handoff", "Self-gated handoff", true, RuneLiteId: 20798,
+    Facts: new(["Farming 2"], ["Self-gated handoff"], [new("Farming", 10_000)], 1, true,
+        StructuredSkillGates: [new("Farming", 2, false)]), ListedQuestPoints: 1);
+var handoffChain = new Catalogue([cookingHandoff, farmingHandoff, guideTrainingTarget, selfGatedHandoff], null);
+var handoffProfile = guideRewardProfile with
+{
+    Quests = guideRewardProfile.Quests with { Data = handoffChain.Entries.Select(q =>
+        new Progress(q.RuneLiteId!.Value, q.Name, QuestState.NOT_STARTED)).ToArray() }
+};
+var projectedHandoffs = Planner.Build(handoffChain, handoffProfile, earlyPrefs, now);
+Check(projectedHandoffs is
+    {
+        Trips.Length: 0,
+        GuideRewards: [{ Stage: 0, Quest: var firstHandoff }, { Stage: 1, Quest: var followUpHandoff, TrainingXpSaved: 83 }]
+    } &&
+    firstHandoff == cookingHandoff && followUpHandoff == farmingHandoff &&
+    projectedHandoffs.NextGuide?.Quest == cookingHandoff &&
+    projectedHandoffs.AvailableGuides.Select(guide => guide.Quest).SequenceEqual([cookingHandoff]) &&
+    Feasibility.Validate(projectedHandoffs, handoffProfile, earlyPrefs, now, handoffChain).Length == 0,
+    "Guide reward advice follows prerequisite, XP and point gates without promoting a projected trip or a self-gated quest");
+var cookingExport = handoffProfile with
+{
+    Stats = handoffProfile.Stats with { Data = new(handoffProfile.Stats.Data!) { ["Cooking"] = new(2, 2, 83) } },
+    Quests = handoffProfile.Quests with { Data = handoffProfile.Quests.Data!.Select(q =>
+        q.Id == cookingHandoff.RuneLiteId ? q with { State = QuestState.FINISHED } : q).ToArray() }
+};
+Check(Planner.Build(handoffChain, cookingExport, earlyPrefs, now) is
+    { Trips.Length: 0, GuideRewards: [{ Stage: 0, Quest: var unblockedHandoff, TrainingXpSaved: 83 }] } &&
+    unblockedHandoff == farmingHandoff,
+    "The guide chain advances to the next real handoff when RuneLite exports its prerequisite");
+
 var legends = catalogue.Entries.Single(q => q.Name == "Legends' Quest");
 var favour = catalogue.Entries.Single(q => q.Name == "One Small Favour");
 var xpGoal = new Quest("test:reward-first", "Agility gate", true, RuneLiteId: 20726,
@@ -2172,10 +2207,15 @@ Check(Planner.Build(repeatableRewardCatalogue, repeatableRewardProfile, equalPri
     "Personal training rates also steer flexible guide rewards towards the slower skill");
 var legendsBelowGate = repeatableRewardProfile with { Stats = repeatableRewardProfile.Stats with
     { Data = new(repeatableRewardProfile.Stats.Data!) { ["Agility"] = new(49, 49, Experience.At(49)) } } };
-Check(Planner.Build(repeatableRewardCatalogue, legendsBelowGate, agilityPriority, now).GuideRewards
+var withoutFavourExport = legendsBelowGate with { Quests = legendsBelowGate.Quests with
+    { Data = legendsBelowGate.Quests.Data!.Where(q => q.Id != favour.RuneLiteId).ToArray() } };
+var legendsAfterFavour = Planner.Build(repeatableRewardCatalogue, legendsBelowGate, agilityPriority, now);
+Check(Planner.Build(repeatableRewardCatalogue, withoutFavourExport, agilityPriority, now).GuideRewards
         .All(reward => reward.Quest != legends) &&
+    legendsAfterFavour.GuideRewards is [{ Stage: 0, Quest: var readyFavour }, { Stage: 1, Quest: var laterLegends }] &&
+    readyFavour == favour && laterLegends == legends && legendsAfterFavour.NextGuide?.Quest == favour &&
     Feasibility.Validate(rewardFirst, repeatableRewardProfile, agilityPriority, now, repeatableRewardCatalogue).Length == 0,
-    "A quest cannot qualify itself with its projected reward and live feasibility waits for exports");
+    "One Small Favour can project the Agility gate for Legends, whose own reward cannot qualify it");
 
 var renamedFavour = favour with { Name = "A Renamed Favour", Revision = favour.Revision + 1 };
 var updatedLegends = legends with { Revision = legends.Revision + 1 };

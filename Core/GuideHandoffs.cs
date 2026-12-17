@@ -6,7 +6,7 @@ public record GuideSuggestion(Quest Quest, int TrainingXpSaved)
         Quest.Facts is { RequirementsFieldFound: true, StructuredSkillGates: not null };
 }
 
-public record GuideReward(Quest Quest, Award[] Fixed, LampRecommendation[] Choices, int TrainingXpSaved);
+public record GuideReward(Quest Quest, Award[] Fixed, LampRecommendation[] Choices, int TrainingXpSaved, int Stage = 0);
 
 public static class GuideHandoffs
 {
@@ -53,7 +53,7 @@ public static class GuideHandoffs
     }
 
     internal static GuideSuggestion[] Available(Catalogue catalogue, Snapshot snapshot, HashSet<string> completed,
-        int points, Dictionary<string, int> xp, Training? training, string region)
+        int points, Dictionary<string, int> xp, Training? training, string region, bool includeBlocked = false)
     {
         if (snapshot is not { Stats: { Message: "Ready", Data: not null }, Quests.Message: "Ready" } ||
             snapshot.CoreSessionMismatch || snapshot.Quests.Data is not { } exports) return [];
@@ -73,7 +73,7 @@ public static class GuideHandoffs
             .Where(q => q is { Route: null, Classified: true } &&
                 !chapterParents.Contains(Catalogue.Normalize(q.Name)) &&
                 progress[q.Key] is QuestState.NOT_STARTED or QuestState.IN_PROGRESS)
-            .Where(q => KnownBlock(q.Facts, points, xp, completed) == null)
+            .Where(q => includeBlocked || KnownBlock(q.Facts, points, xp, completed) == null)
             .Select(q => new GuideSuggestion(q, 0))
             .Where(option => option.HasParsedRequirements || progress[option.Quest.Key] == QuestState.IN_PROGRESS)
             .Select(option => option.HasParsedRequirements && training != null
@@ -91,15 +91,16 @@ public static class GuideHandoffs
             .ToArray();
     }
 
-    internal static GuideReward[] PlanRewards(GuideSuggestion[] guides, (string Quest, Gate Gate)[] goals,
-        Dictionary<string, int> xp, HashSet<string> completed, HashSet<string> access,
+    internal static GuideReward[] PlanRewards(Catalogue catalogue, GuideSuggestion[] candidates,
+        (string Quest, Gate Gate)[] goals, Dictionary<string, int> xp, HashSet<string> completed, int points, HashSet<string> access,
         Preferences preferences, Training? training, int trainingGap)
     {
-        if (guides.Length == 0) return [];
+        if (candidates.Length == 0 || goals.Length == 0) return [];
         var balance = new Dictionary<string, int>(xp);
         string trainingSkill = Catalogue.Normalize(training?.Skill ?? "");
         if (training != null && balance.ContainsKey(trainingSkill))
             balance[trainingSkill] += training.Xp - trainingGap;
+        var reached = new HashSet<string>(completed);
         var targets = goals.GroupBy(goal => Catalogue.Normalize(goal.Gate.Skill))
             .ToDictionary(group => group.Key, group =>
             {
@@ -107,39 +108,62 @@ public static class GuideHandoffs
                 return (best.Quest, Level: Planner.BaseLevelNeeded(best.Gate, access));
             });
 
-        // Guaranteed rewards from the available quests reduce the gaps first, so
-        // lamps do not compete with XP already on the same ready quest list.
-        var rewards = guides.Where(option => option.HasParsedRequirements)
-            .Select(option =>
+        var projected = new List<GuideReward>();
+        for (int stage = 0; ; stage++)
+        {
+            var ready = candidates.Where(option => option.HasParsedRequirements &&
+                !reached.Contains(Catalogue.Normalize(option.Quest.Name)) &&
+                KnownBlock(option.Quest.Facts, points, balance, reached) == null).ToArray();
+            var wave = PlanStage(ready);
+            if (wave.Length == 0) break;
+
+            // Only useful reward sources enter this projection. Their XP and
+            // completion can open the next wave, never their own gates.
+            foreach (var reward in wave)
+            {
+                points += QuestPoints.ForCompletion(reward.Quest, reached, catalogue.Entries);
+                reached.Add(Catalogue.Normalize(reward.Quest.Name));
+                projected.Add(reward with { Stage = stage });
+            }
+        }
+        return [.. projected];
+
+        GuideReward[] PlanStage(GuideSuggestion[] ready)
+        {
+            var startingXp = new Dictionary<string, int>(balance);
+            // Fixed rewards from this wave reduce the gaps first. A lamp
+            // still uses the skill eligibility from before this wave.
+            var rewards = ready.Select(option =>
             {
                 var fixedAwards = option.Quest.Facts!.FixedRewards.Where(award =>
                     targets.ContainsKey(Catalogue.Normalize(award.Skill)) && Gap(award.Skill) > 0).ToArray();
                 int saved = fixedAwards.Sum(Credit);
                 return new GuideReward(option.Quest, fixedAwards, [], saved);
             }).ToArray();
-        var choicesBySource = rewards.Select((reward, index) => (Index: index, Lamp: ReviewedChoice(reward.Quest)))
-            .Where(source => source.Lamp != null).OrderBy(source => source.Lamp!.Options.Count());
-        foreach (var (index, reviewed) in choicesBySource)
-        {
-            var source = rewards[index];
-            var lamp = reviewed!;
-            var choices = new List<LampRecommendation>();
-            int saved = source.TrainingXpSaved;
-            for (int awardIndex = 0; awardIndex < lamp.Count; awardIndex++)
+            var choicesBySource = rewards.Select((reward, index) => (Index: index, Lamp: ReviewedChoice(reward.Quest)))
+                .Where(source => source.Lamp != null).OrderBy(source => source.Lamp!.Options.Count());
+            foreach (var (index, reviewed) in choicesBySource)
             {
-                var skill = lamp.Options.Where(skill => lamp.CanUse(skill, xp, completed, access) && Gap(skill) > 0)
-                    .OrderByDescending(skill => preferences.RewardMinutesFor(skill, Math.Min(lamp.Xp, Gap(skill))))
-                    .ThenByDescending(skill => preferences.TrainingMinutesFor(skill, Gap(skill)))
-                    .ThenBy(skill => skill, StringComparer.Ordinal).FirstOrDefault();
-                if (skill == null) break;
-                var target = targets[Catalogue.Normalize(skill)];
-                saved += Credit(new(skill, lamp.Xp));
-                choices.Add(new(new(source.Quest.Key, skill, lamp.Xp), target.Quest, target.Level, Gap(skill)));
+                var source = rewards[index];
+                var lamp = reviewed!;
+                var choices = new List<LampRecommendation>();
+                int saved = source.TrainingXpSaved;
+                for (int awardIndex = 0; awardIndex < lamp.Count; awardIndex++)
+                {
+                    var skill = lamp.Options.Where(skill => lamp.CanUse(skill, startingXp, reached, access) && Gap(skill) > 0)
+                        .OrderByDescending(skill => preferences.RewardMinutesFor(skill, Math.Min(lamp.Xp, Gap(skill))))
+                        .ThenByDescending(skill => preferences.TrainingMinutesFor(skill, Gap(skill)))
+                        .ThenBy(skill => skill, StringComparer.Ordinal).FirstOrDefault();
+                    if (skill == null) break;
+                    var target = targets[Catalogue.Normalize(skill)];
+                    saved += Credit(new(skill, lamp.Xp));
+                    choices.Add(new(new(source.Quest.Key, skill, lamp.Xp), target.Quest, target.Level, Gap(skill)));
+                }
+                rewards[index] = source with { Choices = [.. choices], TrainingXpSaved = saved };
             }
-            rewards[index] = source with { Choices = [.. choices], TrainingXpSaved = saved };
+            return rewards.Where(reward => reward.Fixed.Length > 0 || reward.Choices.Length > 0)
+                .OrderByDescending(reward => reward.TrainingXpSaved).ToArray();
         }
-        return rewards.Where(reward => reward.Fixed.Length > 0 || reward.Choices.Length > 0)
-            .OrderByDescending(reward => reward.TrainingXpSaved).ToArray();
 
         int Gap(string skill)
         {
@@ -158,7 +182,7 @@ public static class GuideHandoffs
                 saved = Math.Min(trainingGap, award.Xp);
                 trainingGap -= saved;
             }
-            balance[key] = current + award.Xp;
+            balance[key] = (int)Math.Min(200_000_000, (long)current + award.Xp);
             return saved;
         }
     }

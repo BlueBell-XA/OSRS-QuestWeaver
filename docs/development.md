@@ -22,3 +22,5 @@ For an automated preview on an existing display, launch the published EXE with `
 The Route comparison reports savings only when replay accepts both forecasts and they cover the same checkpoints, including partial quest progress. Each total includes estimated training, travel, banking, GE and passive wait time. Guide-only quests and time spent sourcing other supplies fall outside the forecast.
 
 Training estimates use per-character XP/hour settings with a 30,000 XP/hour default. The planner applies the selected rates to the time remaining after known rewards and to the time avoided by choosing a flexible reward. The feasibility replay verifies both the XP gap and its duration.
+
+The Next Trip reward estimate can show follow-up guide quests when earlier projected XP, quest points or completion satisfy their known requirements. Each stage checks its gates before applying rewards. The projected stages remain advisory and the live trip still uses fresh RuneLite exports.

@@ -564,8 +564,9 @@ public static class Planner
                       (ledger.NonBankableSlots > 0 ? $" Slots occupied by lamps that cannot be banked: {ledger.NonBankableSlots}." : "")));
         }
         // Guide XP stays in a separate projection. Live trips wait for RuneLite.
-        var guides = batch && !projectTraining
-            ? GuideHandoffs.Available(catalogue, snapshot, completed, qp, xp, null, region) : [];
+        var guideCandidates = batch && !projectTraining
+            ? GuideHandoffs.Available(catalogue, snapshot, completed, qp, xp, null, region, includeBlocked: true) : [];
+        var guides = guideCandidates.Where(guide => GuideHandoffs.KnownBlock(guide.Quest.Facts, qp, xp, completed) == null).ToArray();
         var trainingTargets = TrainingTargets();
         var nextTraining = RankTraining(trainingTargets, prefs).FirstOrDefault();
         HeldLampSuggestion[] heldLamps = [];
@@ -573,7 +574,7 @@ public static class Planner
         if (batch && !projectTraining)
         {
             var goals = RewardGoals(needed.Where(q => positions.ContainsKey(q.Key))).ToArray();
-            guideRewards = GuideHandoffs.PlanRewards(guides, goals, xp, completed, unlocks, prefs, null, 0);
+            guideRewards = GuideHandoffs.PlanRewards(catalogue, guideCandidates, goals, xp, completed, qp, unlocks, prefs, null, 0);
             var guideCredits = RewardCredits(guideRewards);
             var candidateSkills = trainingTargets.SelectMany(gates => gates).Select(target => target.Skill)
                 .Distinct(StringComparer.Ordinal).ToArray();
@@ -590,7 +591,7 @@ public static class Planner
                     continue;
                 }
                 int lampXp = lamps.Sum(lamp => lamp.TrainingXpSaved);
-                var remainingRewards = GuideHandoffs.PlanRewards(guides, goals, xp, completed, unlocks,
+                var remainingRewards = GuideHandoffs.PlanRewards(catalogue, guideCandidates, goals, xp, completed, qp, unlocks,
                     prefs, target, target.Xp - lampXp);
                 var credits = RewardCredits(remainingRewards);
                 credits[key.Skill] = credits.GetValueOrDefault(key.Skill) + lampXp;
@@ -605,11 +606,14 @@ public static class Planner
             if (nextTraining is { } targetSkill)
             {
                 heldLamps = options[(Name(targetSkill.Skill), targetSkill.Xp)].Lamps;
-                guideRewards = GuideHandoffs.PlanRewards(guides, goals, xp, completed, unlocks,
+                guideRewards = GuideHandoffs.PlanRewards(catalogue, guideCandidates, goals, xp, completed, qp, unlocks,
                     prefs, targetSkill, targetSkill.Xp - heldLamps.Sum(lamp => lamp.TrainingXpSaved));
             }
         }
-        var nextGuide = guideRewards.FirstOrDefault(r => r.TrainingXpSaved > 0) is { } reward
+        var immediateReward = guideRewards.FirstOrDefault(r => r is { Stage: 0, TrainingXpSaved: > 0 });
+        if (immediateReward == null && guideRewards.Any(r => r is { Stage: > 0, TrainingXpSaved: > 0 }))
+            immediateReward = guideRewards.FirstOrDefault(r => r.Stage == 0);
+        var nextGuide = immediateReward is { } reward
             ? new GuideSuggestion(reward.Quest, reward.TrainingXpSaved) : guides.FirstOrDefault();
         // A nearby add-on must qualify now. Future checkpoints in the main
         // route may make other guides available later.

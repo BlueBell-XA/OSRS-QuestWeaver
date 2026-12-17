@@ -819,12 +819,16 @@ public partial class MainWindow : Window
             if (plan.GuideRewards.Length > 0)
             {
                 Heading(xp, afterReadyTrips ? "Quest XP after mapped trips" : "Quest XP before training");
-                foreach (var source in plan.GuideRewards)
+                foreach (var stage in plan.GuideRewards.GroupBy(source => source.Stage))
                 {
-                    AddGuideDetailsButton(xp, source.Quest, "View " + source.Quest.Name);
-                    foreach (var award in source.Fixed.GroupBy(award => award.Skill))
-                        IconLine(xp, "+", $"{award.Key} · {award.Sum(a => a.Xp):N0} XP");
-                    ShowChoices(xp, source.Choices);
+                    if (stage.Key > 0) IconLine(xp, "→", "After the quests above");
+                    foreach (var source in stage)
+                    {
+                        AddGuideDetailsButton(xp, source.Quest, "View " + source.Quest.Name);
+                        foreach (var award in source.Fixed.GroupBy(award => award.Skill))
+                            IconLine(xp, "+", $"{award.Key} · {award.Sum(a => a.Xp):N0} XP");
+                        ShowChoices(xp, source.Choices);
+                    }
                 }
             }
             if (target != null)
