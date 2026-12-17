@@ -81,13 +81,15 @@ public final class TripSupplies
 	public static final class Pack
 	{
 		public final List<String> lines;
+		public final List<String> withdrawals;
 		public final int leaveFree;
 		public final int deposit;
 		public final boolean bankConfirmed;
 
-		private Pack(List<String> lines, int leaveFree, int deposit, boolean bankConfirmed)
+		private Pack(List<String> lines, List<String> withdrawals, int leaveFree, int deposit, boolean bankConfirmed)
 		{
 			this.lines = List.copyOf(lines);
+			this.withdrawals = List.copyOf(withdrawals);
 			this.leaveFree = leaveFree;
 			this.deposit = deposit;
 			this.bankConfirmed = bankConfirmed;
@@ -127,6 +129,6 @@ public final class TripSupplies
 			packing.wool(woolNeeded);
 		}
 		packing.finish(finishCook);
-		return new Pack(packing.lines, packing.reserve, packing.deposit, items.bank.isPresent());
+		return new Pack(packing.lines, packing.withdrawals, packing.reserve, packing.deposit, items.bank.isPresent());
 	}
 }

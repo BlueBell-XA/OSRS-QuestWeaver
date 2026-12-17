@@ -3,7 +3,7 @@ package com.questweaver.planner;
 /** Only deliberate player choices are persisted. The game determines quest progress after login. */
 final class TripPreferences
 {
-	boolean active;
+	boolean active = true;
 	int skipped;
 	int cookDeliveries;
 	boolean useSlayerLamp;

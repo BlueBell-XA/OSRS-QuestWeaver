@@ -342,7 +342,7 @@ public class QuestWeaverPlugin extends Plugin
 		playerStateManager.loadInitialStateFromConfig();
 		trip.tick(conflict);
 		setGuideOverlays(!conflict && (questManager.getSelectedQuest() != null
-			|| !questManager.backgroundHelpers.isEmpty()));
+			|| !questManager.backgroundHelpers.isEmpty() || !getTripBankAdvice().isEmpty()));
 		questManager.updateQuestState();
 	}
 
@@ -592,6 +592,11 @@ public class QuestWeaverPlugin extends Plugin
 		return questManager.getSelectedQuest();
 	}
 
+	public List<String> getTripBankAdvice()
+	{
+		return trip == null ? List.of() : trip.bankAdvice();
+	}
+
 	public Map<String, QuestHelper> getBackgroundHelpers()
 	{
 		return questManager.backgroundHelpers;
@@ -647,7 +652,7 @@ public class QuestWeaverPlugin extends Plugin
 				addCheerer();
 			}
 		}
-		if (canStartGuide() && !trip.isActive() && config.autoStartQuests()
+		if (canStartGuide() && !trip.hasRemainingStops() && config.autoStartQuests()
 			&& chatMessage.getType() == ChatMessageType.GAMEMESSAGE && questManager.getSelectedQuest() == null)
 		{
 			var cleanedMessage = Text.removeTags(client.macroExpand(chatMessage.getMessage()));

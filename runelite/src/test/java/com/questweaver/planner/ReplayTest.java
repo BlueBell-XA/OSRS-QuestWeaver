@@ -10,6 +10,7 @@ import com.questhelper.managers.QuestManager;
 import com.questhelper.questhelpers.QuestHelper;
 import java.nio.file.Path;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
@@ -17,12 +18,16 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.ScriptID;
 import net.runelite.api.WorldType;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.vars.AccountType;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import org.junit.jupiter.api.Test;
@@ -67,6 +72,23 @@ class ReplayTest
 		controller.tick(false);
 		assertTrue(sidebarText(controller).contains("0 equipped separately."));
 
+		var bankWidget = mock(Widget.class);
+		var bank = mock(ItemContainer.class);
+		var item = mock(ItemComposition.class);
+		when(item.getNote()).thenReturn(-1);
+		when(client.getItemDefinition(anyInt())).thenReturn(item);
+		when(client.getWidget(InterfaceID.Bankmain.ITEMS)).thenReturn(bankWidget);
+		when(client.getItemContainer(InventoryID.BANK)).thenReturn(bank);
+		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.POT_FLOUR, 1)});
+		controller.tick(false);
+		assertEquals(List.of("Withdraw 1 × pot of flour (unnoted)"), controller.bankAdvice());
+		assertTrue(sidebarText(controller).startsWith("Pack for Lumbridge\n• Withdraw 1 × pot of flour"));
+
+		when(bankWidget.isHidden()).thenReturn(true);
+		assertTrue(controller.bankAdvice().isEmpty());
+		controller.tick(false);
+		assertFalse(sidebarText(controller).contains("Withdraw 1 × pot of flour"));
+
 		controller.clearSession("Sign in to plan your trip.");
 		assertEquals("Sign in to plan your trip.", sidebarText(controller));
 	}
@@ -108,9 +130,6 @@ class ReplayTest
 
 		Path preferences = directory.resolve("trips");
 		LocalTripStore local = new LocalTripStore(preferences);
-		var a = new TripPreferences();
-		a.active = true;
-		local.save("fixture-a", a);
 		var controller = new TripController(client, mock(ClientThread.class), config, manager, local);
 		controller.tick(false);
 		assertSame(COOKS_ASSISTANT.getQuestHelper(), selected.get());
@@ -139,6 +158,9 @@ class ReplayTest
 		restarted.tick(false);
 		assertSame(COOKS_ASSISTANT.getQuestHelper(), selected.get());
 
+		var paused = new TripPreferences();
+		paused.active = false;
+		local.save("fixture-b", paused);
 		when(config.getRSProfileKey()).thenReturn("fixture-b");
 		restarted.tick(false);
 		assertNull(selected.get());
@@ -159,8 +181,8 @@ class ReplayTest
 
 		var reloaded = new LocalTripStore(file);
 		assertEquals(a.encode(), reloaded.read("fixture-a").encode());
-		assertEquals("000", reloaded.read("fixture-b").encode());
-		assertEquals("000", TripPreferences.read("999").encode());
+		assertEquals("100", reloaded.read("fixture-b").encode());
+		assertEquals("100", TripPreferences.read("999").encode());
 	}
 
 	private static String sidebarText(TripController controller) throws Exception

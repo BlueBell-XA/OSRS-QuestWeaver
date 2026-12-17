@@ -11,6 +11,7 @@ final class TripPacking
 {
 	final Snapshot items;
 	final List<String> lines = new ArrayList<>();
+	final List<String> withdrawals = new ArrayList<>();
 	int cookingSlots;
 	int reserve;
 	int deposit;
@@ -30,7 +31,12 @@ final class TripPacking
 
 	private void add(Action action, String item)
 	{
-		lines.add(action.label + " " + item);
+		String line = action.label + " " + item;
+		lines.add(line);
+		if (action == Action.WITHDRAW)
+		{
+			withdrawals.add(line);
+		}
 	}
 
 	int take(int id, int required, String label)

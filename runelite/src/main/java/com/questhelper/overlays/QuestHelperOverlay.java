@@ -31,7 +31,8 @@ import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPanel;
-import net.runelite.client.ui.overlay.OverlayPriority;
+import net.runelite.client.ui.overlay.components.LineComponent;
+import net.runelite.client.ui.overlay.components.TitleComponent;
 
 import javax.inject.Inject;
 import java.awt.*;
@@ -64,6 +65,14 @@ public class QuestHelperOverlay extends OverlayPanel
 		{
 			return super.render(graphics);
 		}
+		var bankAdvice = plugin.getTripBankAdvice();
+		if (!bankAdvice.isEmpty())
+		{
+			useLayer(OverlayLayer.ALWAYS_ON_TOP);
+			panelComponent.getChildren().add(TitleComponent.builder().text("Pack for Lumbridge").build());
+			bankAdvice.forEach(line -> panelComponent.getChildren().add(LineComponent.builder().left(line).build()));
+			return super.render(graphics);
+		}
 		QuestHelper questHelper = plugin.getSelectedQuest();
 
 		if (questHelper == null || questHelper.getCurrentStep() == null)
@@ -71,18 +80,19 @@ public class QuestHelperOverlay extends OverlayPanel
 			return null;
 		}
 
-		if (questHelper.getCurrentStep().getActiveStep().isShouldOverlayWidget() && getLayer() != OverlayLayer.ALWAYS_ON_TOP)
-		{
-			setLayer(OverlayLayer.ALWAYS_ON_TOP);
-			plugin.getQuestOverlayManager().updateOverlay();
-		}
-		else if (getLayer() != OverlayLayer.UNDER_WIDGETS)
-		{
-			setLayer(OverlayLayer.UNDER_WIDGETS);
-			plugin.getQuestOverlayManager().updateOverlay();
-		}
+		useLayer(questHelper.getCurrentStep().getActiveStep().isShouldOverlayWidget()
+			? OverlayLayer.ALWAYS_ON_TOP : OverlayLayer.UNDER_WIDGETS);
 		questHelper.getCurrentStep().makeOverlayHint(panelComponent, plugin, new ArrayList<>(), new ArrayList<>());
 
 		return super.render(graphics);
+	}
+
+	private void useLayer(OverlayLayer layer)
+	{
+		if (getLayer() != layer)
+		{
+			setLayer(layer);
+			plugin.getQuestOverlayManager().updateOverlay();
+		}
 	}
 }

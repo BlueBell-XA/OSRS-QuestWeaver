@@ -52,6 +52,7 @@ public final class TripController
 	private boolean needsCookConfirmation;
 	private boolean waitingForCookInventory;
 	private boolean saveFailed;
+	private List<String> bankAdvice = List.of();
 
 	public TripController(Client client, ClientThread thread, ConfigManager config, QuestManager guides)
 	{
@@ -80,6 +81,7 @@ public final class TripController
 		profile = null;
 		preferences = null;
 		bankSeen = false;
+		bankAdvice = List.of();
 		checkedCookThisSession = false;
 		needsCookConfirmation = false;
 		waitingForCookInventory = false;
@@ -146,8 +148,8 @@ public final class TripController
 		Stop current = stops.isEmpty() ? null : stops.get(0);
 		boolean finishCook = stops.contains(Stop.FINISH_COOK);
 		var bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS);
-		Optional<List<TripSupplies.Stack>> bank = bankWidget == null || bankWidget.isHidden()
-			? Optional.empty() : Optional.ofNullable(read(InventoryID.BANK));
+		boolean bankOpen = bankWidget != null && !bankWidget.isHidden();
+		Optional<List<TripSupplies.Stack>> bank = bankOpen ? Optional.ofNullable(read(InventoryID.BANK)) : Optional.empty();
 		bankSeen |= bank.isPresent();
 		int wool = stops.contains(Stop.HELP_FRED)
 			? LumbridgeTrip.remainingWool(sheepState, client.getVarpValue(VarPlayerID.SHEEP)) : 0;
@@ -155,6 +157,7 @@ public final class TripController
 		var supplies = inventory == null ? null : new TripSupplies.Snapshot(inventory,
 			equipment == null ? List.of() : equipment, bank, client.getAccountType().isIronman());
 		var pack = supplies == null ? null : TripSupplies.pack(supplies, wool, finishCook, preferences.cookDeliveries);
+		bankAdvice = bankOpen && current != null ? prepareBankAdvice(pack) : List.of();
 
 		boolean checkCook = preferences.active && current == Stop.FINISH_COOK && enteredWithCookInProgress
 			&& !checkedCookThisSession;
@@ -217,6 +220,40 @@ public final class TripController
 		return preferences != null && preferences.active;
 	}
 
+	public List<String> bankAdvice()
+	{
+		if (!isActive() || bankAdvice.isEmpty() || client.getGameState() != GameState.LOGGED_IN)
+		{
+			return List.of();
+		}
+		var bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		return bankWidget != null && !bankWidget.isHidden() ? bankAdvice : List.of();
+	}
+
+	public boolean hasRemainingStops()
+	{
+		return !stops.isEmpty();
+	}
+
+	private static List<String> prepareBankAdvice(TripSupplies.Pack pack)
+	{
+		if (pack == null || !pack.bankConfirmed)
+		{
+			return List.of("Waiting for bank and inventory data.");
+		}
+		List<String> advice = new ArrayList<>();
+		if (pack.deposit > 0)
+		{
+			advice.add("Free " + pack.deposit + " inventory slots first.");
+		}
+		advice.addAll(pack.withdrawals);
+		if (pack.withdrawals.isEmpty())
+		{
+			advice.add("No withdrawals needed for this trip.");
+		}
+		return List.copyOf(advice);
+	}
+
 	private List<TripSupplies.Stack> read(int containerId)
 	{
 		ItemContainer container = client.getItemContainer(containerId);
@@ -238,7 +275,14 @@ public final class TripController
 
 	private void publish(Stop current, boolean conflict, TripSupplies.Pack pack, int slots, Integer equipped)
 	{
-		StringBuilder message = new StringBuilder("Do this now\n");
+		StringBuilder message = new StringBuilder();
+		if (!bankAdvice.isEmpty())
+		{
+			message.append("Pack for Lumbridge\n");
+			bankAdvice.forEach(line -> message.append("• ").append(line).append('\n'));
+			message.append('\n');
+		}
+		message.append("Do this now\n");
 		if (conflict)
 		{
 			message.append("Stock Quest Helper is enabled. Turn it off to use QuestWeaver guidance.");
@@ -296,7 +340,8 @@ public final class TripController
 				{
 					message.append(bankSeen ? "\nReopen your bank to confirm withdrawals." : "\nOpen your bank once to check supplies.");
 				}
-				pack.lines.forEach(line -> message.append("\n• ").append(line));
+				pack.lines.stream().filter(line -> !bankAdvice.contains(line))
+					.forEach(line -> message.append("\n• ").append(line));
 				message.append("\n").append(slots).append("/28 slots occupied. ");
 				message.append(equipped == null ? "Equipment data unavailable. " : equipped + " equipped separately. ");
 				message.append("Leave ").append(pack.leaveFree).append(" slots free after withdrawals.");
