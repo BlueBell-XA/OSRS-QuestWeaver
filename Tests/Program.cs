@@ -347,6 +347,17 @@ Check(Planner.Build(archeryCatalogue, oldQuiver, earlyPrefs, now).Trips.SelectMa
 Check(WikiCatalogue.ExtractKnownSkillGates("==Requirements==\n* {{SCP|Farming|65}}\n==Rewards==\n{{SCP|Hunter|62}}").SequenceEqual(["Farming 65"]), "Wiki parser reads explicit gates only in requirements");
 var mentions = new Dictionary<string, string> { ["runemysteries"] = "Rune Mysteries", ["entertheabyss"] = "Enter the Abyss",
     ["plaguecity"] = "Plague City", ["biohazard"] = "Biohazard", ["regicide"] = "Regicide" };
+WikiFacts StartFacts(string start) => WikiCatalogue.ReadFacts(
+    "{{Quest details\n|name=Example\n|start=" + start + "\n|requirements=\n}}", mentions);
+Check(StartFacts("Talk to [[Reldo]] in the [[Varrock]] library within [[Varrock Castle]].").StartRegion == "Varrock" &&
+    StartFacts("Talk to [[Lady Servil]] at [[Ardougne Monastery]].").StartRegion == "South Ardougne" &&
+    StartFacts("Talk to [[Guard]] near [[Varrock|the city]] or at [[Falador]].").StartRegion == null &&
+    StartFacts("Talk to [[Guard]] in [[Varrock]], then head to [[Falador]].").StartRegion == null &&
+    StartFacts("Talk to [[Guard]] in [[Unmapped Area]].").StartRegion == null &&
+    StartFacts("Talk to [[Herman Caranos]] in [[Piscatoris Fishing Colony]], accessed via a boat west of [[Tree Gnome Stronghold]].")
+        .StartRegion == null &&
+    WikiCatalogue.ReadFacts("==Walkthrough==\n|start=Talk to [[Guard]] in [[Varrock]].", mentions).StartRegion == null,
+    "Discover a single mapped area only from the explicit quest start field");
 var inlineReward = WikiCatalogue.ReadFacts("""
     ==Rewards==
     {{Quest rewards
@@ -2198,6 +2209,18 @@ var nearbyPlan = Planner.Build(nearbyCatalogue, nearbyProfile, earlyPrefs, now);
 Check(nearbyPlan.NearbyGuides.Select(guide => guide.Quest).SequenceEqual([fightArena]) &&
     nearbyPlan.AvailableGuides.Any(guide => guide.Quest == blockedHazeel),
     "A nearby guide is suggested only when it meets the known requirements before the first trip");
+var discoveredNearby = new Quest("test:wiki-start", "Guide with a Wiki location", true, RuneLiteId: 20794,
+    Facts: StartFacts("Talk to [[Lady Servil]] at [[Ardougne Monastery]]."));
+var elsewhere = discoveredNearby with { Key = "test:far-start", Name = "Guide elsewhere", RuneLiteId = 20795,
+    Facts = StartFacts("Talk to [[Reldo]] in the [[Varrock]] library.") };
+var underwayGuide = discoveredNearby with { Key = "test:underway", Name = "Guide in progress", RuneLiteId = 20796 };
+var discoveredCatalogue = new Catalogue([nearbyQuest, discoveredNearby, elsewhere, underwayGuide], null);
+var discoveredProfile = early with { Quests = early.Quests with { Data = discoveredCatalogue.Entries.Select(q =>
+    new Progress(q.RuneLiteId!.Value, q.Name, q == underwayGuide ? QuestState.IN_PROGRESS : QuestState.NOT_STARTED)).ToArray() } };
+var discoveredTrip = Planner.Build(discoveredCatalogue, discoveredProfile, earlyPrefs, now);
+Check(discoveredTrip.NearbyGuides is [{ Quest: var discoveredGuide }] && discoveredGuide == discoveredNearby &&
+    discoveredTrip.AvailableGuides.Any(guide => guide.Quest == underwayGuide),
+    "A Wiki start can recommend a nearby unstarted quest while an active quest stays in the general guide list");
 
 var incompleteGuide = guideReward with { Facts = guideReward.Facts! with
     { RequirementsFieldFound = false, Prerequisites = [], SkillGates = [], StructuredSkillGates = [], MinimumQuestPoints = null } };

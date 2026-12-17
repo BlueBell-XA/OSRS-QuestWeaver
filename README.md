@@ -19,6 +19,8 @@ A public download has yet to be published. When a Windows build is available on 
 3. Follow QuestWeaver’s setup walkthrough through **Find my character**. Choose your character and click **Connect character**. You can try the demo from any walkthrough step. If your character is missing, click **Open Folder** in the RuneLite Character Export panel and paste the address in **Can’t find your character?** in QuestWeaver. After connecting, **Open connected export folder** shows the files QuestWeaver is watching.
 4. Open **Next Trip** to see where to go, what to bring and how many slots to leave free. Use the linked Wiki guide or the optional **Quest Helper** plugin for the in-game steps.
 
+**Nearby quests** lists additional guides with known requirements met and a start area close to one of your planned stops.
+
 For example, if **Cook’s Assistant** and **Sheep Shearer** are both ready, QuestWeaver can group them into one Lumbridge trip so you can pack the ingredients and wool together.
 
 ## While you play

@@ -1073,6 +1073,8 @@ public partial class MainWindow : Window
         var guideLinks = new WrapPanel();
         Link(guideLinks, q);
         stack.Children.Add(guideLinks);
+        if (q.Route == null && GuideHandoffs.StartRegion(q) is { } start)
+            IconLine(stack, "↗", $"Start area · {start}");
         if (GuideHandoffs.ChoiceRewardNeedsReview(q))
             IconLine(stack, "?", "Selectable XP needs review · Check the guide");
         if (q.KnownGates is { Length: > 0 } gates) Text(stack, gates);

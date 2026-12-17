@@ -17,7 +17,7 @@ public static class GuideHandoffs
         Catalogue.Resource<Dictionary<string, GuideOverride>>("guide-overrides.json");
 
     public static string? StartRegion(Quest quest) =>
-        Overrides.GetValueOrDefault(quest.Key)?.StartRegion;
+        Overrides.GetValueOrDefault(quest.Key)?.StartRegion ?? Travel.ResolveGuideRegion(quest.Facts?.StartRegion);
 
     public static bool ChoiceRewardNeedsReview(Quest quest) =>
         Overrides.GetValueOrDefault(quest.Key)?.ChoiceReward != null && ReviewedChoice(quest) == null;
@@ -81,8 +81,8 @@ public static class GuideHandoffs
                     .Where(a => Catalogue.Normalize(a.Skill) == trainingSkill).Sum(a => (long)a.Xp)) }
                 : option)
             .OrderByDescending(option => option.TrainingXpSaved)
-            .ThenBy(option => StartRegion(option.Quest) is { } start
-                ? start == region ? 0 : Travel.LocalWalkMinutes(region, start) ?? int.MaxValue
+            .ThenBy(option => progress[option.Quest.Key] == QuestState.NOT_STARTED && StartRegion(option.Quest) is { } start
+                ? Travel.GuideWalkMinutes(region, start) ?? int.MaxValue
                 : int.MaxValue)
             .ThenByDescending(option => progress[option.Quest.Key] == QuestState.IN_PROGRESS)
             .ThenByDescending(option => option.HasParsedRequirements)

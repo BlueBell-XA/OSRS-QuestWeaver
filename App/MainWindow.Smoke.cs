@@ -410,7 +410,9 @@ public partial class MainWindow
             var viewGuide = Next.Children.OfType<Button>().Single(b => Equals(b.Content, "View in Quest Log"));
             viewGuide.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (QuestList.SelectedItem is not ListBoxItem { Tag: Quest selectedGuide } ||
-                Planner.CheckpointKey(selectedGuide) != Planner.CheckpointKey(fightArena)) return 28;
+                Planner.CheckpointKey(selectedGuide) != Planner.CheckpointKey(fightArena) ||
+                questDetail is not { } fightDetail ||
+                !FindContent<TextBlock>(fightDetail).Any(text => text.Text == "Start area · South Ardougne")) return 28;
             var sheepHerder = catalogue!.Entries.Single(q => q.Name == "Sheep Herder");
             await File.WriteAllTextAsync(Path.Combine(alternate, "quests.json"), JsonSerializer.Serialize(new
             {

@@ -64,7 +64,7 @@ public record WikiUnlock(WikiUnlockKind Kind, string Target);
 public record WikiFacts(string[] SkillGates, string[] Prerequisites, Award[] FixedRewards, int? QuestPoints,
     bool RequirementsFieldFound, WikiItem[]? ExplicitItems = null, string[]? FullGuideSections = null,
     WikiSkillGate[]? StructuredSkillGates = null, int? MinimumQuestPoints = null, string[]? ChoiceRewardSignatures = null,
-    WikiUnlock[]? AccessRewards = null);
+    WikiUnlock[]? AccessRewards = null, string? StartRegion = null);
 public record Quest(string Key, string Name, bool Cape, long Revision = 0,
     string? GuideTitle = null, int? RuneLiteId = null, Model? Route = null, string? KnownGates = null,
     bool Classified = true, WikiFacts? Facts = null, string? Parent = null, long? GuideRevision = null,
@@ -204,7 +204,7 @@ public record Catalogue(Quest[] Entries, DateTimeOffset? Refreshed, WikiIndexSou
 
 public sealed partial class WikiCatalogue(HttpClient client, string cache)
 {
-    private const int CurrentFactsVersion = 8;
+    private const int CurrentFactsVersion = 9;
     private const string Endpoint = "https://oldschool.runescape.wiki/api.php?format=json&formatversion=2&maxlag=5&";
     public static HttpClient CreateClient()
     {
@@ -246,6 +246,7 @@ public sealed partial class WikiCatalogue(HttpClient client, string cache)
              facts.FixedRewards.All(a => a is { Skill.Length: > 0 }) &&
              (facts.StructuredSkillGates ?? []).All(g => g is { Skill.Length: > 0 }) &&
              (facts.ExplicitItems ?? []).All(i => i is { Name.Length: > 0 }) &&
+             facts.StartRegion is null or { Length: > 0 and <= 80 } &&
              (facts.AccessRewards ?? []).All(reward => reward is { Target.Length: > 0 and <= 80 }) &&
              (facts.ChoiceRewardSignatures ?? []).All(s => s is { Length: 64 } && s.All(Uri.IsHexDigit)));
     }

@@ -133,6 +133,21 @@ public static class Travel
 {
     internal const int BankMinutes = 3;
     internal const int ExchangeMinutes = 4;
+    private static readonly Dictionary<string, string> MappedRegions = Catalogue.Models.Values
+        .SelectMany(model => model.Stops).Select(stop => stop.Region)
+        .GroupBy(Catalogue.Normalize).ToDictionary(regions => regions.Key, regions => regions.First());
+
+    internal static string? ResolveGuideRegion(string? area) => area == null ? null : Catalogue.Normalize(area) switch
+    {
+        "ardougnemonastery" => "South Ardougne",
+        "draynor" => "Draynor Village",
+        "lumbridgecastle" => "Lumbridge",
+        "varrockcastle" => "Varrock",
+        var name => MappedRegions.GetValueOrDefault(name)
+    };
+
+    internal static int? GuideWalkMinutes(string from, string to) =>
+        LocalWalkMinutes(ResolveGuideRegion(from) ?? from, ResolveGuideRegion(to) ?? to);
 
     internal static int SupplyMinutes(bool bank, IEnumerable<Line> supplies) =>
         (bank ? BankMinutes : 0) + (supplies.Any(l => l.Action == "Buy on GE") ? ExchangeMinutes : 0);
@@ -600,8 +615,9 @@ public static class Planner
         // route may make other guides available later.
         var nearbyGuides = batch && !projectTraining && trips.FirstOrDefault() is { } nextTrip
             ? GuideHandoffs.Available(catalogue, snapshot, prefs).Where(guide =>
-                guide.HasParsedRequirements && GuideHandoffs.StartRegion(guide.Quest) is { } start &&
-                nextTrip.Objectives.Any(o => Travel.LocalWalkMinutes(o.Stop.Region, start) != null)).ToArray()
+                guide.HasParsedRequirements && State(guide.Quest, exported) == QuestState.NOT_STARTED &&
+                GuideHandoffs.StartRegion(guide.Quest) is { } start &&
+                nextTrip.Objectives.Any(o => Travel.GuideWalkMinutes(o.Stop.Region, start) != null)).ToArray()
             : [];
         return new([.. trips], needed.Where(q => unresolved.ContainsKey(q.Key))
                 .Select(q => unresolved[q.Key]).ToArray(), nextTraining,

@@ -44,6 +44,12 @@ public sealed partial class WikiCatalogue
     private static readonly Regex RewardsField = new(@"\|\s*rewards\s*=\s*", IgnoreCase, MatchLimit);
     private const string AccessTarget =
         @"\[\[(?<target>[\p{L}\p{N}][\p{L}\p{N} '\u2019_/().-]{0,79})(?:\|[^\[\]\r\n]{1,100})?\]\]";
+    private static readonly Regex QuestDetails = new(@"^\{\{\s*Quest details\s*$", IgnoreCase, MatchLimit);
+    private static readonly Regex StartField = new(@"^\|\s*start\s*=\s*(?<description>.*)$", IgnoreCase, MatchLimit);
+    private static readonly Regex StartAreaLink = new(
+        @"\b(?:in|inside|at|within|on)\s+(?:the\s+)?" + AccessTarget,
+        IgnoreCase, MatchLimit);
+    private static readonly Regex AlternativeStart = new(@"\b(?:or|then)\b|<br\s*/?>", IgnoreCase, MatchLimit);
     private static readonly Regex AccessReward = new(
         @"^\*\s*(?:(?:permanent\s+)?access\s+to|(?:the\s+)?ability\s+to\s+(?:enter|access))\s+(?:the\s+)?" +
         AccessTarget + @"s?(?:\s+and\s+(?:the\s+)?" + AccessTarget + @"s?)?\s*\.?$",
@@ -101,6 +107,8 @@ public sealed partial class WikiCatalogue
         var inItems = false;
         var foundRequirements = false;
         var inRewardSection = false;
+        bool inQuestDetails = false, foundStart = false;
+        string? startRegion = null;
         int? points = null;
         int? minimumPoints = null;
         int? questListDepth = null;
@@ -109,6 +117,22 @@ public sealed partial class WikiCatalogue
         foreach (var line in source.Split('\n'))
         {
             var value = line.Trim();
+            if (QuestDetails.IsMatch(value)) inQuestDetails = true;
+            else if (value.StartsWith("}}", StringComparison.Ordinal)) inQuestDetails = false;
+            if (inQuestDetails && !foundStart && StartField.Match(value) is { Success: true } start)
+            {
+                foundStart = true;
+                string description = start.Groups["description"].Value;
+                // Use only an unambiguous mapped area in the quest's start field.
+                // NPC links, alternate starts and walkthrough prose are not locations.
+                if (!AlternativeStart.IsMatch(description))
+                {
+                    var regions = StartAreaLink.Matches(description)
+                        .Select(link => Travel.ResolveGuideRegion(WebUtility.HtmlDecode(link.Groups["target"].Value)))
+                        .OfType<string>().Distinct(StringComparer.Ordinal).Take(2).ToArray();
+                    if (regions is [var region]) startRegion = region;
+                }
+            }
             if (value.StartsWith("==", StringComparison.Ordinal))
             {
                 FinishChoice();
@@ -221,7 +245,7 @@ public sealed partial class WikiCatalogue
             structured.OrderBy(g => g.Skill, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.Level).ToArray(),
             minimumPoints, choices.Order(StringComparer.Ordinal).ToArray(),
             [.. access.DistinctBy(reward => (reward.Kind, Catalogue.Normalize(reward.Target)))
-                .OrderBy(reward => reward.Kind).ThenBy(reward => reward.Target, StringComparer.Ordinal)]);
+                .OrderBy(reward => reward.Kind).ThenBy(reward => reward.Target, StringComparer.Ordinal)], startRegion);
 
         void FinishChoice()
         {
