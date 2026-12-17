@@ -28,7 +28,7 @@ If RuneLite rejects the pinned build after a game update, run the build and smok
 
 ## Logged-in smoke test
 
-1. Open QuestWeaver's sidebar. Check that it prompts **Open your bank once**. With both quests untouched, the remaining stops should show Cook, Fred, Cook.
+1. Open QuestWeaver's sidebar after signing in. **Do this now** should appear once the character profile is ready. With both quests untouched, the remaining stops should show Cook, Fred, Cook. The pack list can show **Waiting for RuneLite to provide your inventory** until the inventory arrives. It should then prompt **Open your bank once**.
 2. Bank at least 20 unnoted balls of wool, a bucket of milk and a pot of flour. Leave the egg unbanked and out of your inventory. Open the bank. Check **Withdraw** for the banked items and **Obtain** for the egg. Withdraw manually, close the bank and check **Keep** for the carried supplies. The closed bank should yield no **Withdraw** lines.
 3. Click **Continue**. Check the Cook target in the detailed sidebar, in-world and on the map. Speak to the Cook and accept the quest. Check that the next tick selects Fred and clears the Cook's target. Deliver the wool to Fred. A partial hand-in should lower the pack quantity without moving past Fred.
 4. Check that Fred's target clears and that the Cook's Assistant guide returns at the missing ingredient, with the map marker and in-world highlight. Collect the egg and finish Cook's Assistant. Verify the sidebar detects completion and clears the guide.

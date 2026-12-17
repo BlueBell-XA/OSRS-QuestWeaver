@@ -312,9 +312,13 @@ public class QuestWeaverPlugin extends Plugin
 	@Subscribe(priority=-1.0f)
 	public void onGameTick(GameTick event)
 	{
-		if (!running || client.getGameState() != GameState.LOGGED_IN || client.getLocalPlayer() == null
-			|| configManager.getRSProfileKey() == null)
+		if (!running || client.getGameState() != GameState.LOGGED_IN)
 		{
+			return;
+		}
+		if (client.getLocalPlayer() == null || configManager.getRSProfileKey() == null)
+		{
+			trip.tick(false);
 			return;
 		}
 		if (!sessionReady)

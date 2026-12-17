@@ -50,6 +50,7 @@ public final class TripController
 	private boolean enteredWithCookInProgress;
 	private boolean checkedCookThisSession;
 	private boolean needsCookConfirmation;
+	private boolean waitingForCookInventory;
 	private boolean saveFailed;
 
 	public TripController(Client client, ClientThread thread, ConfigManager config, QuestManager guides)
@@ -81,6 +82,7 @@ public final class TripController
 		bankSeen = false;
 		checkedCookThisSession = false;
 		needsCookConfirmation = false;
+		waitingForCookInventory = false;
 		saveFailed = false;
 		stops = List.of();
 		cook().uninitializeRequirements();
@@ -112,11 +114,6 @@ public final class TripController
 		}
 		List<TripSupplies.Stack> inventory = read(InventoryID.INV);
 		List<TripSupplies.Stack> equipment = read(InventoryID.WORN);
-		if (inventory == null || equipment == null)
-		{
-			return;
-		}
-
 		QuestState cookState = QuestHelperQuest.COOKS_ASSISTANT.getState(client);
 		QuestState sheepState = QuestHelperQuest.SHEEP_SHEARER.getState(client);
 		if (profileChanged)
@@ -152,14 +149,18 @@ public final class TripController
 		Optional<List<TripSupplies.Stack>> bank = bankWidget == null || bankWidget.isHidden()
 			? Optional.empty() : Optional.ofNullable(read(InventoryID.BANK));
 		bankSeen |= bank.isPresent();
-		var supplies = new TripSupplies.Snapshot(inventory, equipment, bank, client.getAccountType().isIronman());
 		int wool = stops.contains(Stop.HELP_FRED)
 			? LumbridgeTrip.remainingWool(sheepState, client.getVarpValue(VarPlayerID.SHEEP)) : 0;
-		var pack = TripSupplies.pack(supplies, wool, finishCook, preferences.cookDeliveries);
+		// Container availability is independent of login and quest state.
+		var supplies = inventory == null ? null : new TripSupplies.Snapshot(inventory,
+			equipment == null ? List.of() : equipment, bank, client.getAccountType().isIronman());
+		var pack = supplies == null ? null : TripSupplies.pack(supplies, wool, finishCook, preferences.cookDeliveries);
 
-		needsCookConfirmation = preferences.active && current == Stop.FINISH_COOK && enteredWithCookInProgress
-			&& !checkedCookThisSession && !supplies.hasAllIngredients(preferences.cookDeliveries);
-		if (!preferences.active || current == null || stockHelperEnabled || needsCookConfirmation)
+		boolean checkCook = preferences.active && current == Stop.FINISH_COOK && enteredWithCookInProgress
+			&& !checkedCookThisSession;
+		waitingForCookInventory = checkCook && supplies == null;
+		needsCookConfirmation = checkCook && supplies != null && !supplies.hasAllIngredients(preferences.cookDeliveries);
+		if (!preferences.active || current == null || stockHelperEnabled || needsCookConfirmation || waitingForCookInventory)
 		{
 			releaseGuide();
 		}
@@ -167,7 +168,8 @@ public final class TripController
 		{
 			guide(current);
 		}
-		publish(current, stockHelperEnabled, pack, inventory.size(), equipment.size());
+		publish(current, stockHelperEnabled, pack, inventory == null ? 0 : inventory.size(),
+			equipment == null ? null : equipment.size());
 	}
 
 	private boolean isSupportedWorld()
@@ -234,7 +236,7 @@ public final class TripController
 		return items;
 	}
 
-	private void publish(Stop current, boolean conflict, TripSupplies.Pack pack, int slots, int equipped)
+	private void publish(Stop current, boolean conflict, TripSupplies.Pack pack, int slots, Integer equipped)
 	{
 		StringBuilder message = new StringBuilder("Do this now\n");
 		if (conflict)
@@ -249,13 +251,17 @@ public final class TripController
 		{
 			message.append("Check what the Cook still needs, then confirm his list.");
 		}
+		else if (waitingForCookInventory)
+		{
+			message.append("Waiting for inventory data to check the Cook’s ingredients.");
+		}
 		else
 		{
 			if (!preferences.active)
 			{
 				message.append("Continue the trip when ready.\n");
 			}
-			if (pack.deposit > 0)
+			if (pack != null && pack.deposit > 0)
 			{
 				message.append("Free ").append(pack.deposit).append(" additional inventory slots for this plan.\n");
 			}
@@ -280,13 +286,21 @@ public final class TripController
 				message.append("\nFinish with the Cook after Fred's farm, near the north Lumbridge ingredients.");
 			}
 			message.append("\n\nPack list");
-			if (!pack.bankConfirmed)
+			if (pack == null)
 			{
-				message.append(bankSeen ? "\nReopen your bank to confirm withdrawals." : "\nOpen your bank once to check supplies.");
+				message.append("\nWaiting for RuneLite to provide your inventory.");
 			}
-			pack.lines.forEach(line -> message.append("\n• ").append(line));
-			message.append("\n").append(slots).append("/28 slots occupied. ").append(equipped)
-				.append(" equipped separately. Leave ").append(pack.leaveFree).append(" slots free after withdrawals.");
+			else
+			{
+				if (!pack.bankConfirmed)
+				{
+					message.append(bankSeen ? "\nReopen your bank to confirm withdrawals." : "\nOpen your bank once to check supplies.");
+				}
+				pack.lines.forEach(line -> message.append("\n• ").append(line));
+				message.append("\n").append(slots).append("/28 slots occupied. ");
+				message.append(equipped == null ? "Equipment data unavailable. " : equipped + " equipped separately. ");
+				message.append("Leave ").append(pack.leaveFree).append(" slots free after withdrawals.");
+			}
 		}
 		appendForecast(message);
 		if (saveFailed)

@@ -11,6 +11,9 @@ import com.questhelper.questhelpers.QuestHelper;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.concurrent.atomic.AtomicReference;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -18,6 +21,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.ScriptID;
 import net.runelite.api.WorldType;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.vars.AccountType;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -27,6 +31,45 @@ import org.junit.jupiter.api.io.TempDir;
 class ReplayTest
 {
 	@TempDir Path directory;
+
+	@Test
+	void signedInTripIsVisibleBeforeInventoryAndEquipmentArrive() throws Exception
+	{
+		Client client = mock(Client.class);
+		ConfigManager config = mock(ConfigManager.class);
+		when(client.getLocalPlayer()).thenReturn(mock(Player.class));
+		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
+		when(client.getWorldType()).thenReturn(EnumSet.noneOf(WorldType.class));
+		when(client.getAccountType()).thenReturn(AccountType.NORMAL);
+		when(client.getIntStack()).thenReturn(new int[]{1});
+
+		var controller = new TripController(client, mock(ClientThread.class), config, mock(QuestManager.class),
+			new LocalTripStore(directory));
+		controller.tick(false);
+		assertEquals("Waiting for your RuneScape profile.", sidebarText(controller));
+
+		when(config.getRSProfileKey()).thenReturn("fixture");
+		controller.tick(false);
+		String pending = sidebarText(controller);
+		assertTrue(pending.contains("Accept the Cook's request"));
+		assertTrue(pending.contains("Waiting for RuneLite to provide your inventory."));
+		assertFalse(pending.contains("/28 slots occupied"));
+
+		ItemContainer empty = mock(ItemContainer.class);
+		when(empty.getItems()).thenReturn(new Item[0]);
+		when(client.getItemContainer(InventoryID.INV)).thenReturn(empty);
+		controller.tick(false);
+		String pack = sidebarText(controller);
+		assertTrue(pack.contains("Open your bank once"));
+		assertTrue(pack.contains("0/28 slots occupied. Equipment data unavailable."));
+
+		when(client.getItemContainer(InventoryID.WORN)).thenReturn(empty);
+		controller.tick(false);
+		assertTrue(sidebarText(controller).contains("0 equipped separately."));
+
+		controller.clearSession("Sign in to plan your trip.");
+		assertEquals("Sign in to plan your trip.", sidebarText(controller));
+	}
 
 	@Test
 	void headlessReplayReusesOneGuideAcrossWeaveRelogAndStockConflict() throws Exception
@@ -118,5 +161,15 @@ class ReplayTest
 		assertEquals(a.encode(), reloaded.read("fixture-a").encode());
 		assertEquals("000", reloaded.read("fixture-b").encode());
 		assertEquals("000", TripPreferences.read("999").encode());
+	}
+
+	private static String sidebarText(TripController controller) throws Exception
+	{
+		var content = new AtomicReference<String>();
+		SwingUtilities.invokeAndWait(() -> {
+			var scrollPane = (JScrollPane) controller.panel().getComponent(0);
+			content.set(((JTextArea) scrollPane.getViewport().getView()).getText());
+		});
+		return content.get();
 	}
 }
