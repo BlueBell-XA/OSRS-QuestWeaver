@@ -430,8 +430,10 @@ public partial class MainWindow
 
             var deathPlateau = catalogue!.Entries.Single(q => q.Name == "Death Plateau");
             var trollStronghold = catalogue.Entries.Single(q => q.Name == "Troll Stronghold");
+            var romeo = catalogue.Entries.Single(q => q.Name == "Romeo & Juliet");
             var lampStats = new Dictionary<string, Stat>(data.Stats.Data!)
-                { ["Agility"] = new(14, 14, Experience.At(15) - 300) };
+                { ["Agility"] = new(Experience.Level(Experience.At(15) - 800),
+                    Experience.Level(Experience.At(15) - 800), Experience.At(15) - 800) };
             await File.WriteAllTextAsync(Path.Combine(alternate, "character.json"), JsonSerializer.Serialize(new
             {
                 ExportedAt = DateTimeOffset.UtcNow, SessionId = sessionId, Stats = lampStats
@@ -441,6 +443,7 @@ public partial class MainWindow
                 ExportedAt = DateTimeOffset.UtcNow, SessionId = sessionId, Quests = new[]
                 {
                     new Progress(clue.RuneLiteId!.Value, clue.Name, QuestState.FINISHED),
+                    new Progress(romeo.RuneLiteId!.Value, romeo.Name, QuestState.FINISHED),
                     new Progress(deathPlateau.RuneLiteId!.Value, deathPlateau.Name, QuestState.FINISHED),
                     new Progress(trollStronghold.RuneLiteId!.Value, trollStronghold.Name, QuestState.NOT_STARTED)
                 }
@@ -448,12 +451,13 @@ public partial class MainWindow
             await File.WriteAllTextAsync(Path.Combine(alternate, "inventory.json"), JsonSerializer.Serialize(new
             {
                 Kind = "inventory", ExportedAt = DateTimeOffset.UtcNow, SessionId = sessionId,
-                Items = new[] { new Item(0, 23072, 1, "Antique lamp") }
+                Items = new[] { new Item(0, 23072, 1, "Antique lamp"), new Item(1, 34754, 1, "Antique lamp") }
             }, ExportReader.Json));
             Tabs.SelectedIndex = 0;
-            for (var i = 0; i < 50 && plan?.NextHeldLamp == null; i++) await Task.Delay(100);
-            if (plan?.NextHeldLamp is not { Xp: 300, TrainingXpSaved: 300 } ||
-                !Next.Children.OfType<TextBlock>().Any(t => t.Text == "Use a carried lamp before training")) return 60;
+            for (var i = 0; i < 50 && plan?.HeldLamps.Length != 2; i++) await Task.Delay(100);
+            if (plan?.HeldLamps is not [{ Xp: 500 }, { Xp: 300 }] ||
+                !Next.Children.OfType<TextBlock>().Any(t => t.Text == "Use carried lamps before training") ||
+                !FindContent<TextBlock>(Next).Any(t => t.Text == "800 Agility XP covered · Troll Stronghold")) return 60;
             lampStats["Agility"] = new(15, 15, Experience.At(15));
             await File.WriteAllTextAsync(Path.Combine(alternate, "character.json"), JsonSerializer.Serialize(new
             {

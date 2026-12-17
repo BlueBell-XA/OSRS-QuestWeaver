@@ -1555,6 +1555,40 @@ Check(Planner.Build(houseLampCatalogue, houseLampProfile, earlyPrefs, now).NextH
         .NextHeldLamp?.Quest == marksLampQuest,
     "Carried lamps obey the same skill unlocks as lamps allocated at quest completion");
 
+var tailLamps = catalogue.Entries.Single(q => q.Name == "A Tail of Two Cats");
+var agilityLampGate = carriedLampGate with { Route = carriedLampGate.Route! with { Gates = [new("Agility", 45)] } };
+var finalAgilityReward = new Quest("test:lamp-follow-up", "Final Agility reward", true, RuneLiteId: 20792,
+    Facts: new([], [], [new("Agility", 1_000)], 1, true, StructuredSkillGates: []));
+var twoLampCatalogue = new Catalogue([tailLamps, agilityLampGate, finalAgilityReward], null);
+int beforeLamps = Experience.At(45) - 5_500;
+var twoLampProfile = carriedLampProfile with
+{
+    Stats = carriedLampProfile.Stats with { Data = new(carriedLampProfile.Stats.Data!)
+        { ["Agility"] = new(Experience.Level(beforeLamps), Experience.Level(beforeLamps), beforeLamps) } },
+    Quests = carriedLampProfile.Quests with { Data =
+    [
+        new(tailLamps.RuneLiteId!.Value, tailLamps.Name, QuestState.FINISHED),
+        new(20734, agilityLampGate.Name, QuestState.NOT_STARTED),
+        new(20792, finalAgilityReward.Name, QuestState.NOT_STARTED)
+    ] },
+    Inventory = new([new(0, 6543, 1, "Antique lamp"), new(1, 6543, 1, "Antique lamp")], now, "Ready")
+};
+var twoLamps = Planner.Build(twoLampCatalogue, twoLampProfile, earlyPrefs, now);
+Check(twoLamps is { Trips.Length: 0, NextTraining.Xp: 5_500, HeldLamps.Length: 2 } &&
+    twoLamps.HeldLamps.All(lamp => lamp == new HeldLampSuggestion(tailLamps, 2_500, 2_500)) &&
+    twoLamps.GuideRewards is [{ TrainingXpSaved: 500 }] &&
+    Feasibility.Validate(twoLamps, twoLampProfile, earlyPrefs, now, twoLampCatalogue).Length == 0,
+    "Count both separately exported Tail of Two Cats lamps and apply guide XP only to the remaining gap");
+var oneLampLeft = twoLampProfile with
+{
+    Stats = twoLampProfile.Stats with { Data = new(twoLampProfile.Stats.Data!)
+        { ["Agility"] = new(Experience.Level(beforeLamps + 2_500), Experience.Level(beforeLamps + 2_500), beforeLamps + 2_500) } },
+    Inventory = twoLampProfile.Inventory with { Data = [new(1, 6543, 1, "Antique lamp")] }
+};
+Check(Planner.Build(twoLampCatalogue, oneLampLeft, earlyPrefs, now) is
+    { Trips.Length: 0, NextTraining.Xp: 3_000, HeldLamps: [{ Xp: 2_500 }], GuideRewards: [{ TrainingXpSaved: 500 }] },
+    "Remove a spent lamp after the new export without losing the remaining reward advice");
+
 var lampSpaceQuest = new Quest("test:lamp-space", "Lamp space check", true,
     Route: new("Lamp space check", [], [], [], [new("verify", "Test", "Pack food", [new("Lobster", 23)])]));
 var lampSpaceCatalogue = new Catalogue([lampSpaceQuest], null);

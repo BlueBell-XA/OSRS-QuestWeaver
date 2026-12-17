@@ -682,8 +682,8 @@ public partial class MainWindow : Window
                         $"{guide.Quest.Name} · {GuideHandoffs.StartRegion(guide.Quest)}");
                 Next.Children.Add(Card(nearby));
             }
-            if (training is { } afterTripTarget && plan.NextHeldLamp is { } heldAfterTrip)
-                ShowHeldLamp(heldAfterTrip, afterTripTarget, afterReadyTrips: true);
+            if (training is { } afterTripTarget && plan.HeldLamps.Length > 0)
+                ShowHeldLamps(afterTripTarget, afterReadyTrips: true);
         }
         else if (plan.Unresolved.FirstOrDefault(p => p.CanResumeWithCheckpoint) is { Quest: var resumable })
         {
@@ -694,10 +694,11 @@ public partial class MainWindow : Window
             Next.Children.Add(checkpoint);
             training = null;
         }
-        else if (training is { } lampTarget && plan.NextHeldLamp is { } held)
+        else if (training is { } lampTarget && plan.HeldLamps.Length > 0)
         {
-            TitleText(Next, "Use a carried lamp before training");
-            ShowHeldLamp(held, lampTarget, afterReadyTrips: false);
+            TitleText(Next, plan.HeldLamps.Length == 1
+                ? "Use a carried lamp before training" : "Use carried lamps before training");
+            ShowHeldLamps(lampTarget, afterReadyTrips: false);
         }
         else
         {
@@ -806,7 +807,7 @@ public partial class MainWindow : Window
             }
             if (target != null)
             {
-                int savings = guideSavings + (plan.NextHeldLamp?.TrainingXpSaved ?? 0);
+                int savings = guideSavings + plan.HeldLamps.Sum(lamp => lamp.TrainingXpSaved);
                 if (savings > 0)
                     IconLine(xp, "✓", $"{savings:N0} {target.Skill} XP covered · {target.Quest}");
                 int gap = target.Xp - savings;
@@ -816,10 +817,14 @@ public partial class MainWindow : Window
             if (xp.Children.Count > 0) parent.Children.Add(Card(xp));
         }
 
-        void ShowHeldLamp(HeldLampSuggestion lamp, Training target, bool afterReadyTrips)
+        void ShowHeldLamps(Training target, bool afterReadyTrips)
         {
-            var when = afterReadyTrips ? "After mapped trips · " : "";
-            IconLine(Next, "+", $"{when}{lamp.Quest.Name} lamp · {target.Skill} · {lamp.Xp:N0} XP");
+            if (afterReadyTrips) Heading(Next, "Carried quest XP");
+            foreach (var source in plan.HeldLamps.GroupBy(lamp => lamp.Quest))
+            {
+                var quantity = source.Count() == 1 ? "lamp" : $"{source.Count()} lamps";
+                IconLine(Next, "+", $"{source.Key.Name} · {quantity} · {target.Skill} · {source.Sum(lamp => lamp.Xp):N0} XP");
+            }
         }
     }
 

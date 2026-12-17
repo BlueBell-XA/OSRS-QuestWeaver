@@ -86,12 +86,13 @@ public record Trip(string Region, Objective[] Objectives, Line[] Supplies, int F
 public record Training(string Quest, string Skill, int Level, int Xp, double Minutes);
 public record Pending(Quest Quest, string Reason, bool CanResumeWithCheckpoint = false);
 public record Plan(Trip[] Trips, Pending[] Unresolved, Training? NextTraining,
-    int Finished, int KnownCapeQuests, int Minutes, int BankVisits, bool Batch = true, GuideSuggestion? NextGuide = null,
-    HeldLampSuggestion? NextHeldLamp = null)
+    int Finished, int KnownCapeQuests, int Minutes, int BankVisits, bool Batch = true, GuideSuggestion? NextGuide = null)
 {
     public GuideSuggestion[] AvailableGuides { get; init; } = [];
     public GuideSuggestion[] NearbyGuides { get; init; } = [];
     public GuideReward[] GuideRewards { get; init; } = [];
+    public HeldLampSuggestion[] HeldLamps { get; init; } = [];
+    public HeldLampSuggestion? NextHeldLamp => HeldLamps.FirstOrDefault();
     public long TrainingXp => Trips.SelectMany(t => t.TrainingBefore ?? []).Sum(t => (long)t.Xp);
     public int TrainingMinutes => Trips.SelectMany(t => t.TrainingBefore ?? [])
         .Sum(t => (int)Math.Ceiling(t.Minutes));
@@ -536,9 +537,9 @@ public static class Planner
                       (ledger.NonBankableSlots > 0 ? $" Slots occupied by lamps that cannot be banked: {ledger.NonBankableSlots}." : "")));
         }
         var nextTraining = NextTraining();
-        var nextHeldLamp = batch && !projectTraining && nextTraining != null
-            ? FindHeldLamp(catalogue, snapshot, prefs, now, nextTraining) : null;
-        var remainingTraining = nextTraining == null ? 0 : nextTraining.Xp - (nextHeldLamp?.TrainingXpSaved ?? 0);
+        var heldLamps = batch && !projectTraining && nextTraining != null
+            ? FindHeldLamps(catalogue, snapshot, prefs, now, nextTraining) : [];
+        var remainingTraining = nextTraining == null ? 0 : nextTraining.Xp - heldLamps.Sum(lamp => lamp.TrainingXpSaved);
         // Guide XP stays in a separate projection. Live trips wait for RuneLite.
         var guides = batch && !projectTraining
             ? GuideHandoffs.Available(catalogue, snapshot, completed, qp, xp, nextTraining, region) : [];
@@ -557,9 +558,9 @@ public static class Planner
         return new([.. trips], needed.Where(q => unresolved.ContainsKey(q.Key))
                 .Select(q => unresolved[q.Key]).ToArray(), nextTraining,
             doneCount, needed.Count(q => q.Cape), trips.Sum(t => t.Minutes), trips.Count(t => t.BankVisit), batch,
-            nextGuide, nextHeldLamp)
+            nextGuide)
         {
-            AvailableGuides = guides, NearbyGuides = nearbyGuides, GuideRewards = guideRewards
+            AvailableGuides = guides, NearbyGuides = nearbyGuides, GuideRewards = guideRewards, HeldLamps = heldLamps
         };
 
         IEnumerable<Gate> FutureGates(Quest quest) => quest.Route!.Gates.Concat(
@@ -715,28 +716,42 @@ public static class Planner
         if (xp.TryGetValue(key, out var current)) xp[key] = Math.Min(200_000_000, current + amount);
     }
 
-    private static HeldLampSuggestion? FindHeldLamp(Catalogue catalogue, Snapshot data, Preferences prefs,
+    private static HeldLampSuggestion[] FindHeldLamps(Catalogue catalogue, Snapshot data, Preferences prefs,
         DateTimeOffset now, Training training)
     {
         if (data is not { Stats: { Message: "Ready", Data: { } stats },
                 Quests: { Message: "Ready", Data: { } exports }, Inventory.Data: { } inventory } ||
-            data.CoreSessionMismatch || !data.ContainerFreshness(now).Inventory) return null;
+            data.CoreSessionMismatch || !data.ContainerFreshness(now).Inventory) return [];
 
         // Use exported XP and completion here. A lamp from a projected
         // completion may already be accounted for by the route's own rewards.
         var completed = CompletedNames(catalogue, q => State(q, exports) == QuestState.FINISHED);
         var xp = stats.ToDictionary(pair => Name(pair.Key), pair => pair.Value.Experience);
         var access = (prefs.Unlocks ?? []).ToHashSet(StringComparer.Ordinal);
-        var carried = inventory.Where(item => item.Quantity == 1).Select(item => item.Id).ToHashSet();
-        return catalogue.Entries.Where(q => q.Route?.Lamp is { ItemIds: { } ids } && ids.Any(carried.Contains) &&
+        var candidates = catalogue.Entries.Where(q => q.Route?.Lamp is { ItemIds: not null } &&
                 completed.Contains(Name(q.Name)))
             .Select(q => (Quest: q, Lamp: q.Route!.Lamp!))
             .Where(source => source.Lamp.CanUse(training.Skill, xp, completed, access))
-            .Select(source => new HeldLampSuggestion(source.Quest, source.Lamp.Xp, Math.Min(training.Xp, source.Lamp.Xp)))
-            .OrderByDescending(candidate => candidate.TrainingXpSaved)
-            .ThenBy(candidate => candidate.Xp)
-            .ThenBy(candidate => candidate.Quest.Key, StringComparer.Ordinal)
-            .FirstOrDefault();
+            .SelectMany(source => inventory.Where(item => item.Quantity == 1 && source.Lamp.ItemIds!.Contains(item.Id))
+                .Take(source.Lamp.Count).Select(item => (source.Quest, source.Lamp.Xp, item.Slot)))
+            .OrderBy(candidate => candidate.Xp).ThenBy(candidate => candidate.Quest.Key, StringComparer.Ordinal)
+            .ThenBy(candidate => candidate.Slot).DistinctBy(candidate => candidate.Slot).ToList();
+
+        // Use the smallest lamp that closes the gap, or take the largest
+        // available lamp and continue with the remaining XP.
+        var recommended = new List<HeldLampSuggestion>();
+        int gap = training.Xp;
+        while (gap > 0 && candidates.Count > 0)
+        {
+            int index = candidates.FindIndex(candidate => candidate.Xp >= gap);
+            if (index < 0) index = candidates.Count - 1;
+            var lamp = candidates[index];
+            int saved = Math.Min(gap, lamp.Xp);
+            recommended.Add(new(lamp.Quest, lamp.Xp, saved));
+            candidates.RemoveAt(index);
+            gap -= saved;
+        }
+        return [.. recommended];
     }
 
     private static int Saving(Gate[] gates, Dictionary<string, int> xp, HashSet<string> unlocks, string skill, int award) =>
