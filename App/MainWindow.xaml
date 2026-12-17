@@ -198,6 +198,9 @@
       <CheckBox x:Name="RangedBoost" Content="I can use a Ranging potion at the Underground Pass bridge" Margin="0,0,0,8"/>
       <CheckBox x:Name="Tyras" Content="I am currently at Port Tyras" Margin="0,0,0,8"/>
       <CheckBox x:Name="StandardSpellbook" Content="I can use the standard spellbook for travel" Margin="0,0,0,8"/>
+      <TextBlock Text="Skills to prioritise for quest XP"/>
+      <TextBox x:Name="PrioritySkills" AutomationProperties.Name="Skills to prioritise for quest XP" Margin="0,3,0,2"/>
+      <TextBlock Text="Separate skills with commas, or clear for equal priority." Margin="0,0,0,8" TextWrapping="Wrap"/>
       <CheckBox x:Name="PlayerHouse" Content="I have a player-owned house (allows Construction lamps)" Margin="0,0,0,8"/>
       <WrapPanel>
        <StackPanel Orientation="Horizontal" Margin="0,0,10,6">

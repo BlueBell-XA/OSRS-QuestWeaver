@@ -225,20 +225,38 @@ public partial class MainWindow
     {
         if (trip.LampRecommendations.Length == 0) return;
         var rewards = new StackPanel();
-        Heading(rewards, "Recommended quest reward XP");
-        foreach (var impact in trip.LampRecommendations)
+        Heading(rewards, "Spend quest XP");
+        foreach (var source in trip.LampRecommendations.GroupBy(impact => impact.Award.QuestKey))
         {
-            var lamp = impact.Award;
-            var quest = trip.Objectives.First(o => o.Quest.Key == lamp.QuestKey).Quest.Name;
-            Text(rewards, $"{quest} · Use a lamp on {lamp.Skill} for {lamp.Xp:N0} XP in RuneLite.");
-            Text(rewards, impact.RemainingXp == 0
-                ? $"After using it, the {lamp.Skill} {impact.RequiredLevel} requirement for {impact.TargetQuest} would be met."
-                : $"After using it, train {impact.RemainingXp:N0} more {lamp.Skill} XP to reach level {impact.RequiredLevel} for {impact.TargetQuest}.");
+            Text(rewards, trip.Objectives.First(o => o.Quest.Key == source.Key).Quest.Name);
+            ShowChoices(rewards, source);
         }
-        Text(rewards, "Recommendations apply when the reward is available. The next stats export updates actual progress.");
         var card = Card(rewards);
         card.Margin = new Thickness(0, 0, 0, 12);
         panel.Children.Add(card);
+    }
+
+    private void ShowChoices(StackPanel panel, IEnumerable<LampRecommendation> choices)
+    {
+        foreach (var group in choices.GroupBy(choice => (choice.Award.Skill, choice.TargetQuest, choice.RequiredLevel)))
+        {
+            var impact = group.Last();
+            int count = group.Count();
+            string selections = count == 1 ? "" : $" · {count} selections";
+            IconLine(panel, "+", $"{impact.Award.Skill} · {group.Sum(choice => choice.Award.Xp):N0} XP{selections}");
+            string gap = impact.RemainingXp == 0 ? "covered" : $"{impact.RemainingXp:N0} XP gap at this point";
+            Text(panel, $"{impact.TargetQuest} · {impact.Award.Skill} {impact.RequiredLevel} · {gap}");
+        }
+    }
+
+    private void IconLine(StackPanel panel, string icon, string label)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var glyph = new TextBlock { Text = icon, Width = 22, Foreground = (Brush)FindResource("Accent") };
+        DockPanel.SetDock(glyph, Dock.Left);
+        row.Children.Add(glyph);
+        row.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(row);
     }
 
     private static (int Order, string Title) SupplySection(Line supply) => supply.Action switch

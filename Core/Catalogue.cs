@@ -20,6 +20,13 @@ public record Lamp(int Count, int Xp, int MinimumLevel, string[]? Skills = null,
 
     internal IEnumerable<string> Options => Skills ?? AllSkills;
 
+    public static string? FindSkill(string name)
+    {
+        var key = Catalogue.Normalize(name);
+        if (key == "runecrafting") key = "runecraft";
+        return AllSkills.FirstOrDefault(skill => Catalogue.Normalize(skill) == key);
+    }
+
     internal bool CanUse(string skill, Dictionary<string, int> xp, HashSet<string> completed, HashSet<string> access)
     {
         var key = Catalogue.Normalize(skill);
@@ -78,7 +85,7 @@ public record Quest(string Key, string Name, bool Cape, long Revision = 0,
 public record WikiIndexSource(string Title, long Revision);
 public record Catalogue(Quest[] Entries, DateTimeOffset? Refreshed, WikiIndexSource[]? Sources = null, int FactsVersion = 0)
 {
-    private static T Resource<T>(string file)
+    internal static T Resource<T>(string file)
     {
         using var stream = typeof(Catalogue).Assembly.GetManifestResourceNames()
             .Where(name => name.EndsWith("." + file, StringComparison.Ordinal)).Select(name =>

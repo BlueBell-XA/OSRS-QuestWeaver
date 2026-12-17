@@ -119,7 +119,8 @@ public partial class MainWindow
             {
                 Objectives = [plan.Trips[0].Objectives[0]], Why = stillAvailable, LampRecommendations = []
             }, interactive: true);
-            if (singleStop.Children.Count < 2 || singleStop.Children[1] is not TextBlock { Text: stillAvailable })
+            if (singleStop.Children.Count < 2 || singleStop.Children[1] is not DockPanel reason ||
+                !FindContent<TextBlock>(reason).Any(text => text.Text == stillAvailable))
                 return 82;
             var charterCard = new StackPanel();
             AddTrip(charterCard, plan!.Trips[0] with
@@ -134,9 +135,9 @@ public partial class MainWindow
             if (fareLine < 0 || prepHeading <= fareLine ||
                 Array.IndexOf(departureText, "Withdraw 1 × Knife") <= prepHeading) return 67;
             if (plan is not { NextTraining: { } demoTraining, NextGuide: { TrainingXpSaved: > 0 } demoGuide } ||
-                !Next.Children.OfType<TextBlock>().Any(t => t.Text.Contains(
-                    $"{demoGuide.TrainingXpSaved:N0} {demoTraining.Skill} XP for {demoTraining.Quest}", StringComparison.Ordinal)) ||
-                Next.Children.OfType<Button>().SingleOrDefault(b => Equals(b.Content, "View " + demoGuide.Quest.Name)) is not { } guideButton)
+                !FindContent<TextBlock>(Next).Any(t => t.Text ==
+                    $"{plan.GuideRewards.Sum(source => source.TrainingXpSaved):N0} {demoTraining.Skill} XP covered · {demoTraining.Quest}") ||
+                FindContent<Button>(Next).SingleOrDefault(b => Equals(b.Content, "View " + demoGuide.Quest.Name)) is not { } guideButton)
                 return 46;
             QuestStatus.SelectedIndex = (int)QuestLogScope.Complete;
             guideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -154,12 +155,11 @@ public partial class MainWindow
                 t.LampRecommendations.Any(recommendation => recommendation.RemainingXp > 0));
             if (rewardTrip?.Tag is not Trip rewardRoute) return 77;
             demoTrips.SelectedItem = rewardTrip;
-            var impact = rewardRoute.LampRecommendations.First(recommendation => recommendation.RemainingXp > 0);
+            var impact = rewardRoute.LampRecommendations.Last();
             var rewardText = FindContent<TextBlock>(routeDetail!).Select(text => text.Text).ToArray();
-            if (!rewardText.Any(text => text.Contains($"Use a lamp on {impact.Award.Skill} for {impact.Award.Xp:N0} XP",
-                    StringComparison.Ordinal)) ||
-                !rewardText.Any(text => text.Contains($"train {impact.RemainingXp:N0} more {impact.Award.Skill} XP to reach level {impact.RequiredLevel} for {impact.TargetQuest}",
-                    StringComparison.Ordinal))) return 78;
+            if (!rewardText.Any(text => text.StartsWith($"{impact.Award.Skill} · ", StringComparison.Ordinal)) ||
+                !rewardText.Contains($"{impact.TargetQuest} · {impact.Award.Skill} {impact.RequiredLevel} · " +
+                    (impact.RemainingXp == 0 ? "covered" : $"{impact.RemainingXp:N0} XP gap at this point"))) return 78;
             demoTrips.SelectedIndex = 0;
             var unresolvedButton = Route.Children.OfType<Button>()
                 .Single(b => Equals(b.Content, "View quests that need attention"));
@@ -422,7 +422,7 @@ public partial class MainWindow
             for (var i = 0; i < 50 && plan?.NextGuide?.Quest.Name != sheepHerder.Name; i++) await Task.Delay(100);
             if (plan is not { Trips.Length: 0, NextGuide: { HasParsedRequirements: false, TrainingXpSaved: 0 } } ||
                 !Next.Children.OfType<TextBlock>().Any(t => t.Text == "Guide handoff · Sheep Herder") ||
-                !Next.Children.OfType<TextBlock>().Any(t => t.Text.Contains("where to resume", StringComparison.Ordinal))) return 53;
+                !FindContent<TextBlock>(Next).Any(t => t.Text.Contains("where to resume", StringComparison.Ordinal))) return 53;
             var resumeGuide = Next.Children.OfType<Button>().Single(b => Equals(b.Content, "View in Quest Log"));
             resumeGuide.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (QuestList.SelectedItem is not ListBoxItem { Tag: Quest selectedResumeGuide } ||

@@ -6,25 +6,57 @@ public record GuideSuggestion(Quest Quest, int TrainingXpSaved)
         Quest.Facts is { RequirementsFieldFound: true, StructuredSkillGates: not null };
 }
 
+public record GuideReward(Quest Quest, Award[] Fixed, LampRecommendation[] Choices, int TrainingXpSaved);
+
 public static class GuideHandoffs
 {
+    private sealed record GuideOverride(string? StartRegion, long ReviewedRevision, Lamp? ChoiceReward,
+        string[]? ChoiceRewardSignatures);
+
+    private static readonly Dictionary<string, GuideOverride> Overrides =
+        Catalogue.Resource<Dictionary<string, GuideOverride>>("guide-overrides.json");
+
+    public static string? StartRegion(Quest quest) =>
+        Overrides.GetValueOrDefault(quest.Key)?.StartRegion;
+
+    public static bool ChoiceRewardNeedsReview(Quest quest) =>
+        Overrides.GetValueOrDefault(quest.Key)?.ChoiceReward != null && ReviewedChoice(quest) == null;
+
+    private static Lamp? ReviewedChoice(Quest quest)
+    {
+        if (Overrides.GetValueOrDefault(quest.Key) is not { ChoiceReward: { } reward } source ||
+            quest.Facts is not { RequirementsFieldFound: true, StructuredSkillGates: not null }) return null;
+
+        // A newer quest page can keep the reviewed XP only if the parser still
+        // recognises the same reward and restrictions. An unrecognised bullet
+        // is safe to use only on the exact revision reviewed by hand.
+        if (quest.Revision == source.ReviewedRevision) return reward;
+        return quest.Revision > source.ReviewedRevision &&
+            source.ChoiceRewardSignatures is { Length: > 0 } signatures &&
+            quest.Facts.ChoiceRewardSignatures is { } latest &&
+            signatures.SequenceEqual(latest, StringComparer.Ordinal) ? reward : null;
+    }
+
     public static GuideSuggestion? Suggest(Catalogue catalogue, Snapshot snapshot, Preferences preferences,
+        Training? training = null) => Available(catalogue, snapshot, preferences, training).FirstOrDefault();
+
+    internal static GuideSuggestion[] Available(Catalogue catalogue, Snapshot snapshot, Preferences preferences,
         Training? training = null)
     {
-        if (snapshot.Stats.Data is not { } stats || snapshot.Quests.Data is not { } exports) return null;
+        if (snapshot.Stats.Data is not { } stats || snapshot.Quests.Data is not { } exports) return [];
         var manuallyCompleted = (preferences.ConfirmedComplete ?? []).ToHashSet(StringComparer.Ordinal);
         var completed = Planner.CompletedNames(catalogue, q => Planner.State(q, exports) == QuestState.FINISHED ||
             manuallyCompleted.Contains(Planner.CheckpointKey(q)));
         var points = QuestPoints.Count(catalogue, snapshot, preferences).Effective;
         var xp = stats.ToDictionary(s => Catalogue.Normalize(s.Key), s => s.Value.Experience);
-        return Suggest(catalogue, snapshot, completed, points, xp, training);
+        return Available(catalogue, snapshot, completed, points, xp, training, "");
     }
 
-    internal static GuideSuggestion? Suggest(Catalogue catalogue, Snapshot snapshot, HashSet<string> completed,
-        int points, Dictionary<string, int> xp, Training? training)
+    internal static GuideSuggestion[] Available(Catalogue catalogue, Snapshot snapshot, HashSet<string> completed,
+        int points, Dictionary<string, int> xp, Training? training, string region)
     {
         if (snapshot is not { Stats: { Message: "Ready", Data: not null }, Quests.Message: "Ready" } ||
-            snapshot.CoreSessionMismatch || snapshot.Quests.Data is not { } exports) return null;
+            snapshot.CoreSessionMismatch || snapshot.Quests.Data is not { } exports) return [];
 
         var progress = catalogue.Entries.ToDictionary(q => q.Key, q => Planner.State(q, exports));
         var work = Planner.RequiredWork(catalogue, completed)
@@ -49,11 +81,85 @@ public static class GuideHandoffs
                     .Where(a => Catalogue.Normalize(a.Skill) == trainingSkill).Sum(a => (long)a.Xp)) }
                 : option)
             .OrderByDescending(option => option.TrainingXpSaved)
+            .ThenBy(option => StartRegion(option.Quest) is { } start
+                ? start == region ? 0 : Travel.LocalWalkMinutes(region, start) ?? int.MaxValue
+                : int.MaxValue)
             .ThenByDescending(option => progress[option.Quest.Key] == QuestState.IN_PROGRESS)
             .ThenByDescending(option => option.HasParsedRequirements)
             .ThenByDescending(option => requiredBy.GetValueOrDefault(Catalogue.Normalize(option.Quest.Name)))
             .ThenBy(option => option.Quest.Name, StringComparer.Ordinal)
-            .FirstOrDefault();
+            .ToArray();
+    }
+
+    internal static GuideReward[] PlanRewards(GuideSuggestion[] guides, (string Quest, Gate Gate)[] goals,
+        Dictionary<string, int> xp, HashSet<string> completed, HashSet<string> access,
+        Preferences preferences, Training? training, int trainingGap)
+    {
+        if (guides.Length == 0) return [];
+        var balance = new Dictionary<string, int>(xp);
+        string trainingSkill = Catalogue.Normalize(training?.Skill ?? "");
+        if (training != null && balance.ContainsKey(trainingSkill))
+            balance[trainingSkill] += training.Xp - trainingGap;
+        var targets = goals.GroupBy(goal => Catalogue.Normalize(goal.Gate.Skill))
+            .ToDictionary(group => group.Key, group =>
+            {
+                var best = group.MaxBy(goal => Planner.BaseLevelNeeded(goal.Gate, access));
+                return (best.Quest, Level: Planner.BaseLevelNeeded(best.Gate, access));
+            });
+
+        // Guaranteed rewards from the available quests reduce the gaps first, so
+        // lamps do not compete with XP already on the same ready quest list.
+        var rewards = guides.Where(option => option.HasParsedRequirements)
+            .Select(option =>
+            {
+                var fixedAwards = option.Quest.Facts!.FixedRewards.Where(award =>
+                    targets.ContainsKey(Catalogue.Normalize(award.Skill)) && Gap(award.Skill) > 0).ToArray();
+                int saved = fixedAwards.Sum(Credit);
+                return new GuideReward(option.Quest, fixedAwards, [], saved);
+            }).ToArray();
+        var choicesBySource = rewards.Select((reward, index) => (Index: index, Lamp: ReviewedChoice(reward.Quest)))
+            .Where(source => source.Lamp != null).OrderBy(source => source.Lamp!.Options.Count());
+        foreach (var (index, reviewed) in choicesBySource)
+        {
+            var source = rewards[index];
+            var lamp = reviewed!;
+            var choices = new List<LampRecommendation>();
+            int saved = source.TrainingXpSaved;
+            for (int awardIndex = 0; awardIndex < lamp.Count; awardIndex++)
+            {
+                var skill = lamp.Options.Where(skill => lamp.CanUse(skill, xp, completed, access) && Gap(skill) > 0)
+                    .OrderByDescending(skill => Math.Min(lamp.Xp, Gap(skill)) * preferences.RewardWeight(skill))
+                    .ThenByDescending(Gap).ThenBy(skill => skill, StringComparer.Ordinal).FirstOrDefault();
+                if (skill == null) break;
+                var target = targets[Catalogue.Normalize(skill)];
+                saved += Credit(new(skill, lamp.Xp));
+                choices.Add(new(new(source.Quest.Key, skill, lamp.Xp), target.Quest, target.Level, Gap(skill)));
+            }
+            rewards[index] = source with { Choices = [.. choices], TrainingXpSaved = saved };
+        }
+        return rewards.Where(reward => reward.Fixed.Length > 0 || reward.Choices.Length > 0)
+            .OrderByDescending(reward => reward.TrainingXpSaved).ToArray();
+
+        int Gap(string skill)
+        {
+            var key = Catalogue.Normalize(skill);
+            return targets.TryGetValue(key, out var target) && balance.TryGetValue(key, out int current)
+                ? Math.Max(0, Experience.At(target.Level) - current) : 0;
+        }
+
+        int Credit(Award award)
+        {
+            var key = Catalogue.Normalize(award.Skill);
+            if (!balance.TryGetValue(key, out int current)) return 0;
+            int saved = 0;
+            if (key == trainingSkill)
+            {
+                saved = Math.Min(trainingGap, award.Xp);
+                trainingGap -= saved;
+            }
+            balance[key] = current + award.Xp;
+            return saved;
+        }
     }
 
     public static Quest[] MissingPrerequisites(Quest target, Catalogue catalogue, Snapshot snapshot, Preferences preferences)

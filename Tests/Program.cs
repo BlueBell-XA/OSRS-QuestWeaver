@@ -1368,7 +1368,8 @@ var stretchQuest = lateQuest with
 var stretchCatalogue = xpCatalogue with { Entries = [.. xpCatalogue.Entries, stretchQuest] };
 var stretchProfile = modified with { Quests = modified.Quests with
     { Data = [.. modified.Quests.Data!, new(20002, stretchQuest.Name, QuestState.NOT_STARTED)] } };
-var projected = Planner.Build(stretchCatalogue, stretchProfile, advancedPrefs, now, projectTraining: true);
+var farmingPrefs = advancedPrefs with { PrioritySkills = ["Farming"] };
+var projected = Planner.Build(stretchCatalogue, stretchProfile, farmingPrefs, now, projectTraining: true);
 var stretchTrip = projected.Trips.Single(t => t.Objectives.Any(o => o.Quest.Key == stretchQuest.Key));
 var farmingLamps = projected.Trips.TakeWhile(t => t != stretchTrip).SelectMany(t => t.Lamps ?? [])
     .Where(l => l.Skill == "Farming").ToArray();
@@ -1377,12 +1378,12 @@ Check(farmingLamps.Select(l => l.Xp).Order().SequenceEqual([300, 500, 500]) &&
     "All three early general-purpose lamps are included in the later Farming forecast");
 var deficit = Experience.At(70) - stretchProfile.Stats.Data!["Farming"].Experience - 75_000 - 1_300;
 Check(stretchTrip.TrainingBefore is [var target] && target.Xp == deficit &&
-    Feasibility.Validate(projected, stretchProfile, advancedPrefs, now, stretchCatalogue).Length == 0 &&
-    Planner.Build(stretchCatalogue, stretchProfile, advancedPrefs, now).Unresolved.Any(p => p.Quest.Key == stretchQuest.Key),
+    Feasibility.Validate(projected, stretchProfile, farmingPrefs, now, stretchCatalogue).Length == 0 &&
+    Planner.Build(stretchCatalogue, stretchProfile, farmingPrefs, now).Unresolved.Any(p => p.Quest.Key == stretchQuest.Key),
     "Forecast trains only for the actual XP deficit after WGS rewards, with no credit for the gated quest's own reward");
 var forged = projected with { Trips = projected.Trips.Select(t => t == stretchTrip
     ? t with { TrainingBefore = [t.TrainingBefore![0] with { Xp = deficit - 1 }] } : t).ToArray() };
-Check(Feasibility.Validate(forged, stretchProfile, advancedPrefs, now, stretchCatalogue)
+Check(Feasibility.Validate(forged, stretchProfile, farmingPrefs, now, stretchCatalogue)
     .Any(issue => issue.Contains("Invalid training projection", StringComparison.Ordinal)),
     "Replay rejects a forged training amount");
 var longTrainingQuest = new Quest("test:two-gates", "Quest with two training gates", true, RuneLiteId: 20714,
@@ -2020,6 +2021,85 @@ Check(afterGuideReward.NextTraining == null && afterGuideReward.NextGuide == nul
     afterGuideReward.Trips.Single().Objectives.Single().Quest == guideTrainingTarget &&
     Feasibility.Validate(afterGuideReward, guideRewardExported, earlyPrefs, now, guideRewardChain).Length == 0,
     "The guide-only reward opens the target route after RuneLite exports its XP and completion");
+
+var legends = catalogue.Entries.Single(q => q.Name == "Legends' Quest");
+var favour = catalogue.Entries.Single(q => q.Name == "One Small Favour");
+var xpGoal = new Quest("test:reward-first", "Agility gate", true, RuneLiteId: 20726,
+    Route: new("Agility gate", [new("Agility", 75)], [], [], [new("finish", "Test", "Complete")]));
+var rcGoal = new Quest("test:rc-goal", "Runecraft gate", true, RuneLiteId: 20727,
+    Route: new("Runecraft gate", [new("Runecraft", 75)], [], [], [new("finish", "Test", "Complete")]));
+var rewardPrerequisites = legends.Facts!.Prerequisites.Concat(favour.Facts!.Prerequisites)
+    .Select(Catalogue.Normalize).ToHashSet();
+var rewardPrerequisiteQuests = catalogue.Entries
+    .Where(q => q.RuneLiteId != null && rewardPrerequisites.Contains(Catalogue.Normalize(q.Name))).ToArray();
+var repeatableRewardCatalogue = new Catalogue([legends, favour, xpGoal, rcGoal, .. rewardPrerequisiteQuests], null);
+int startingAgility = Experience.At(75) - 400_000;
+var repeatableRewardProfile = early with
+{
+    Stats = early.Stats with { Data = new(early.Stats.Data!.ToDictionary(pair => pair.Key,
+        _ => new Stat(99, 99, Experience.At(99))))
+    {
+        ["Agility"] = new(Experience.Level(startingAgility), Experience.Level(startingAgility), startingAgility),
+        ["Runecraft"] = new(50, 50, Experience.At(50)),
+        ["Woodcutting"] = new(99, 99, Experience.At(99))
+    } },
+    Quests = early.Quests with { Data = repeatableRewardCatalogue.Entries.Select(q => new Progress(q.RuneLiteId!.Value,
+        q.Name, rewardPrerequisiteQuests.Contains(q) ? QuestState.FINISHED : QuestState.NOT_STARTED)).ToArray() }
+};
+var agilityPriority = earlyPrefs with { QuestPoints = 107, PrioritySkills = ["Agility"] };
+var rewardFirst = Planner.Build(repeatableRewardCatalogue, repeatableRewardProfile, agilityPriority, now);
+Check(rewardFirst is { Trips.Length: 0, NextTraining: { Skill: "Agility", Xp: 400_000 } } &&
+    rewardFirst.GuideRewards.FirstOrDefault() is { Quest: var firstRewardQuest, Choices: { Length: 4 } legendsChoices } &&
+    firstRewardQuest == legends &&
+    legendsChoices.All(choice => choice.Award is { Skill: "Agility", Xp: 30_000 }) &&
+    rewardFirst.GuideRewards.Sum(source => source.TrainingXpSaved) == 140_000,
+    "Legends and One Small Favour collectively reduce a 400,000 XP Agility gap by 140,000 before manual training");
+var runecraftFirst = Planner.Build(repeatableRewardCatalogue, repeatableRewardProfile,
+    agilityPriority with { PrioritySkills = ["Runecraft"] }, now);
+Check(runecraftFirst.GuideRewards.SingleOrDefault(reward => reward.Quest == favour) is
+        { Choices: { Length: 2 } runecraftChoices } && runecraftChoices.All(choice => choice.Award.Skill == "Runecraft") &&
+    runecraftFirst.GuideRewards.SingleOrDefault(reward => reward.Quest == legends) is
+        { Choices: { Length: 4 } restrictedChoices } && restrictedChoices.All(choice => choice.Award.Skill == "Agility"),
+    "A preferred Runecraft gate can take flexible rewards while Legends respects its restricted skill list");
+var legendsBelowGate = repeatableRewardProfile with { Stats = repeatableRewardProfile.Stats with
+    { Data = new(repeatableRewardProfile.Stats.Data!) { ["Agility"] = new(49, 49, Experience.At(49)) } } };
+Check(Planner.Build(repeatableRewardCatalogue, legendsBelowGate, agilityPriority, now).GuideRewards
+        .All(reward => reward.Quest != legends) &&
+    Feasibility.Validate(rewardFirst, repeatableRewardProfile, agilityPriority, now, repeatableRewardCatalogue).Length == 0,
+    "A quest cannot qualify itself with its projected reward and live feasibility waits for exports");
+
+var renamedFavour = favour with { Name = "A Renamed Favour", Revision = favour.Revision + 1 };
+var updatedLegends = legends with { Revision = legends.Revision + 1 };
+var updatedRewards = repeatableRewardCatalogue with
+{
+    Entries = repeatableRewardCatalogue.Entries.Select(q =>
+        q == favour ? renamedFavour : q == legends ? updatedLegends : q).ToArray()
+};
+var updatedRewardPlan = Planner.Build(updatedRewards, repeatableRewardProfile, agilityPriority, now);
+Check(updatedRewardPlan.GuideRewards is [{ Quest: var safeReward, TrainingXpSaved: 20_000 }] &&
+    safeReward == renamedFavour && GuideHandoffs.ChoiceRewardNeedsReview(updatedLegends) &&
+    updatedRewardPlan.AvailableGuides.Any(guide => guide.Quest == updatedLegends),
+    "Stable page IDs keep reviewed rewards through a rename, while unverifiable newer rewards keep their guides");
+var changedFavour = renamedFavour with { Facts = favour.Facts! with { ChoiceRewardSignatures = [] } };
+var changedRewards = updatedRewards with { Entries = updatedRewards.Entries.Select(q =>
+    q == renamedFavour ? changedFavour : q).ToArray() };
+var changedRewardPlan = Planner.Build(changedRewards, repeatableRewardProfile, agilityPriority, now);
+Check(GuideHandoffs.ChoiceRewardNeedsReview(changedFavour) && changedRewardPlan.GuideRewards.Length == 0 &&
+    changedRewardPlan.NextTraining is { Xp: 400_000 },
+    "A changed choice reward cannot reduce the forecast training gap");
+
+var fightArena = catalogue.Entries.Single(q => q.Name == "Fight Arena");
+var nearbyQuest = guideUnlocker with { Route = guideUnlocker.Route! with
+    { Stops = [new("finish", "South Ardougne", "Complete")] } };
+var blockedHazeel = catalogue.Entries.Single(q => q.Name == "Hazeel Cult");
+blockedHazeel = blockedHazeel with { Facts = blockedHazeel.Facts! with { Prerequisites = [nearbyQuest.Name] } };
+var nearbyCatalogue = new Catalogue([nearbyQuest, fightArena, blockedHazeel], null);
+var nearbyProfile = early with { Quests = early.Quests with { Data = nearbyCatalogue.Entries.Select(q =>
+    new Progress(q.RuneLiteId!.Value, q.Name, QuestState.NOT_STARTED)).ToArray() } };
+var nearbyPlan = Planner.Build(nearbyCatalogue, nearbyProfile, earlyPrefs, now);
+Check(nearbyPlan.NearbyGuides.Select(guide => guide.Quest).SequenceEqual([fightArena]) &&
+    nearbyPlan.AvailableGuides.Any(guide => guide.Quest == blockedHazeel),
+    "A nearby guide is suggested only when it meets the known requirements before the first trip");
 
 var incompleteGuide = guideReward with { Facts = guideReward.Facts! with
     { RequirementsFieldFound = false, Prerequisites = [], SkillGates = [], StructuredSkillGates = [], MinimumQuestPoints = null } };

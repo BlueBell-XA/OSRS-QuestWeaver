@@ -32,6 +32,7 @@ For example, if **Cook’s Assistant** and **Sheep Shearer** are both ready, Que
 - In **Setup**, enable summer pies if you can bring them to Regicide, the Troll Romance sled descent or the entrance to the Tomb of Bervirius in Shilo Village. Enable botanical pies if you can bring them to start Eadgar’s Ruse and mix its truth potion. Roving Elves can use the Port Tyras charter after Regicide if your Agility is below 56.
 - Enable the standard spellbook in **Setup → Planning preferences** to let QuestWeaver plan Trollheim or Kourend Castle Teleport when you meet the quest and Magic requirements and have the runes. Update the preference if you change spellbooks.
 - In **Route**, select a trip with a lamp reward to see which skill to choose, the quest requirement it helps, and any XP still needed. QuestWeaver can also point out a recognised quest lamp already in your inventory. Use the lamp in RuneLite and let Character Export update your XP. Use a members’ world for members’ skills. Confirm your player-owned house in **Setup → Planning preferences** if you bought one, so the planner can suggest Construction.
+- Look for **Quest XP before training** in **Next Trip**. It lists available quest rewards and estimates how much XP you could still need afterwards. Change **Skills to prioritise for quest XP** in **Setup → Planning preferences** to decide where flexible rewards should go. The default priorities are Agility and Runecraft.
 
 ## Your data stays on your PC
 

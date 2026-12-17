@@ -4,8 +4,13 @@ public record Preferences(bool Ironman = true, int ReserveSlots = 4, int QuestPo
     Dictionary<string, int>? Checkpoints = null, string[]? Unlocks = null, bool AtPortTyras = false,
     string[]? ConfirmedComplete = null, TripAnchor? CurrentTrip = null,
     Dictionary<string, CheckpointTimer>? CheckpointTimers = null, Dictionary<string, int>? Delivered = null,
-    bool StandardSpellbook = false)
+    bool StandardSpellbook = false, string[]? PrioritySkills = null)
 {
+    public string[] RewardPriorities() => PrioritySkills ?? ["Agility", "Runecraft"];
+
+    internal int RewardWeight(string skill) => RewardPriorities().Any(preferred =>
+        Catalogue.Normalize(preferred) == Catalogue.Normalize(skill)) ? 3 : 1;
+
     public Preferences WithCheckpoint(Quest quest, int boundary, DateTimeOffset now)
     {
         var key = Planner.CheckpointKey(quest);
@@ -84,6 +89,9 @@ public record Plan(Trip[] Trips, Pending[] Unresolved, Training? NextTraining,
     int Finished, int KnownCapeQuests, int Minutes, int BankVisits, bool Batch = true, GuideSuggestion? NextGuide = null,
     HeldLampSuggestion? NextHeldLamp = null)
 {
+    public GuideSuggestion[] AvailableGuides { get; init; } = [];
+    public GuideSuggestion[] NearbyGuides { get; init; } = [];
+    public GuideReward[] GuideRewards { get; init; } = [];
     public long TrainingXp => Trips.SelectMany(t => t.TrainingBefore ?? []).Sum(t => (long)t.Xp);
     public int TrainingMinutes => Trips.SelectMany(t => t.TrainingBefore ?? [])
         .Sum(t => (int)Math.Ceiling(t.Minutes));
@@ -206,6 +214,7 @@ public static class Travel
         ("Draynor Village", "Wizards’ Tower") or ("Wizards’ Tower", "Draynor Village") => 2,
         ("Draynor Village", "Lumbridge") or ("Lumbridge", "Draynor Village") => 3,
         ("Draynor Village", "Port Sarim") or ("Port Sarim", "Draynor Village") => 3,
+        ("Draynor Village", "Draynor Manor") or ("Draynor Manor", "Draynor Village") => 2,
         ("Falador", "Goblin Village") or ("Goblin Village", "Falador") => 3,
         ("Port Piscarilius", "Kingstown") or ("Kingstown", "Port Piscarilius") => 3,
         ("Arceuus", "Kourend Castle") or ("Kourend Castle", "Arceuus") => 4,
@@ -459,13 +468,13 @@ public static class Planner
                 foreach (var a in route.Rewards) Credit(xp, a.Skill, a.Xp);
                 if (route.Lamp is { } lamp)
                 {
-                    var questGates = remaining.Where(q => !completed.Contains(Name(q.Name)))
-                        .SelectMany(q => FutureGates(q).Select(gate => (Quest: q.Name, Gate: gate))).ToArray();
+                    var questGates = RewardGoals(remaining).ToArray();
                     var targets = questGates.Select(target => target.Gate).ToArray();
                     for (var i = 0; i < lamp.Count; i++)
                     {
                         var skill = lamp.Options.Where(s => lamp.CanUse(s, xp, completed, unlocks))
-                            .OrderByDescending(s => Saving(targets, xp, unlocks, s, lamp.Xp))
+                            .OrderByDescending(s => Saving(targets, xp, unlocks, s, lamp.Xp) * prefs.RewardWeight(s))
+                            .ThenByDescending(s => Saving(targets, xp, unlocks, s, int.MaxValue))
                             .ThenBy(s => s, StringComparer.Ordinal).FirstOrDefault();
                         if (skill != null && Saving(targets, xp, unlocks, skill, lamp.Xp) > 0)
                         {
@@ -527,19 +536,42 @@ public static class Planner
                       (ledger.NonBankableSlots > 0 ? $" Slots occupied by lamps that cannot be banked: {ledger.NonBankableSlots}." : "")));
         }
         var nextTraining = NextTraining();
-        // Guide rewards stay outside the XP ledger until a new RuneLite export.
-        // The guide can still be suggested after the ready trips satisfy its gates.
-        var nextGuide = batch && !projectTraining
-            ? GuideHandoffs.Suggest(catalogue, snapshot, completed, qp, xp, nextTraining) : null;
         var nextHeldLamp = batch && !projectTraining && nextTraining != null
             ? FindHeldLamp(catalogue, snapshot, prefs, now, nextTraining) : null;
+        var remainingTraining = nextTraining == null ? 0 : nextTraining.Xp - (nextHeldLamp?.TrainingXpSaved ?? 0);
+        // Guide XP stays in a separate projection. Live trips wait for RuneLite.
+        var guides = batch && !projectTraining
+            ? GuideHandoffs.Available(catalogue, snapshot, completed, qp, xp, nextTraining, region) : [];
+        var guideRewards = GuideHandoffs.PlanRewards(guides,
+            RewardGoals(needed.Where(q => positions.ContainsKey(q.Key))).ToArray(), xp, completed, unlocks,
+            prefs, nextTraining, remainingTraining);
+        var nextGuide = guideRewards.FirstOrDefault(r => r.TrainingXpSaved > 0) is { } reward
+            ? new GuideSuggestion(reward.Quest, reward.TrainingXpSaved) : guides.FirstOrDefault();
+        // A nearby add-on must qualify now. Future checkpoints in the main
+        // route may make other guides available later.
+        var nearbyGuides = batch && !projectTraining && trips.FirstOrDefault() is { } nextTrip
+            ? GuideHandoffs.Available(catalogue, snapshot, prefs).Where(guide =>
+                guide.HasParsedRequirements && GuideHandoffs.StartRegion(guide.Quest) is { } start &&
+                nextTrip.Objectives.Any(o => Travel.LocalWalkMinutes(o.Stop.Region, start) != null)).ToArray()
+            : [];
         return new([.. trips], needed.Where(q => unresolved.ContainsKey(q.Key))
                 .Select(q => unresolved[q.Key]).ToArray(), nextTraining,
             doneCount, needed.Count(q => q.Cape), trips.Sum(t => t.Minutes), trips.Count(t => t.BankVisit), batch,
-            nextGuide, nextHeldLamp);
+            nextGuide, nextHeldLamp)
+        {
+            AvailableGuides = guides, NearbyGuides = nearbyGuides, GuideRewards = guideRewards
+        };
 
         IEnumerable<Gate> FutureGates(Quest quest) => quest.Route!.Gates.Concat(
             steps[quest.Key].Skip(positions[quest.Key]).SelectMany(stop => stop.Gates ?? []));
+
+        IEnumerable<(string Quest, Gate Gate)> RewardGoals(IEnumerable<Quest> modelled) => modelled
+            .Where(q => !completed.Contains(Name(q.Name)))
+            .SelectMany(q => FutureGates(q).Select(gate => (q.Name, gate)))
+            .Concat(needed.Where(q => q.Route == null && !completed.Contains(Name(q.Name)) &&
+                    q.Facts is { RequirementsFieldFound: true })
+                .SelectMany(q => (q.Facts!.StructuredSkillGates ?? [])
+                    .Select(gate => (q.Name, new Gate(gate.Skill, gate.Level)))));
 
         Training? NextTraining()
         {

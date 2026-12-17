@@ -524,6 +524,7 @@ public partial class MainWindow : Window
         RangedBoost.IsChecked = prefs.Unlocks?.Contains("Boost Ranged +4") == true;
         Tyras.IsChecked = prefs.AtPortTyras;
         StandardSpellbook.IsChecked = prefs.StandardSpellbook;
+        PrioritySkills.Text = string.Join(", ", prefs.RewardPriorities());
         PlayerHouse.IsChecked = prefs.Unlocks?.Contains("Player-owned house") == true;
         Points.Text = prefs.QuestPoints.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Slots.Text = prefs.ReserveSlots.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -542,9 +543,21 @@ public partial class MainWindow : Window
         if (MushroomPie.IsChecked == true) unlocks.Add("Boost Crafting +4");
         if (RangedBoost.IsChecked == true) unlocks.Add("Boost Ranged +4");
         if (PlayerHouse.IsChecked == true) unlocks.Add("Player-owned house");
+        var enteredSkills = PrioritySkills.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var prioritySkills = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entered in enteredSkills)
+        {
+            if (Lamp.FindSkill(entered) is not { } skill)
+            {
+                SetupMessage.Text = $"\"{entered}\" is not a skill. Check the spelling and save again.";
+                PrioritySkills.Focus();
+                return;
+            }
+            prioritySkills.Add(skill);
+        }
         if (Persist(prefs with { Ironman = Iron.IsChecked == true, QuestPoints = points, ReserveSlots = slots,
             Unlocks = [.. unlocks], AtPortTyras = Tyras.IsChecked == true,
-            StandardSpellbook = StandardSpellbook.IsChecked == true }))
+            StandardSpellbook = StandardSpellbook.IsChecked == true, PrioritySkills = [.. prioritySkills] }))
             SetupMessage.Text = "Preferences saved.";
     }
 
@@ -660,23 +673,22 @@ public partial class MainWindow : Window
         {
             RememberTrip(trip);
             AddTrip(Next, trip, interactive: true);
+            if (plan.NearbyGuides.Length > 0)
+            {
+                var nearby = new StackPanel();
+                Heading(nearby, "Nearby quests");
+                foreach (var guide in plan.NearbyGuides)
+                    AddGuideDetailsButton(nearby, guide.Quest,
+                        $"{guide.Quest.Name} · {GuideHandoffs.StartRegion(guide.Quest)}");
+                Next.Children.Add(Card(nearby));
+            }
             if (training is { } afterTripTarget && plan.NextHeldLamp is { } heldAfterTrip)
-            {
                 ShowHeldLamp(heldAfterTrip, afterTripTarget, afterReadyTrips: true);
-                training = null;
-            }
-            else if (training is { } target && plan.NextGuide is { TrainingXpSaved: > 0 } guide)
-            {
-                Text(Next, $"After the ready trips, check {guide.Quest.Name} before training. " +
-                    $"Its reward could save {guide.TrainingXpSaved:N0} {target.Skill} XP for {target.Quest}.");
-                AddGuideDetailsButton(guide.Quest, "View " + guide.Quest.Name);
-                training = null;
-            }
         }
         else if (plan.Unresolved.FirstOrDefault(p => p.CanResumeWithCheckpoint) is { Quest: var resumable })
         {
             TitleText(Next, "Resume " + resumable.Name);
-            Text(Next, "RuneLite shows this quest is in progress. Choose the last stop you completed to see what to do next.");
+            Text(Next, "Select your last completed step.");
             var checkpoint = new Button { Content = "Choose checkpoint", HorizontalAlignment = HorizontalAlignment.Left };
             checkpoint.Click += (_, _) => ShowQuest(resumable, focusCheckpoint: true);
             Next.Children.Add(checkpoint);
@@ -686,7 +698,6 @@ public partial class MainWindow : Window
         {
             TitleText(Next, "Use a carried lamp before training");
             ShowHeldLamp(held, lampTarget, afterReadyTrips: false);
-            training = null;
         }
         else
         {
@@ -694,35 +705,41 @@ public partial class MainWindow : Window
             if (handoff is { Quest: var guide })
             {
                 TitleText(Next, "Guide handoff · " + guide.Name);
-                Text(Next, handoff.HasParsedRequirements
-                    ? "Your character meets the requirements QuestWeaver could check. Open the guide for the remaining requirements and supplies."
-                    : "RuneLite shows this quest is in progress. Check the guide for requirements, supplies and where to resume.");
+                IconLine(Next, "↗", handoff.HasParsedRequirements
+                    ? "Known requirements met · Check the guide for supplies"
+                    : "In progress · Check the guide for where to resume");
                 if (guide.RouteNeedsReview) Text(Next, "The latest Wiki revision needs route verification.");
-                if (guide.KnownGates is { } gates) Text(Next, gates);
-                if (training is { } target && handoff.TrainingXpSaved > 0)
-                {
-                    Text(Next, $"This quest could save {handoff.TrainingXpSaved:N0} XP of {target.Skill} training for {target.Quest}.");
-                    training = null;
-                }
                 Link(Next, guide, showRevision: false);
-                AddGuideDetailsButton(guide, "View in Quest Log");
-                Text(Next, guide.Parent == null
-                    ? "Finish the quest in RuneLite. QuestWeaver will replan after the export updates."
-                    : "Finish this chapter in RuneLite. QuestWeaver will replan after the export updates.");
+                AddGuideDetailsButton(Next, guide, "View in Quest Log");
             }
             else
             {
                 TitleText(Next, "No ready trip");
-                Text(Next, "Check Setup for missing exports, or open Quest Log for blocked quests and guide handoffs.");
+                Text(Next, "Check Setup for exports or Quest Log for requirements.");
             }
         }
-        if (training is { } train)
-            Text(Next, $"{(trip == null ? "Modelled training target" : "After the ready trips")} · " +
-                $"{train.Skill} {train.Level} ({train.Xp:N0} XP) for {train.Quest}.");
+        if (issues.Length == 0)
+        {
+            ShowQuestXp(Next, training, trip != null);
+            var guides = new StackPanel();
+            var nearbyKeys = plan.NearbyGuides.Select(guide => guide.Quest.Key).ToHashSet();
+            foreach (var guide in plan.AvailableGuides.Where(option => option.HasParsedRequirements &&
+                !nearbyKeys.Contains(option.Quest.Key)))
+            {
+                var label = GuideHandoffs.StartRegion(guide.Quest) is { } start
+                    ? $"{guide.Quest.Name} · {start}" : guide.Quest.Name;
+                AddGuideDetailsButton(guides, guide.Quest, label);
+            }
+            if (guides.Children.Count > 0)
+                Next.Children.Add(new Expander { Header = trip == null
+                    ? $"Quest guides with known requirements met ({guides.Children.Count})"
+                    : $"Quest guides after mapped trips ({guides.Children.Count})", Content = guides });
+            if (plan.GuideRewards.Length > 0) ShowQuestXp(Route, plan.NextTraining, trip != null);
+        }
         var forecastIssues = Feasibility.Validate(forecast, data, prefs, now, catalogue);
         if (forecastIssues.Length == 0)
         {
-            Text(Route, $"Grouped forecast · {RouteTotals(forecast)}");
+            Text(Route, $"Mapped forecast · {RouteTotals(forecast)}");
             var comparison = new StackPanel { Margin = new Thickness(0, 5, 0, 0) };
             var baselineIssues = Feasibility.Validate(baseline, data, prefs, now, catalogue);
             if (baselineIssues.Length == 0)
@@ -741,8 +758,7 @@ public partial class MainWindow : Window
                     });
                 }
             }
-            Text(comparison, "Estimates use 30,000 XP per hour, mapped walking and transport times, about six minutes for most other region changes, three minutes for banking " +
-                "and four minutes for a GE stop. Actual times vary. Guide-only quests and time to source supplies elsewhere are outside the forecast.");
+            Text(comparison, "Training estimate at 30,000 XP/hour. The mapped forecast excludes guide rewards, guide time and sourcing time outside the GE.");
             Route.Children.Add(new Expander { Header = "Compare routes and estimates", Content = comparison,
                 IsExpanded = comparisonExpanded, Margin = new Thickness(0, 4, 0, 10) });
         }
@@ -766,19 +782,44 @@ public partial class MainWindow : Window
         RenderTripList(forecastIssues.Length == 0 ? forecast.Trips : plan.Trips, routeSelection);
         UpdateQuestList();
 
-        void AddGuideDetailsButton(Quest quest, string label)
+        void AddGuideDetailsButton(Panel parent, Quest quest, string label)
         {
             var details = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Left };
             details.Click += (_, _) => ShowQuest(quest);
-            Next.Children.Add(details);
+            parent.Children.Add(details);
+        }
+
+        void ShowQuestXp(StackPanel parent, Training? target, bool afterReadyTrips)
+        {
+            var xp = new StackPanel();
+            int guideSavings = plan.GuideRewards.Sum(source => source.TrainingXpSaved);
+            if (plan.GuideRewards.Length > 0)
+            {
+                Heading(xp, afterReadyTrips ? "Quest XP after mapped trips" : "Quest XP before training");
+                foreach (var source in plan.GuideRewards)
+                {
+                    AddGuideDetailsButton(xp, source.Quest, "View " + source.Quest.Name);
+                    foreach (var award in source.Fixed.GroupBy(award => award.Skill))
+                        IconLine(xp, "+", $"{award.Key} · {award.Sum(a => a.Xp):N0} XP");
+                    ShowChoices(xp, source.Choices);
+                }
+            }
+            if (target != null)
+            {
+                int savings = guideSavings + (plan.NextHeldLamp?.TrainingXpSaved ?? 0);
+                if (savings > 0)
+                    IconLine(xp, "✓", $"{savings:N0} {target.Skill} XP covered · {target.Quest}");
+                int gap = target.Xp - savings;
+                if (gap > 0)
+                    IconLine(xp, "↑", $"{target.Skill} {target.Level} · {gap:N0} XP {(savings > 0 ? "left after rewards" : "needed")} · {target.Quest}");
+            }
+            if (xp.Children.Count > 0) parent.Children.Add(Card(xp));
         }
 
         void ShowHeldLamp(HeldLampSuggestion lamp, Training target, bool afterReadyTrips)
         {
-            if (afterReadyTrips) Text(Next, "After the ready trips, check your carried lamp before training.");
-            Text(Next, $"Use the {lamp.Quest.Name} lamp for {lamp.Xp:N0} {target.Skill} XP. " +
-                $"This can cover {lamp.TrainingXpSaved:N0} of the {target.Xp:N0} XP needed for {target.Quest}.");
-            Text(Next, "QuestWeaver will replan after RuneLite exports the new XP.");
+            var when = afterReadyTrips ? "After mapped trips · " : "";
+            IconLine(Next, "+", $"{when}{lamp.Quest.Name} lamp · {target.Skill} · {lamp.Xp:N0} XP");
         }
     }
 
@@ -799,14 +840,18 @@ public partial class MainWindow : Window
             var time = training.Minutes < 1 ? "under 1 min" : $"about {Math.Ceiling(training.Minutes):N0} min";
             Text(panel, $"Train {training.Skill} to {training.Level} for {training.Quest} · {training.Xp:N0} XP · {time} at the forecast rate");
         }
-        if (interactive) panel.Children.Add(TripBanner(trip));
-        else Heading(panel, trip.Region);
-        if (!interactive) Text(panel, $"About {trip.Minutes} min · {trip.FreeSlots} planned free slots");
         if (interactive)
-            Text(panel, trip.Why);
-        else if (trip.WaitMinutes > 0)
-            Text(panel, $"Allow about {trip.WaitMinutes} min for the passive timer.");
-        if (trip.Journey is { Instruction.Length: > 0 } journey) Text(panel, journey.Instruction);
+        {
+            panel.Children.Add(TripBanner(trip));
+            IconLine(panel, trip.WaitMinutes > 0 ? "◷" : "→", trip.Why);
+        }
+        else
+        {
+            Heading(panel, trip.Region);
+            Text(panel, $"About {trip.Minutes} min · {trip.FreeSlots} planned free slots");
+            if (trip.WaitMinutes > 0) IconLine(panel, "◷", $"Wait about {trip.WaitMinutes} min");
+        }
+        if (trip.Journey is { Instruction.Length: > 0 } journey) IconLine(panel, "→", journey.Instruction);
         foreach (var fare in trip.Supplies.Where(line => line.Action == "Keep for fare"))
             Text(panel, $"Keep for fare · {fare.Quantity} × {fare.Item}");
 
@@ -826,7 +871,15 @@ public partial class MainWindow : Window
                 Text = section.Key.Title, FontWeight = FontWeights.SemiBold,
                 Foreground = (Brush)FindResource("Accent"), Margin = new Thickness(0, 4, 0, 5)
             });
-            foreach (var supply in section) Text(supplies, SupplyInstruction(supply));
+            foreach (var supply in section)
+                IconLine(supplies, supply.Action switch
+                {
+                    "Keep" or "Keep equipped" => "✓",
+                    "Deposit" or "Deposit equipped" => "↑",
+                    "Withdraw" => "↓",
+                    "Unknown / verify" => "?",
+                    _ => "+"
+                }, SupplyInstruction(supply));
         }
 
         var steps = new StackPanel();
@@ -852,7 +905,7 @@ public partial class MainWindow : Window
                 var actions = new WrapPanel();
                 step.Children.Add(actions);
                 if (!activeCheckpoints.Add(objective.Quest.Key))
-                    Text(step, "Continue here after the earlier stop for this quest.");
+                    Text(step, "After the earlier step");
                 else if (!objective.Final)
                 {
                     var button = new Button { Content = "Mark step complete", Style = (Style)FindResource("Primary") };
@@ -864,7 +917,7 @@ public partial class MainWindow : Window
                     };
                     actions.Children.Add(button);
                 }
-                else Text(step, "Finish the quest in RuneLite. QuestWeaver updates when the export changes.");
+                else IconLine(step, "✓", "Complete in RuneLite · Auto-sync");
                 Link(actions, objective.Quest, showRevision: false);
             }
             steps.Children.Add(new Border
@@ -992,6 +1045,8 @@ public partial class MainWindow : Window
         var guideLinks = new WrapPanel();
         Link(guideLinks, q);
         stack.Children.Add(guideLinks);
+        if (GuideHandoffs.ChoiceRewardNeedsReview(q))
+            IconLine(stack, "?", "Selectable XP needs review · Check the guide");
         if (q.KnownGates is { Length: > 0 } gates) Text(stack, gates);
         if ((q.QuickGuideSections is { Length: > 0 } quick ? quick : q.Facts?.FullGuideSections) is { Length: > 0 } sections)
             Text(stack, "Guide sections · " + string.Join(" · ", sections));
