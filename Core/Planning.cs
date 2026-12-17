@@ -432,7 +432,9 @@ public static class Planner
                     : "One load covers both destinations and shares the supply preparation.";
             else
                 why = RewardValue(selected.Quest.Route!, pendingGates, xp, completed, unlocks) > 0 ?
-                    "Its XP can reduce a later training target." : "Its modelled requirements are met.";
+                    "Its XP can reduce a later training target." :
+                    pinned != null ? "Your saved next stop is still available." :
+                    "You meet the requirements QuestWeaver can check for this stop.";
             if (wait > 0) why += $" Allow about {wait} min for the passive timer.";
             clock += prep + wait;
             if (journey.Spell != TravelSpell.None) Credit(xp, "magic", Travel.CastingXp(journey.Spell));

@@ -2073,6 +2073,11 @@ var timerProfile = early with { Quests = early.Quests with { Data = [.. early.Qu
 var timed = Planner.Build(new([timer, filler], null), timerProfile, earlyPrefs, now, batch: false);
 Check(timed.Trips.Select(t => t.Objectives[0].Stop.Key).SequenceEqual(["plant", "visit", "harvest"]) &&
     timed.Trips.Last().Why.Contains("5 min"), "Passive time overlaps another ready objective");
+var fillerCatalogue = new Catalogue([filler], null);
+var fillerTrip = Planner.Build(fillerCatalogue, timerProfile, earlyPrefs, now).Trips.Single();
+var savedFillerTrip = Planner.Build(fillerCatalogue, timerProfile, earlyPrefs, now, currentTrip: fillerTrip).Trips.Single();
+Check(savedFillerTrip.Why == "Your saved next stop is still available.",
+    "A retained single stop explains why it stays first");
 
 var garden = catalogue.Entries.Single(q => q.Name == "Garden of Tranquillity");
 var gardenCatalogue = new Catalogue([garden, .. catalogue.Entries.Where(q => garden.Route!.Requires.Contains(q.Name))], null);

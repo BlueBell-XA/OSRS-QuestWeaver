@@ -802,6 +802,10 @@ public partial class MainWindow : Window
         if (interactive) panel.Children.Add(TripBanner(trip));
         else Heading(panel, trip.Region);
         if (!interactive) Text(panel, $"About {trip.Minutes} min · {trip.FreeSlots} planned free slots");
+        if (interactive)
+            Text(panel, trip.Why);
+        else if (trip.WaitMinutes > 0)
+            Text(panel, $"Allow about {trip.WaitMinutes} min for the passive timer.");
         if (trip.Journey is { Instruction.Length: > 0 } journey) Text(panel, journey.Instruction);
         foreach (var fare in trip.Supplies.Where(line => line.Action == "Keep for fare"))
             Text(panel, $"Keep for fare · {fare.Quantity} × {fare.Item}");
@@ -884,10 +888,6 @@ public partial class MainWindow : Window
         }
 
         ShowLampRewards(panel, trip);
-        if (interactive && (trip.Objectives.Length > 1 || trip.Why.StartsWith("Its XP", StringComparison.Ordinal)))
-            Text(panel, trip.Why);
-        else if (trip.WaitMinutes > 0)
-            Text(panel, $"Allow about {trip.WaitMinutes} min for the passive timer.");
     }
 
     private void SaveCheckpoint(Quest q, int boundary) =>

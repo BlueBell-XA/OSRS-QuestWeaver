@@ -113,6 +113,14 @@ public partial class MainWindow
             }
             StartDemo();
             if (!RenderedDemo || plan?.Trips.FirstOrDefault()?.Objectives.Length == 0) return 12;
+            var singleStop = new StackPanel();
+            const string stillAvailable = "Your saved next stop is still available.";
+            AddTrip(singleStop, plan!.Trips[0] with
+            {
+                Objectives = [plan.Trips[0].Objectives[0]], Why = stillAvailable, LampRecommendations = []
+            }, interactive: true);
+            if (singleStop.Children.Count < 2 || singleStop.Children[1] is not TextBlock { Text: stillAvailable })
+                return 82;
             var charterCard = new StackPanel();
             AddTrip(charterCard, plan!.Trips[0] with
             {
