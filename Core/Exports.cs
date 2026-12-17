@@ -75,8 +75,12 @@ public sealed class ExportReader(string folder)
         // still be within the age limit while belonging to a different RuneLite session.
         var activeSession = state.Time >= progress.Time || progress.Time == null
             ? state.SessionId ?? progress.SessionId : progress.SessionId ?? state.SessionId;
-        RememberLogin(state, "initial_game_tick");
-        RememberLogin(progress, "game_state_changed");
+        // Quest exports do not include the world number. Use the quest login
+        // marker so a stats-only update on a world hop keeps a confirmed bank.
+        if (activeSession != null && progress is { Message: "Ready", Reason: "game_state_changed", Time: { } loginTime } &&
+            progress.SessionId == activeSession && loginTime <= DateTimeOffset.UtcNow.AddMinutes(5) &&
+            (latestLogin is not { } known || known.Session != activeSession || known.Time < loginTime))
+            latestLogin = (activeSession, loginTime);
         var bankData = InSession(await bank, activeSession);
         if (latestLogin is { } login && login.Session == activeSession && bankData is { Message: "Ready", Time: { } bankTime }
             && bankData.SessionId == login.Session && bankTime < login.Time)
@@ -84,16 +88,6 @@ public sealed class ExportReader(string folder)
         return previous = new(InSession(state, activeSession), InSession(progress, activeSession),
             bankData, InSession(await inventory, activeSession),
             InSession(await equipment, activeSession));
-
-        void RememberLogin<T>(Dataset<T> data, string loginReason) where T : class
-        {
-            // The plugin uses one session ID for its lifetime, so an observed
-            // login marker must survive later ordinary exports in that session.
-            if (activeSession != null && data is { Message: "Ready", Time: { } time } &&
-                data.SessionId == activeSession && data.Reason == loginReason && time <= DateTimeOffset.UtcNow.AddMinutes(5) &&
-                (latestLogin is not { } known || known.Session != activeSession || known.Time < time))
-                latestLogin = (activeSession, time);
-        }
     }
 
     private static Dataset<T> InSession<T>(Dataset<T> dataset, string? currentSession) where T : class =>

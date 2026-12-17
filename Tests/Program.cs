@@ -2340,6 +2340,12 @@ try
     await File.WriteAllTextAsync(bankFile, bank.ToJsonString());
     Check((await reader.Refresh()).Bank.Fresh(relogAt.AddSeconds(10), Snapshot.ContainerAge),
         "A bank opened after the same-session login is confirmed again");
+    stats["reason"] = "initial_game_tick";
+    stats["world"] = 321;
+    stats["exported_at"] = relogAt.AddSeconds(20);
+    await File.WriteAllTextAsync(statsFile, stats.ToJsonString());
+    Check((await reader.Refresh()).Bank.Fresh(relogAt.AddSeconds(20), Snapshot.ContainerAge),
+        "A stats-only world hop does not invalidate the confirmed bank");
 
     var wikiHandler = new MockWiki();
     using var simulatedWiki = new HttpClient(wikiHandler);
