@@ -27,7 +27,7 @@ package com.questhelper.steps;
 import com.google.inject.Binder;
 import com.google.inject.Inject;
 import com.google.inject.Module;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.questhelpers.QuestUtil;
 import com.questhelper.requirements.ManualRequirement;
@@ -469,7 +469,7 @@ public abstract class QuestStep implements Module
 		widgetsToHighlight.add(new WidgetHighlight(groupID, childID, requiredText, checkChildren));
 	}
 
-	public void makeOverlayHint(PanelComponent panelComponent, QuestHelperPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
+	public void makeOverlayHint(PanelComponent panelComponent, QuestWeaverPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
 	{
 		addTitleToPanel(panelComponent);
 
@@ -522,23 +522,23 @@ public abstract class QuestStep implements Module
 		return this;
 	}
 
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 	}
 
-	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 	}
 
-	public void makeWorldLineOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldLineOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 	}
 
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 	}
 
-	public void makeDirectionOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeDirectionOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 	}
 

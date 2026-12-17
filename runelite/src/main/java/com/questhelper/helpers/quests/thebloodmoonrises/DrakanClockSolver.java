@@ -4,7 +4,7 @@
 
 package com.questhelper.helpers.quests.thebloodmoonrises;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.DetailedOwnerStep;
 import com.questhelper.steps.DetailedQuestStep;
@@ -155,7 +155,7 @@ public class DrakanClockSolver extends DetailedOwnerStep
 		}
 
 		@Override
-		public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+		public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 		{
 			super.makeWidgetOverlayHint(graphics, plugin);
 			var root = client.getWidget(963, 0);

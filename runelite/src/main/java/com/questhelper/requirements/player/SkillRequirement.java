@@ -28,7 +28,7 @@
 package com.questhelper.requirements.player;
 
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.util.Operation;
 import lombok.Getter;
@@ -52,7 +52,7 @@ public class SkillRequirement extends AbstractRequirement
 	private final Operation operation;
 	private boolean canBeBoosted;
 	private String displayText;
-	private QuestHelperPlugin questHelperPlugin;
+	private QuestWeaverPlugin questHelperPlugin;
 
 	/**
 	 * Check if a player has a certain skill level

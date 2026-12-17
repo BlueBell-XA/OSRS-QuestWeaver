@@ -27,7 +27,7 @@
 
 package com.questhelper.tools;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import net.runelite.client.util.ImageUtil;
 
 import javax.annotation.Nonnull;
@@ -73,7 +73,7 @@ public enum Icon
 	 */
 	public BufferedImage getImage()
 	{
-		return ImageUtil.loadImageResource(QuestHelperPlugin.class, file);
+		return ImageUtil.loadImageResource(QuestWeaverPlugin.class, file);
 	}
 
 	/**

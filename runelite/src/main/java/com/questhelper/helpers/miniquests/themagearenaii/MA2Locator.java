@@ -24,7 +24,7 @@
  */
 package com.questhelper.helpers.miniquests.themagearenaii;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
@@ -160,7 +160,7 @@ public class MA2Locator extends ComplexStateQuestHelper
 	}
 
 	@Override
-	public void renderDebugOverlay(Graphics graphics, QuestHelperPlugin plugin, PanelComponent panelComponent)
+	public void renderDebugOverlay(Graphics graphics, QuestWeaverPlugin plugin, PanelComponent panelComponent)
 	{
 		super.renderDebugOverlay(graphics, plugin, panelComponent);
 

@@ -24,7 +24,7 @@
  */
 package com.questhelper.helpers.quests.thecurseofarrav;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.requirements.ManualRequirement;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.widget.WidgetModelRequirement;
@@ -395,7 +395,7 @@ public class MetalDoorSolver extends DetailedOwnerStep
 		solvePuzzle.addStep(firstNumberEmpty, clickUpOrDown);
 	}
 
-	public void drawDistanceUp(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void drawDistanceUp(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		var arrow = client.getWidget(InterfaceID.CoaDecoderPanel.SELECT_DOWN_BUTTON);
 		if (arrow == null)
@@ -410,7 +410,7 @@ public class MetalDoorSolver extends DetailedOwnerStep
 		graphics.drawString(Integer.toString(this.distanceUp), widgetX, widgetY);
 	}
 
-	public void drawDistanceDown(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void drawDistanceDown(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		var arrow = client.getWidget(InterfaceID.CoaDecoderPanel.SELECT_DOWN_BUTTON);
 		if (arrow == null)

@@ -26,7 +26,7 @@
  */
 package com.questhelper.overlays;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestDebugRenderer;
 import com.questhelper.questhelpers.QuestHelper;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -38,11 +38,11 @@ import java.awt.*;
 
 public class QuestHelperDebugOverlay extends OverlayPanel implements QuestDebugRenderer
 {
-	private final QuestHelperPlugin plugin;
+	private final QuestWeaverPlugin plugin;
 	private QuestHelper lastSeenQuest;
 
 	@Inject
-	public QuestHelperDebugOverlay(QuestHelperPlugin plugin)
+	public QuestHelperDebugOverlay(QuestWeaverPlugin plugin)
 	{
 		this.plugin = plugin;
 		setLayer(OverlayLayer.ALWAYS_ON_TOP);
@@ -61,7 +61,7 @@ public class QuestHelperDebugOverlay extends OverlayPanel implements QuestDebugR
 	}
 
 	@Override
-	public void renderDebugOverlay(Graphics graphics, QuestHelperPlugin plugin, PanelComponent panelComponent)
+	public void renderDebugOverlay(Graphics graphics, QuestWeaverPlugin plugin, PanelComponent panelComponent)
 	{
 		QuestHelper currentQuest = plugin.getSelectedQuest();
 		if ((lastSeenQuest == null || (currentQuest != lastSeenQuest)) && currentQuest != null)

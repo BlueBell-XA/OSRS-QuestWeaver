@@ -24,7 +24,7 @@
  */
 package com.questhelper.steps.playermadesteps;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.runeliteobjects.extendedruneliteobjects.ExtendedRuneliteObject;
@@ -101,7 +101,7 @@ public class RuneliteObjectStep extends DetailedQuestStep
 	}
 
 	@Override
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWorldOverlayHint(graphics, plugin);
 

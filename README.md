@@ -1,5 +1,7 @@
 # QuestWeaver
 
+The `runelite-pivot` branch builds QuestWeaver as one RuneLite plugin. [Build and test the RuneLite milestone](runelite/README.md). The Windows prototype below remains here as a reference.
+
 **More quests. Fewer trips.**
 
 QuestWeaver is a Windows companion for Old School RuneScape. It uses your RuneLite exports to suggest where to go next, which quests you can work on together, and what to pack before you leave the bank.

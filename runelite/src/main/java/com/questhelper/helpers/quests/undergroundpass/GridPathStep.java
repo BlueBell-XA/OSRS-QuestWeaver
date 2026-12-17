@@ -26,7 +26,7 @@ package com.questhelper.helpers.quests.undergroundpass;
 
 import com.google.inject.Inject;
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.steps.ObjectStep;
@@ -182,7 +182,7 @@ public class GridPathStep extends ObjectStep
 	}
 
 	@Override
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWorldOverlayHint(graphics, plugin);
 		for (int cell = 0; cell < cells.length; cell++)

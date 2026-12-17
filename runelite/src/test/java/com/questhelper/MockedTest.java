@@ -100,7 +100,7 @@ public abstract class MockedTest extends MockedTestBase
 	protected PlayerStateManager playerStateManager = mock(PlayerStateManager.class);
 
 	@Bind
-	protected QuestHelperPlugin questHelperPlugin = Mockito.spy(QuestHelperPlugin.class);
+	protected QuestWeaverPlugin questHelperPlugin = Mockito.spy(QuestWeaverPlugin.class);
 
 	@Bind
 	protected ClientToolbar clientToolbar = mock(ClientToolbar.class);

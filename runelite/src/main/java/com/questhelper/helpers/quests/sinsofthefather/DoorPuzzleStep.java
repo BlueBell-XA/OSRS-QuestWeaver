@@ -24,7 +24,7 @@
  */
 package com.questhelper.helpers.quests.sinsofthefather;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.steps.DetailedQuestStep;
@@ -394,7 +394,7 @@ public class DoorPuzzleStep extends DetailedQuestStep
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		Widget panels = client.getWidget(InterfaceID.Myq5TombPuzzle.GRID_BUTTONS);
 		if (result != null && panels != null)
@@ -419,17 +419,17 @@ public class DoorPuzzleStep extends DetailedQuestStep
 	}
 
 	@Override
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 	}
 
 	@Override
-	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 	}
 
 	@Override
-	public void makeOverlayHint(PanelComponent panelComponent, QuestHelperPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> requirement)
+	public void makeOverlayHint(PanelComponent panelComponent, QuestWeaverPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> requirement)
 	{
 		super.makeOverlayHint(panelComponent, plugin, additionalText, requirement);
 		Widget panels = client.getWidget(InterfaceID.Myq5TombPuzzle.GRID_BUTTONS);

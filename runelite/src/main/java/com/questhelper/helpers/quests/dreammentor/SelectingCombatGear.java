@@ -24,7 +24,7 @@
  */
 package com.questhelper.helpers.quests.dreammentor;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.events.GameTick;
@@ -82,7 +82,7 @@ public class SelectingCombatGear extends QuestStep
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWidgetOverlayHint(graphics, plugin);
 

@@ -30,8 +30,6 @@ import com.google.inject.Injector;
 import com.google.inject.Module;
 import com.google.inject.Provides;
 import com.questhelper.bank.banktab.BankTabItems;
-import com.questhelper.bank.banktab.PotionStorage;
-import com.questhelper.bank.banktab.QuestBankTabInterface;
 import com.questhelper.managers.*;
 import com.questhelper.panel.QuestHelperPanel;
 import com.questhelper.questhelpers.QuestHelper;
@@ -43,6 +41,7 @@ import com.questhelper.runeliteobjects.extendedruneliteobjects.RuneliteObjectMan
 import com.questhelper.statemanagement.PlayerStateManager;
 import com.questhelper.tools.Icon;
 import com.questhelper.util.worldmap.WorldMapAreaManager;
+import com.questweaver.planner.TripController;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
@@ -56,14 +55,15 @@ import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.events.ClientShutdown;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.bank.BankSearch;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
@@ -81,12 +81,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @PluginDescriptor(
-	name = "Quest Helper",
-	description = "Helps you with questing",
+	name = "QuestWeaver",
+	configName = "questweaver",
+	description = "Plans bank-aware quest trips and guides the current step",
 	tags = { "quest", "helper", "overlay" }
 )
 @Slf4j
-public class QuestHelperPlugin extends Plugin
+public class QuestWeaverPlugin extends Plugin
 {
 	private static final Pattern NEW_QUEST_REGEX = Pattern.compile("You've started a new quest(?: speedrun)?: (?<questName>.*)");
 
@@ -147,9 +148,6 @@ public class QuestHelperPlugin extends Plugin
 	@Inject
 	private QuestMenuHandler questMenuHandler;
 
-	@Inject
-	private NewVersionManager newVersionManager;
-
 	@Getter
 	@Inject
 	private ColorPickerManager colorPickerManager;
@@ -163,27 +161,21 @@ public class QuestHelperPlugin extends Plugin
 	PlayerStateManager playerStateManager;
 
 	@Inject
-	PotionStorage potionStorage;
-
-	@Inject
 	public SkillIconManager skillIconManager;
 
 	@Inject
 	public SpriteManager spriteManager;
 
-  @Inject
-	private QuestBankTabInterface questBankTabInterface;
-
-
 	private QuestHelperPanel panel;
 
 	private NavigationButton navButton;
 
-	private boolean wasLoggedOut = false;
-
-	private boolean profileChanged = false;
-
-	private QuestHelper lastSelectedQuestHelper = null;
+	@Inject
+	private PluginManager pluginManager;
+	private TripController trip;
+	private volatile boolean running;
+	private boolean sessionReady;
+	private boolean guideOverlaysActive;
 
 	private final Collection<String> configEvents = Arrays.asList("orderListBy", "filterListBy", "questDifficulty", "showCompletedQuests");
 	private final Collection<String> configItemEvents = Arrays.asList("highlightNeededQuestItems", "highlightNeededMiniquestItems", "highlightNeededAchievementDiaryItems");
@@ -200,7 +192,8 @@ public class QuestHelperPlugin extends Plugin
 	@Override
 	protected void startUp() throws IOException
 	{
-		questBankManager.startUp(injector, eventBus);
+		trip = new TripController(client, clientThread, configManager, questManager);
+		// The embedded guide can inspect containers. QuestWeaver never installs the bank/GE widget handlers.
 		QuestContainerManager.getBankData().setSpecialMethodToObtainItems(() -> questBankManager.getBankItems().toArray(new Item[0]));
 		QuestContainerManager.getGroupStorageData().setSpecialMethodToObtainItems(() -> questBankManager.getGroupBankItems().toArray(new Item[0]));
 		eventBus.register(worldMapAreaManager);
@@ -214,22 +207,13 @@ public class QuestHelperPlugin extends Plugin
 
 		scanAndInstantiate();
 
-		questOverlayManager.startUp();
-
-		if (developerMode)
-		{
-			if (config.devShowOverlayOnLaunch())
-			{
-				questOverlayManager.addDebugOverlay();
-			}
-		}
-
 		final BufferedImage icon = Icon.QUEST_ICON.getImage();
 
 		panel = new QuestHelperPanel(this, questManager, configManager);
+		panel.setTripPanel(trip.panel());
 		questManager.startUp(panel);
 		navButton = NavigationButton.builder()
-			.tooltip("Quest Helper")
+			.tooltip("QuestWeaver")
 			.icon(icon)
 			.priority(7)
 			.panel(panel)
@@ -237,37 +221,90 @@ public class QuestHelperPlugin extends Plugin
 
 		clientToolbar.addNavigation(navButton);
 
-		clientThread.invokeAtTickEnd(() -> {
-			if (client.getGameState() == GameState.LOGGED_IN)
-			{
-				questManager.setupRequirements();
-				questManager.setupOnLogin();
-				GlobalFakeObjects.createNpcs(client, runeliteObjectManager, configManager, config);
-			}
-		});
+		running = true;
+		if (developerMode)
+		{
+			log.info("QuestWeaver developer sidebar registered");
+		}
 	}
 
 	@Override
 	protected void shutDown()
 	{
-		runeliteObjectManager.shutDown();
-
-		eventBus.unregister(playerStateManager);
-		eventBus.unregister(runeliteObjectManager);
-		eventBus.unregister(worldMapAreaManager);
-		if (developerMode)
-		{
-			// We don't check if it was added, since removing an unadded overlay is a no-op
-			questOverlayManager.removeDebugOverlay();
-		}
+		running = false;
 		questOverlayManager.shutDown();
-		playerStateManager.shutDown();
-
 		clientToolbar.removeNavigation(navButton);
-		questManager.shutDown();
-		questBankManager.shutDown(eventBus);
+		clientThread.invoke(() -> {
+			resetSession();
+			questManager.shutDown();
+			runeliteObjectManager.shutDown();
+			eventBus.unregister(playerStateManager);
+			eventBus.unregister(runeliteObjectManager);
+			eventBus.unregister(worldMapAreaManager);
+			playerStateManager.shutDown();
+			GlobalFakeObjects.setInitialized(false);
+		});
+	}
 
-		GlobalFakeObjects.setInitialized(false);
+	private void resetSession()
+	{
+		trip.clearSession("Sign in to plan your trip.");
+		questManager.stopGuidance();
+		setGuideOverlays(false);
+		questBankManager.emptyState();
+		playerStateManager.emptyState();
+		playerStateManager.setUnknownInitialState();
+		QuestContainerManager.clear();
+		sessionReady = false;
+	}
+
+	private void setGuideOverlays(boolean active)
+	{
+		if (active == guideOverlaysActive)
+		{
+			return;
+		}
+		guideOverlaysActive = active;
+		if (active)
+		{
+			questOverlayManager.startUp();
+		}
+		else
+		{
+			questOverlayManager.shutDown();
+		}
+	}
+
+	public boolean canStartGuide()
+	{
+		return running && sessionReady && client.getGameState() == GameState.LOGGED_IN
+			&& !stockHelperEnabled();
+	}
+
+	private boolean stockHelperEnabled()
+	{
+		return pluginManager.getPlugins().stream()
+			.anyMatch(plugin -> "Quest Helper".equals(plugin.getName()) && pluginManager.isPluginEnabled(plugin));
+	}
+
+	public void suspendTripForManualGuide()
+	{
+		trip.suspendForManualGuide();
+	}
+
+	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		if (event.isLoaded() && "Quest Helper".equals(event.getPlugin().getName()))
+		{
+			clientThread.invoke(() -> {
+				if (running && stockHelperEnabled())
+				{
+					setGuideOverlays(false);
+					questManager.stopGuidance();
+				}
+			});
+		}
 	}
 
 	// Run our base game tick checks later than other Quest Helper checks
@@ -275,8 +312,33 @@ public class QuestHelperPlugin extends Plugin
 	@Subscribe(priority=-1.0f)
 	public void onGameTick(GameTick event)
 	{
-		questBankManager.loadInitialStateFromConfig(client);
+		if (!running || client.getGameState() != GameState.LOGGED_IN || client.getLocalPlayer() == null
+			|| configManager.getRSProfileKey() == null)
+		{
+			return;
+		}
+		if (!sessionReady)
+		{
+			QuestContainerManager.updateInventory(client);
+			ItemContainer equipment = client.getItemContainer(InventoryID.WORN);
+			if (equipment != null)
+			{
+				QuestContainerManager.getEquippedData().update(client.getTickCount(), equipment.getItems());
+			}
+			questManager.setupRequirements();
+			questManager.setupOnLogin();
+			sessionReady = true;
+			GlobalFakeObjects.createNpcs(client, runeliteObjectManager, configManager, config);
+		}
+		boolean conflict = stockHelperEnabled();
+		if (conflict)
+		{
+			questManager.stopGuidance();
+		}
 		playerStateManager.loadInitialStateFromConfig();
+		trip.tick(conflict);
+		setGuideOverlays(!conflict && (questManager.getSelectedQuest() != null
+			|| !questManager.backgroundHelpers.isEmpty()));
 		questManager.updateQuestState();
 	}
 
@@ -326,49 +388,22 @@ public class QuestHelperPlugin extends Plugin
 	{
 		final GameState state = event.getGameState();
 
-		if (state == GameState.LOGIN_SCREEN)
+		if (state != GameState.LOGGED_IN && state != GameState.LOADING)
 		{
-			questBankManager.saveBankToConfig();
-			if (questManager.getSelectedQuest() != null)
-			{
-				lastSelectedQuestHelper = questManager.getSelectedQuest();
-			}
+			resetSession();
 			SwingUtilities.invokeLater(() -> panel.refresh(Collections.emptyList(), true, new HashMap<>()));
-			questBankManager.emptyState();
-			playerStateManager.emptyState();
-			questManager.shutDownQuest(true);
-			wasLoggedOut = true;
-		}
-
-		if (state == GameState.LOGGED_IN && wasLoggedOut)
-		{
-			questManager.shutDownQuest(true);
-			GlobalFakeObjects.createNpcs(client, runeliteObjectManager, configManager, config);
-			newVersionManager.updateChatWithNotificationIfNewVersion();
-			questBankManager.setUnknownInitialState();
-			playerStateManager.setUnknownInitialState();
-			potionStorage.updateCachedPotions = true;
-			boolean isLeague = client.getWorldType().contains(WorldType.SEASONAL);
-			SwingUtilities.invokeLater(() -> panel.updateRegionFilterVisibility(isLeague));
-			clientThread.invokeAtTickEnd(() -> {
-				questManager.setupRequirements();
-				questManager.setupOnLogin();
-				if (config.reopenQuestOnLogin() && !profileChanged && lastSelectedQuestHelper != null)
-				{
-					questManager.startUpQuest(lastSelectedQuestHelper, false);
-				}
-				lastSelectedQuestHelper = null;
-				profileChanged = false;
-			});
-			wasLoggedOut = false;
 		}
 	}
 
 	@Subscribe
 	private void onRuneScapeProfileChanged(RuneScapeProfileChanged ev)
 	{
-		profileChanged = true;
-		wasLoggedOut = true;
+		clientThread.invoke(() -> {
+			if (running)
+			{
+				resetSession();
+			}
+		});
 	}
 
 	@Subscribe
@@ -533,15 +568,9 @@ public class QuestHelperPlugin extends Plugin
 		}
 	}
 
-	@Subscribe(priority = 100)
-	private void onClientShutdown(ClientShutdown e)
-	{
-		questBankManager.saveBankToConfig();
-	}
-
 	public void refreshBank()
 	{
-		clientThread.invokeLater(() -> questBankManager.refreshBankTab());
+		// QuestWeaver has no custom bank tab.
 	}
 
 	public List<BankTabItems> getPluginBankTagItemsForSections()
@@ -551,7 +580,7 @@ public class QuestHelperPlugin extends Plugin
 
 	public boolean isBankTabOpen()
 	{
-		return questBankTabInterface.isQuestTabActive();
+		return false;
 	}
 
 	public @Nullable QuestHelper getSelectedQuest()
@@ -587,6 +616,10 @@ public class QuestHelperPlugin extends Plugin
 	@Subscribe
 	public void onMenuEntryAdded(MenuEntryAdded event)
 	{
+		if (!canStartGuide())
+		{
+			return;
+		}
 		int widgetIndex = event.getActionParam0();
 		int widgetID = event.getActionParam1();
 
@@ -610,7 +643,8 @@ public class QuestHelperPlugin extends Plugin
 				addCheerer();
 			}
 		}
-		if (config.autoStartQuests() && chatMessage.getType() == ChatMessageType.GAMEMESSAGE && questManager.getSelectedQuest() == null)
+		if (canStartGuide() && !trip.isActive() && config.autoStartQuests()
+			&& chatMessage.getType() == ChatMessageType.GAMEMESSAGE && questManager.getSelectedQuest() == null)
 		{
 			var cleanedMessage = Text.removeTags(client.macroExpand(chatMessage.getMessage()));
 			var matcher = NEW_QUEST_REGEX.matcher(cleanedMessage);

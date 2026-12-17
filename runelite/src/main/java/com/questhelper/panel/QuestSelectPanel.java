@@ -24,7 +24,7 @@
  */
 package com.questhelper.panel;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestDetails;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.tools.Icon;
@@ -48,7 +48,7 @@ public class QuestSelectPanel extends JPanel
 
 	private static final ImageIcon START_ICON = Icon.START.getIcon();
 
-	public QuestSelectPanel(QuestHelperPlugin questHelperPlugin, QuestHelperPanel questHelperPanel, QuestHelper questHelper, QuestState questState, boolean showMiniquestPrefix)
+	public QuestSelectPanel(QuestWeaverPlugin questHelperPlugin, QuestHelperPanel questHelperPanel, QuestHelper questHelper, QuestState questState, boolean showMiniquestPrefix)
 	{
 		this.questHelper = questHelper;
 

@@ -24,7 +24,7 @@
  */
 package com.questhelper.panel.queststepsection;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.managers.QuestManager;
 import com.questhelper.panel.JGenerator;
 import com.questhelper.panel.ManualStepSkipStore;
@@ -57,7 +57,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 {
 	private static final int TITLE_PADDING = 5;
 
-	private final QuestHelperPlugin questHelperPlugin;
+	private final QuestWeaverPlugin questHelperPlugin;
 	private final Map<QuestStep, JTextPane> stepTextPanes = new HashMap<>();
 	private final Map<QuestStep, JPanel> stepRowPanels = new HashMap<>();
 	private final Map<QuestStep, JCheckBox> manualSkipBoxes = new HashMap<>();
@@ -70,7 +70,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 	private final QuestHelper questHelper;
 	private QuestStep lastHighlightedStep = null;
 
-	public QuestStepPanel(PanelDetails panelDetails, QuestStep currentStep, QuestManager questManager, QuestHelperPlugin questHelperPlugin)
+	public QuestStepPanel(PanelDetails panelDetails, QuestStep currentStep, QuestManager questManager, QuestWeaverPlugin questHelperPlugin)
 	{
 		this.panelDetails = panelDetails;
 		this.questHelperPlugin = questHelperPlugin;

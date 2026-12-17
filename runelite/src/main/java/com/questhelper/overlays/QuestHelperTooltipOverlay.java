@@ -24,7 +24,7 @@
  */
 package com.questhelper.overlays;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import net.runelite.api.Client;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPanel;
@@ -35,11 +35,17 @@ import java.awt.*;
 
 public class QuestHelperTooltipOverlay extends OverlayPanel
 {
-	private final QuestHelperPlugin questHelperPlugin;
+	@Override
+	public String getName()
+	{
+		return "QuestWeaver." + super.getName();
+	}
+
+	private final QuestWeaverPlugin questHelperPlugin;
 	private final Client client;
 
 	@Inject
-	public QuestHelperTooltipOverlay(QuestHelperPlugin questHelperPlugin, Client client)
+	public QuestHelperTooltipOverlay(QuestWeaverPlugin questHelperPlugin, Client client)
 	{
 		setPriority(PRIORITY_HIGHEST);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);

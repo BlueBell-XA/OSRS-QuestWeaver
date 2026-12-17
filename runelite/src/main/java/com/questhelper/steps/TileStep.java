@@ -1,6 +1,6 @@
 package com.questhelper.steps;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.steps.tools.DefinedPoint;
@@ -20,7 +20,7 @@ public class TileStep extends DetailedQuestStep
 	}
 
 	@Override
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWorldOverlayHint(graphics, plugin);
 

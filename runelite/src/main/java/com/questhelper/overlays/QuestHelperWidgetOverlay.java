@@ -27,7 +27,7 @@ package com.questhelper.overlays;
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -39,10 +39,16 @@ import java.awt.*;
 
 public class QuestHelperWidgetOverlay extends Overlay
 {
-	private final QuestHelperPlugin plugin;
+	@Override
+	public String getName()
+	{
+		return "QuestWeaver." + super.getName();
+	}
+
+	private final QuestWeaverPlugin plugin;
 
 	@Inject
-	public QuestHelperWidgetOverlay(QuestHelperPlugin plugin)
+	public QuestHelperWidgetOverlay(QuestWeaverPlugin plugin)
 	{
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ALWAYS_ON_TOP);

@@ -1,13 +1,15 @@
-package com.questhelper;
+package com.questweaver;
+
+import com.questhelper.QuestWeaverPlugin;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
 
-public class QuestHelperPluginTest
+public class QuestWeaverDevClient
 {
 	public static void main(String[] args) throws Exception
 	{
-		ExternalPluginManager.loadBuiltin(QuestHelperPlugin.class);
+		ExternalPluginManager.loadBuiltin(QuestWeaverPlugin.class);
 		RuneLite.main(args);
 	}
 }

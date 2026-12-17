@@ -26,7 +26,7 @@
  */
 package com.questhelper.bank.banktab;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import lombok.Getter;
 import lombok.Setter;
 import net.runelite.api.*;
@@ -64,11 +64,11 @@ public class QuestGrandExchangeInterface
 	private Widget grandExchangeTitle;
 
 	private final Client client;
-	private final QuestHelperPlugin questHelper;
+	private final QuestWeaverPlugin questHelper;
 	private final ClientThread clientThread;
 
 	@Inject
-	public QuestGrandExchangeInterface(Client client, QuestHelperPlugin questHelper, ClientThread clientThread)
+	public QuestGrandExchangeInterface(Client client, QuestWeaverPlugin questHelper, ClientThread clientThread)
 	{
 		this.client = client;
 		this.questHelper = questHelper;

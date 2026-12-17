@@ -25,7 +25,7 @@
 package com.questhelper.panel;
 
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.managers.QuestManager;
 import com.questhelper.panel.queststepsection.AbstractQuestSection;
 import com.questhelper.panel.queststepsection.QuestSectionSection;
@@ -70,7 +70,7 @@ import static net.runelite.client.ui.PluginPanel.PANEL_WIDTH;
 public class QuestOverviewPanel extends JPanel
 {
 	@Getter
-	private final QuestHelperPlugin questHelperPlugin;
+	private final QuestWeaverPlugin questHelperPlugin;
 	private final QuestManager questManager;
 	private final JButton hcwResetQuestProgressButton;
 
@@ -108,7 +108,7 @@ public class QuestOverviewPanel extends JPanel
 		HCW_RESET_ICON = Icon.HCW_RESET.getIcon(img -> ImageUtil.resizeImage(img, 16, 16));
 	}
 
-	public QuestOverviewPanel(QuestHelperPlugin questHelperPlugin, QuestManager questManager)
+	public QuestOverviewPanel(QuestWeaverPlugin questHelperPlugin, QuestManager questManager)
 	{
 		super();
 		this.questManager = questManager;
@@ -395,7 +395,7 @@ public class QuestOverviewPanel extends JPanel
 	/// The quest helper's X is clicked
 	private void closeHelper()
 	{
-		questManager.shutDownQuest(false);
+		questManager.stopManualGuide();
 	}
 
 	public boolean isAllCollapsed()

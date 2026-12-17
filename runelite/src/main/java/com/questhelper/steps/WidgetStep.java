@@ -24,7 +24,7 @@
  */
 package com.questhelper.steps;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.widget.WidgetDetails;
 import lombok.Setter;
@@ -41,7 +41,7 @@ public class WidgetStep extends DetailedQuestStep
 	@Setter
 	protected List<WidgetDetails> widgetDetails = new ArrayList<>();
 
-	protected List<BiConsumer<Graphics2D, QuestHelperPlugin>> extraWidgetOverlayHintFunctions = new ArrayList<>();
+	protected List<BiConsumer<Graphics2D, QuestWeaverPlugin>> extraWidgetOverlayHintFunctions = new ArrayList<>();
 
 	public WidgetStep(QuestHelper questHelper, String text, int interfaceID)
 	{
@@ -61,12 +61,12 @@ public class WidgetStep extends DetailedQuestStep
 		this.widgetDetails.addAll(Arrays.asList(widgetDetails));
 	}
 
-	public void addExtraWidgetOverlayHintFunction(BiConsumer<Graphics2D, QuestHelperPlugin> function) {
+	public void addExtraWidgetOverlayHintFunction(BiConsumer<Graphics2D, QuestWeaverPlugin> function) {
 		this.extraWidgetOverlayHintFunctions.add(function);
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWidgetOverlayHint(graphics, plugin);
 		for (WidgetDetails widgetDetail : widgetDetails)

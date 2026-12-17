@@ -24,7 +24,7 @@
  */
 package com.questhelper.steps.widget;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.domain.QuetzalDestination;
 import lombok.Getter;
 import lombok.Setter;
@@ -151,7 +151,7 @@ public class WidgetHighlight extends AbstractWidgetHighlight
 	}
 
 	@Override
-	public void highlightChoices(Graphics2D graphics, Client client, QuestHelperPlugin questHelper)
+	public void highlightChoices(Graphics2D graphics, Client client, QuestWeaverPlugin questHelper)
 	{
 		Widget widgetToHighlight = client.getWidget(interfaceID);
 		if (widgetToHighlight == null) return;
@@ -160,7 +160,7 @@ public class WidgetHighlight extends AbstractWidgetHighlight
 		highlightChoices(widgetToHighlight, graphics, questHelper);
 	}
 
-	private void highlightChoices(Widget parentWidget, Graphics2D graphics, QuestHelperPlugin questHelper)
+	private void highlightChoices(Widget parentWidget, Graphics2D graphics, QuestWeaverPlugin questHelper)
 	{
 		if (parentWidget == null) return;
 
@@ -194,7 +194,7 @@ public class WidgetHighlight extends AbstractWidgetHighlight
 	}
 
 	@Override
-	protected void highlightWidget(Graphics2D graphics, QuestHelperPlugin questHelper, Widget widgetToHighlight)
+	protected void highlightWidget(Graphics2D graphics, QuestWeaverPlugin questHelper, Widget widgetToHighlight)
 	{
 		if (widgetToHighlight == null) return;
 		if (!itemCheckPasses(widgetToHighlight)) return;

@@ -24,7 +24,7 @@
  */
 package com.questhelper.helpers.quests.icthlarinslittlehelper;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.events.GameTick;
@@ -166,7 +166,7 @@ public class DoorPuzzleStep extends QuestStep
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWidgetOverlayHint(graphics, plugin);
 		Widget widgetWrapper = client.getWidget(InterfaceID.IcthalarinsTileGame.ROOT_RECT0);

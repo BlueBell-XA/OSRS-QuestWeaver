@@ -1,6 +1,6 @@
 package com.questhelper.steps;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.player.ShipInPortRequirement;
@@ -25,7 +25,7 @@ public class BoardShipStep extends ConditionalStep
 	}
 
 	@Override
-	public void makeOverlayHint(PanelComponent panelComponent, QuestHelperPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
+	public void makeOverlayHint(PanelComponent panelComponent, QuestWeaverPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
 	{
 		List<Requirement> allRequirements = new ArrayList<>(additionalRequirements);
 		allRequirements.addAll(requirements);

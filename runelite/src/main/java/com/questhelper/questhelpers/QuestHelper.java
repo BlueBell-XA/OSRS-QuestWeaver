@@ -30,7 +30,7 @@ import com.google.inject.CreationException;
 import com.google.inject.Injector;
 import com.google.inject.Module;
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.panel.ManualStepSkipStore;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questinfo.ExternalQuestResources;
@@ -106,7 +106,7 @@ public abstract class QuestHelper implements Module, QuestDebugRenderer
 
 	@Setter
 	@Getter
-	protected QuestHelperPlugin questHelperPlugin;
+	protected QuestWeaverPlugin questHelperPlugin;
 
 	private boolean hasInitialized;
 
@@ -280,7 +280,7 @@ public abstract class QuestHelper implements Module, QuestDebugRenderer
 	}
 
 	@Override
-	public void renderDebugOverlay(Graphics graphics, QuestHelperPlugin plugin, PanelComponent panelComponent)
+	public void renderDebugOverlay(Graphics graphics, QuestWeaverPlugin plugin, PanelComponent panelComponent)
 	{
 		if (!plugin.isDeveloperMode())
 		{

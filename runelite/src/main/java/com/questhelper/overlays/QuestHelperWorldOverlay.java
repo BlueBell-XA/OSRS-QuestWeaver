@@ -26,7 +26,7 @@
 package com.questhelper.overlays;
 
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -37,12 +37,18 @@ import java.awt.*;
 
 public class QuestHelperWorldOverlay extends Overlay
 {
+	@Override
+	public String getName()
+	{
+		return "QuestWeaver." + super.getName();
+	}
+
 	public static final int IMAGE_Z_OFFSET = 30;
 
-	private final QuestHelperPlugin plugin;
+	private final QuestWeaverPlugin plugin;
 
 	@Inject
-	public QuestHelperWorldOverlay(QuestHelperPlugin plugin)
+	public QuestHelperWorldOverlay(QuestWeaverPlugin plugin)
 	{
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);

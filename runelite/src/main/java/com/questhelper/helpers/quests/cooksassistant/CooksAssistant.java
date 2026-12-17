@@ -28,6 +28,9 @@ package com.questhelper.helpers.quests.cooksassistant;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.ManualRequirement;
+import com.questhelper.requirements.Requirement;
+import com.questweaver.planner.TripSupplies;
 import com.questhelper.requirements.item.ItemRequirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
 import static com.questhelper.requirements.util.LogicHelper.nor;
@@ -76,6 +79,12 @@ public class CooksAssistant extends BasicQuestHelper
 	DialogRequirement hasTurnedInFlour;
 	DialogRequirement hasTurnedInEgg;
 	DialogRequirement hasTurnedInEverything;
+	private final ManualRequirement confirmedEgg = new ManualRequirement();
+	private final ManualRequirement confirmedMilk = new ManualRequirement();
+	private final ManualRequirement confirmedFlour = new ManualRequirement();
+	private Requirement eggDelivered;
+	private Requirement milkDelivered;
+	private Requirement flourDelivered;
 
 	VarbitRequirement controlsUsed;
 
@@ -84,6 +93,7 @@ public class CooksAssistant extends BasicQuestHelper
 
 	// Steps
 	NpcStep getBucket;
+	NpcStep startQuest;
 	NpcStep getPot;
 	ObjectStep milkCow;
 	ItemStep getEgg;
@@ -111,16 +121,19 @@ public class CooksAssistant extends BasicQuestHelper
 		hasTurnedInFlour = new DialogRequirement("Here's a pot of flour.");
 		hasTurnedInEgg = new DialogRequirement("Here's a fresh egg.");
 		hasTurnedInEverything = new DialogRequirement("You've brought me everything I need! I am saved!");
+		eggDelivered = or(hasTurnedInEgg, confirmedEgg, hasTurnedInEverything);
+		milkDelivered = or(hasTurnedInMilk, confirmedMilk, hasTurnedInEverything);
+		flourDelivered = or(hasTurnedInFlour, confirmedFlour, hasTurnedInEverything);
 
 		egg = new ItemRequirement("Egg", ItemID.EGG);
-		egg.setConditionToHide(or(hasTurnedInEgg, hasTurnedInEverything));
+		egg.setConditionToHide(eggDelivered);
 		egg.canBeObtainedDuringQuest();
 		milk = new ItemRequirement("Bucket of milk", ItemID.BUCKET_MILK);
 		milk.addAlternates(ItemID.BOTTOMLESS_MILK_BUCKET_FILLED);
-		milk.setConditionToHide(or(hasTurnedInMilk, hasTurnedInEverything));
+		milk.setConditionToHide(milkDelivered);
 		milk.canBeObtainedDuringQuest();
 		flour = new ItemRequirement("Pot of flour", ItemID.POT_FLOUR);
-		flour.setConditionToHide(or(hasTurnedInFlour, hasTurnedInEverything));
+		flour.setConditionToHide(flourDelivered);
 		flour.canBeObtainedDuringQuest();
 		bucket = new ItemRequirement("Bucket", ItemID.BUCKET_EMPTY);
 		pot = new ItemRequirement("Pot", ItemID.POT_EMPTY);
@@ -182,6 +195,9 @@ public class CooksAssistant extends BasicQuestHelper
 			egg, milk, flour);
 		finishQuest.addAlternateNpcs(NpcID.COOK);
 		finishQuest.addDialogSteps("What's wrong?", "Can I help?", "Yes.");
+		startQuest = new NpcStep(this, NpcID.COOK, new WorldPoint(3206, 3214, 0),
+			"Talk to the Cook in Lumbridge Castle's kitchen and agree to help.");
+		startQuest.addDialogSteps("What's wrong?", "Can I help?", "Yes.");
 	}
 
 	@Override
@@ -205,16 +221,35 @@ public class CooksAssistant extends BasicQuestHelper
 
 		var doQuest = new ConditionalStep(this, finishQuest);
 		doQuest.addStep(hasTurnedInEverything, finishQuest);
-		doQuest.addStep(nor(milk, bucket, hasTurnedInMilk), getBucket);
-		doQuest.addStep(nor(flour, pot, hasTurnedInFlour), getPot);
-		doQuest.addStep(nor(egg, hasTurnedInEgg), getEgg);
-		doQuest.addStep(nor(flour, hasTurnedInFlour), getFlour);
-		doQuest.addStep(nor(milk, hasTurnedInMilk), milkCow);
+		doQuest.addStep(nor(milk, bucket, milkDelivered), getBucket);
+		doQuest.addStep(nor(flour, pot, flourDelivered), getPot);
+		doQuest.addStep(nor(egg, eggDelivered), getEgg);
+		doQuest.addStep(nor(flour, flourDelivered), getFlour);
+		doQuest.addStep(nor(milk, milkDelivered), milkCow);
 
-		steps.put(0, doQuest);
+		steps.put(0, startQuest);
 		steps.put(1, doQuest);
 
 		return steps;
+	}
+
+	/** The game exposes a single in-progress varp for all partial deliveries. */
+	public void setConfirmedDeliveries(int delivered)
+	{
+		confirmedEgg.setShouldPass((delivered & TripSupplies.EGG_DELIVERED) != 0);
+		confirmedMilk.setShouldPass((delivered & TripSupplies.MILK_DELIVERED) != 0);
+		confirmedFlour.setShouldPass((delivered & TripSupplies.FLOUR_DELIVERED) != 0);
+	}
+
+	public int observedDeliveries()
+	{
+		if (hasTurnedInEverything != null && hasTurnedInEverything.check(client))
+		{
+			return TripSupplies.ALL_DELIVERED;
+		}
+		return (hasTurnedInEgg != null && hasTurnedInEgg.check(client) ? TripSupplies.EGG_DELIVERED : 0)
+			| (hasTurnedInMilk != null && hasTurnedInMilk.check(client) ? TripSupplies.MILK_DELIVERED : 0)
+			| (hasTurnedInFlour != null && hasTurnedInFlour.check(client) ? TripSupplies.FLOUR_DELIVERED : 0);
 	}
 
 
@@ -264,6 +299,7 @@ public class CooksAssistant extends BasicQuestHelper
 		var steps = new ArrayList<PanelDetails>();
 
 		steps.add(new PanelDetails("Starting off", List.of(
+			startQuest,
 			getBucket,
 			getPot
 		), List.of(

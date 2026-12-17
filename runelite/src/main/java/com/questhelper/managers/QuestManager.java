@@ -26,7 +26,7 @@
 package com.questhelper.managers;
 
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.config.LeagueFiltering;
 import com.questhelper.config.RewardFiltering;
 import com.questhelper.config.SkillFiltering;
@@ -73,9 +73,6 @@ public class QuestManager
 	@Inject
 	EventBus eventBus;
 
-	@Inject
-	QuestBankManager questBankManager;
-
 	@Getter
 	@Inject
 	PluginManager pluginManager;
@@ -88,7 +85,7 @@ public class QuestManager
 	QuestHelperConfig config;
 
 	@Inject
-	QuestHelperPlugin questHelperPlugin;
+	QuestWeaverPlugin questHelperPlugin;
 
 	@Getter
 	@Inject
@@ -97,9 +94,9 @@ public class QuestManager
 
 	@Getter
 	@Nullable
-	private QuestHelper selectedQuest;
+	private volatile QuestHelper selectedQuest;
 	private boolean loadQuestList = false;
-	private QuestHelperPanel panel;
+	private volatile QuestHelperPanel panel;
 	private QuestStep lastStep = null;
 
 	public Map<String, QuestHelper> backgroundHelpers = new HashMap<>();
@@ -248,13 +245,34 @@ public class QuestManager
 
 	private void doStartUpQuest(QuestHelper questHelper, boolean shouldOpenSidebarIfConfig)
 	{
-		if (!(client.getGameState() == GameState.LOGGED_IN))
+		if (!questHelperPlugin.canStartGuide())
 		{
 			return;
 		}
-
-		shutDownPreviousQuest();
+		stopGuidance();
 		initializeNewQuest(questHelper, shouldOpenSidebarIfConfig);
+	}
+
+	public void startTripQuest(QuestHelper helper)
+	{
+		if (selectedQuest != helper)
+		{
+			doStartUpQuest(helper, false);
+		}
+	}
+
+	public void stopManualGuide()
+	{
+		clientThread.invoke(() -> {
+			questHelperPlugin.suspendTripForManualGuide();
+			shutDownQuest(false);
+		});
+	}
+
+	public void stopGuidance()
+	{
+		shutDownQuest(false);
+		new ArrayList<>(backgroundHelpers.values()).forEach(this::shutDownBackgroundQuest);
 	}
 
 	/**
@@ -270,11 +288,13 @@ public class QuestManager
 	{
 		if (client.isClientThread())
 		{
+			questHelperPlugin.suspendTripForManualGuide();
 			this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig);
 		}
 		else
 		{
 			clientThread.invokeLater(() -> {
+				questHelperPlugin.suspendTripForManualGuide();
 				this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig);
 			});
 		}
@@ -304,20 +324,24 @@ public class QuestManager
 			shutDownQuest(false);
 			return;
 		}
-		questBankManager.startUpQuest();
+		QuestHelperPanel currentPanel = panel;
 		SwingUtilities.invokeLater(() ->
 		{
-			panel.removeQuest();
-			panel.addQuest(questHelper, true);
+			if (currentPanel == null || panel != currentPanel || selectedQuest != questHelper)
+			{
+				return;
+			}
+			currentPanel.removeQuest();
+			currentPanel.addQuest(questHelper, true);
 
 			// Force an extra update immediately after starting a quest
-			clientThread.invokeLater(() -> panel.updateItemRequirements(client));
+			clientThread.invokeLater(() -> {
+				if (panel == currentPanel && selectedQuest == questHelper)
+				{
+					currentPanel.updateItemRequirements(client);
+				}
+			});
 		});
-	}
-
-	private void shutDownPreviousQuest()
-	{
-		shutDownQuest(true);
 	}
 
 	/**
@@ -328,31 +352,31 @@ public class QuestManager
 	 */
 	public void shutDownQuest(boolean shouldUpdateList)
 	{
-		if (selectedQuest != null)
+		QuestHelper stopped = selectedQuest;
+		selectedQuest = null;
+		lastStep = null;
+		if (stopped == null)
 		{
-			selectedQuest.shutDown();
-			if (shouldUpdateList)
+			return;
+		}
+		try
+		{
+			stopped.shutDown();
+		}
+		finally
+		{
+			unregisterQuestFromEventBus(stopped);
+			QuestHelperPanel currentPanel = panel;
+			if (currentPanel != null)
 			{
-				updateQuestList();
-				getAllItemRequirements();
-			}
-			questBankManager.shutDownQuest();
-			SwingUtilities.invokeLater(panel::removeQuest);
-			unregisterQuestFromEventBus(selectedQuest);
-
-			// If closing the item checking helper and should still check in background, start it back up in background
-			if (selectedQuest.getQuest() == QuestHelperQuest.CHECK_ITEMS && config.highlightItemsBackground())
-			{
-				selectedQuest = null;
-				startUpBackgroundQuest(QuestHelperQuest.CHECK_ITEMS.getName());
-			}
-			else
-			{
-				selectedQuest = null;
+				SwingUtilities.invokeLater(currentPanel::removeQuest);
 			}
 		}
-
-		this.lastStep = null;
+		if (shouldUpdateList)
+		{
+			updateQuestList();
+			getAllItemRequirements();
+		}
 	}
 
 	public void activateShortestPath()
@@ -374,12 +398,7 @@ public class QuestManager
 	 */
 	public void startUpBackgroundQuest(String questHelperName)
 	{
-		if (!config.highlightItemsBackground())
-		{
-			return;
-		}
-
-		if (!(client.getGameState() == GameState.LOGGED_IN))
+		if (!config.highlightItemsBackground() || selectedQuest != null || !questHelperPlugin.canStartGuide())
 		{
 			return;
 		}
@@ -401,7 +420,8 @@ public class QuestManager
 			return;
 		}
 		clientThread.invokeLater(() -> {
-			if (!questHelper.isCompleted())
+			if (questHelperPlugin.canStartGuide() && !backgroundHelpers.containsKey(questHelperName)
+				&& selectedQuest == null && !questHelper.isCompleted())
 			{
 				registerQuestToEventBus(questHelper);
 				questHelper.startUp(config);

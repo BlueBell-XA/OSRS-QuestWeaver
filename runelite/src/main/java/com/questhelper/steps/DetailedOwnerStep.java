@@ -25,7 +25,7 @@
 package com.questhelper.steps;
 
 import com.google.inject.Inject;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import lombok.NonNull;
@@ -110,7 +110,7 @@ public class DetailedOwnerStep extends QuestStep implements OwnerStep
 
 	// This should only have been called from a parent ConditionalStep, so default the additional text to the passed in text
 	@Override
-	public void makeOverlayHint(PanelComponent panelComponent, QuestHelperPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
+	public void makeOverlayHint(PanelComponent panelComponent, QuestWeaverPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
 	{
 		List<Requirement> allRequirements = new ArrayList<>(additionalRequirements);
 		allRequirements.addAll(requirements);
@@ -125,7 +125,7 @@ public class DetailedOwnerStep extends QuestStep implements OwnerStep
 	}
 
 	@Override
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (currentStep != null)
 		{
@@ -134,7 +134,7 @@ public class DetailedOwnerStep extends QuestStep implements OwnerStep
 	}
 
 	@Override
-	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (currentStep != null)
 		{
@@ -143,7 +143,7 @@ public class DetailedOwnerStep extends QuestStep implements OwnerStep
 	}
 
 	@Override
-	public void makeWorldLineOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldLineOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (currentStep != null)
 		{
@@ -152,7 +152,7 @@ public class DetailedOwnerStep extends QuestStep implements OwnerStep
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (currentStep != null)
 		{

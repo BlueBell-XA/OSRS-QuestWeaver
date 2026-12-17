@@ -25,7 +25,7 @@
  */
 package com.questhelper.helpers.quests.tribaltotem;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.events.GameTick;
@@ -118,7 +118,7 @@ public class PuzzleStep extends QuestStep
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWidgetOverlayHint(graphics, plugin);
 		for (Map.Entry<Integer, Integer> entry : highlightButtons.entrySet())

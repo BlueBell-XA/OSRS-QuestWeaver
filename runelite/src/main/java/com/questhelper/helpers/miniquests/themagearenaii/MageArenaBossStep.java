@@ -27,7 +27,7 @@
 package com.questhelper.helpers.miniquests.themagearenaii;
 
 import com.google.inject.Inject;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -153,7 +153,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 	}
 
 	@Override
-	public void makeOverlayHint(PanelComponent panelComponent, QuestHelperPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
+	public void makeOverlayHint(PanelComponent panelComponent, QuestWeaverPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
 	{
 		super.makeOverlayHint(panelComponent, plugin, additionalText, additionalRequirements);
 		if (mageArenaSolvers == null)
@@ -271,7 +271,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 	}
 
 	@Override
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWorldOverlayHint(graphics, plugin);
 
@@ -500,7 +500,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 		return itemManager.getImage(ItemID.MA2_SYMBOL);
 	}
 
-	public void renderDebugOverlay(Graphics graphics, QuestHelperPlugin plugin, PanelComponent panelComponent)
+	public void renderDebugOverlay(Graphics graphics, QuestWeaverPlugin plugin, PanelComponent panelComponent)
 	{
 		panelComponent.getChildren().add(LineComponent.builder()
 			.left("God name")

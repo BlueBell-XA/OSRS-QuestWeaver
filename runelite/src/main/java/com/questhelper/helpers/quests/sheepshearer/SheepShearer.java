@@ -51,6 +51,7 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -147,6 +148,7 @@ public class SheepShearer extends BasicQuestHelper
 	public Map<Integer, QuestStep> loadSteps()
 	{
 		initializeRequirements();
+		updateWoolNeeded();
 		setupSteps();
 
 		var steps = new HashMap<Integer, QuestStep>();
@@ -171,7 +173,7 @@ public class SheepShearer extends BasicQuestHelper
 	private void updateWoolNeeded()
 	{
 		var sheepVarp = client.getVarpValue(VarPlayerID.SHEEP);
-		var newWoolNeeded = sheepVarp > 1 ? 21 - sheepVarp : 20;
+		var newWoolNeeded = Math.max(0, 21 - Math.max(1, sheepVarp));
 		if (newWoolNeeded == woolNeeded)
 		{
 			return;
@@ -192,6 +194,12 @@ public class SheepShearer extends BasicQuestHelper
 		// If inventory full
 		skipIfFullInventory.setShouldPass(event.getItemContainer().count() == 28);
 
+		updateWoolNeeded();
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
 		updateWoolNeeded();
 	}
 

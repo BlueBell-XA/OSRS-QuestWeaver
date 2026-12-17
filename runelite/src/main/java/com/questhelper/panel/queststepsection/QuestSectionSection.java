@@ -24,7 +24,7 @@
  */
 package com.questhelper.panel.queststepsection;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.managers.QuestManager;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.panel.QuestOverviewPanel;
@@ -56,10 +56,10 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 {
 	// Idea is to contain multiple sections or queststeppanel
 	private static final int TITLE_PADDING = 5;
-	private static final ImageIcon DRAG_ICON = new ImageIcon(ImageUtil.loadImageResource(QuestHelperPlugin.class, "/hamburger.png"));
+	private static final ImageIcon DRAG_ICON = new ImageIcon(ImageUtil.loadImageResource(QuestWeaverPlugin.class, "/hamburger.png"));
 
 	private final QuestOverviewPanel questOverviewPanel;
-	private final QuestHelperPlugin questHelperPlugin;
+	private final QuestWeaverPlugin questHelperPlugin;
 
 	private final JPanel stepsPanel = new JPanel();
 
@@ -69,7 +69,7 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 	private final QuestHelper questHelper;
 	private AbstractQuestSection lastHighlightedSection = null;
 	private final boolean draggable;
-	public QuestSectionSection(QuestOverviewPanel questOverviewPanel, TopLevelPanelDetails panelDetails, QuestStep currentStep, QuestManager questManager, QuestHelperPlugin questHelperPlugin)
+	public QuestSectionSection(QuestOverviewPanel questOverviewPanel, TopLevelPanelDetails panelDetails, QuestStep currentStep, QuestManager questManager, QuestWeaverPlugin questHelperPlugin)
 	{
 		this.questOverviewPanel = questOverviewPanel;
 		this.panelDetails = panelDetails;

@@ -88,6 +88,11 @@ public class QuestContainerManager
         }
     }
 
+    public static void clear()
+    {
+        orderedListOfContainers.forEach(container -> container.update(-1, new Item[0]));
+    }
+
     public static void updateInventory(Client client)
     {
         ItemContainer invContainer = client.getItemContainer(InventoryID.INV);

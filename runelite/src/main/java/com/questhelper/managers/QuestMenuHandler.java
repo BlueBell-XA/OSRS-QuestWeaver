@@ -89,9 +89,9 @@ public class QuestMenuHandler
 			"Easy"
 		};
 
-	private static final String MENUOP_QUESTHELPER = "Quest Helper";
+	private static final String MENUOP_QUESTHELPER = "QuestWeaver";
 	private static final String MENUOP_GENERICHELPER = "Helper";
-	private static final String MENUOP_STOPHELPER = "Stop Quest Helper";
+	private static final String MENUOP_STOPHELPER = "Stop QuestWeaver";
 
 	/**
 	 * Starts up the quest helper for the given quest name.
@@ -348,7 +348,7 @@ public class QuestMenuHandler
 		}
 		else
 		{
-			questManager.shutDownQuest(true);
+			questManager.stopManualGuide();
 		}
 	}
 }

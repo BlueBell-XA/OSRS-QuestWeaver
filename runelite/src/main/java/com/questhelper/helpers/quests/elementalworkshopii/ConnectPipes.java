@@ -24,7 +24,7 @@
  */
 package com.questhelper.helpers.quests.elementalworkshopii;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.gameval.InterfaceID;
@@ -43,7 +43,7 @@ public class ConnectPipes extends QuestStep
 
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWidgetOverlayHint(graphics, plugin);
 

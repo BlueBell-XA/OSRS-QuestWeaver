@@ -24,7 +24,7 @@
  */
 package com.questhelper.helpers.quests.scrambled;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.SimpleRequirement;
 import com.questhelper.steps.ConditionalStep;
@@ -174,7 +174,7 @@ public class EggSolver extends DetailedOwnerStep
 		}
 
 		@Override
-		public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+		public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 		{
 			super.makeWidgetOverlayHint(graphics, plugin);
 			var root = client.getWidget(InterfaceID.Jigsaw.UNIVERSE);

@@ -24,7 +24,7 @@
  */
 package com.questhelper.steps.widget;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.util.Text;
@@ -65,7 +65,7 @@ public class SpellWidgetHighlight extends AbstractWidgetHighlight
 	}
 
 	@Override
-	public void highlightChoices(Graphics2D graphics, Client client, QuestHelperPlugin questHelper)
+	public void highlightChoices(Graphics2D graphics, Client client, QuestWeaverPlugin questHelper)
 	{
 		var spellbookWidget = client.getWidget(InterfaceID.MAGIC_SPELLBOOK, SpellWidgetHighlight.SPELLBOOK_SPELL_LIST_CHILD_ID);
 		if (spellbookWidget == null || spellbookWidget.isHidden())

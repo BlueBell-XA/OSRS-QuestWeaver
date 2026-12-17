@@ -28,7 +28,7 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import com.google.inject.Inject;
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -373,7 +373,7 @@ public class DetailedQuestStep extends QuestStep
 	}
 
 	@Override
-	public void makeWorldOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (client.getLocalPlayer() == null)
 		{
@@ -425,7 +425,7 @@ public class DetailedQuestStep extends QuestStep
 	}
 
 	@Override
-	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldArrowOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (client.getLocalPlayer() == null)
 		{
@@ -439,7 +439,7 @@ public class DetailedQuestStep extends QuestStep
 	}
 
 	@Override
-	public void makeWorldLineOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWorldLineOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (client.getLocalPlayer() == null)
 		{
@@ -531,7 +531,7 @@ public class DetailedQuestStep extends QuestStep
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (hideRequirements)
 		{
@@ -560,7 +560,7 @@ public class DetailedQuestStep extends QuestStep
 		}
 	}
 
-	public void makeDirectionOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeDirectionOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		if (!hideMinimapLines && plugin.getConfig().showWorldLines())
 		{
@@ -672,7 +672,7 @@ public class DetailedQuestStep extends QuestStep
 	}
 
 	@Override
-	public void makeOverlayHint(PanelComponent panelComponent, QuestHelperPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
+	public void makeOverlayHint(PanelComponent panelComponent, QuestWeaverPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
 	{
 		super.makeOverlayHint(panelComponent, plugin, additionalText, new ArrayList<>());
 
@@ -1210,7 +1210,7 @@ public class DetailedQuestStep extends QuestStep
 		return mustBeFocusedOnNpcs == null || mustBeFocusedOnNpcs.isEmpty() || mustBeFocusedOnNpcs.contains(focusedNpc.getId());
 	}
 
-	private void highlightNPCs(Graphics2D graphics, QuestHelperPlugin plugin)
+	private void highlightNPCs(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		npcs.removeIf(npc -> npc.getId() == -1);
 

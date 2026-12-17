@@ -29,7 +29,7 @@
 package com.questhelper.bank.banktab;
 
 import com.google.common.primitives.Shorts;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.requirements.item.ItemRequirement;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
@@ -107,7 +107,7 @@ public class QuestBankTab
 	private QuestGrandExchangeInterface geButtonWidget;
 
 	@Inject
-	private QuestHelperPlugin questHelper;
+	private QuestWeaverPlugin questHelper;
 
 	@Inject
 	private PotionStorage potionStorage;

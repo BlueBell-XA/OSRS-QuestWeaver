@@ -1,57 +1,55 @@
-# Runelite Quest Helper plugin
+# QuestWeaver for RuneLite
 
-This plugin is intended to assist in completing quests, from showing you quest steps, where to go, items needed, puzzles solutions, and more.
+QuestWeaver combines a Lumbridge trip planner and embedded quest guides in one plugin. The itinerary starts with the Cook, hands off to Fred the Farmer, and returns to Cook's Assistant using the current in-game substep. The pack list updates from the signed-in character. Pick another quest in the embedded guide list to pause the itinerary and guide that quest. **Continue** restores the trip from live quest progress.
 
+## Run the development client
 
-## Using the Quest Helper
+Use JDK 21 and a local Gradle installation. This branch was tested with Gradle 9.7.1 and RuneLite 1.13.10. Run from the repository root in PowerShell:
 
-Firstly, download the Quest Helper from the Runelite Plugin Hub.
+```powershell
+gradle -p runelite clean build
+gradle -p runelite run '--args=--developer-mode --profile=QuestWeaver-dev'
+```
 
-You should then see the quest helper icon appear in the Runelite sidebar. You can click it to see a list of all quests which you've yet to complete. Select the icon quest you're wanting to do, and the helper for that quest will start up.
+The `run` task enables JVM assertions and starts the official RuneLite client dependency. `QuestWeaverDevClient` registers the one local plugin before calling the RuneLite entry point. This follows the [Plugin Hub example](https://github.com/runelite/example-plugin) and the [developer tools guide](https://github.com/runelite/runelite/wiki/Using-the-client-developer-tools). For IntelliJ, import `runelite/build.gradle` as a Gradle project, select JDK 21 as the Gradle JVM, and run the same task.
 
-![](https://user-images.githubusercontent.com/41973452/234351938-0db43249-7f0c-4e7c-8bb3-8ca2fa294f04.png)
+On the Windows development machine, Gradle 9.7.1 is cached. This command uses that copy when `gradle` is absent from PATH:
 
-Once the quest is started, the sidebar will change to show the requirements for the quest, as well as listing all the steps you'll need to complete to finish the quest. In the top-left corner the current step is displayed. The world map will display an arrow to where you need to go, the minimap an arrow to the location, and the object, NPC, or tile you need to go to will be highlighted as seen below.
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.10'
+$gradle = Get-ChildItem "$env:USERPROFILE\.gradle\wrapper\dists\gradle-9.7.1-all" -Recurse -Filter gradle.bat |
+    Select-Object -First 1 -ExpandProperty FullName
+& $gradle -p runelite run '--args=--developer-mode --profile=QuestWeaver-dev'
+```
 
-![](https://user-images.githubusercontent.com/41973452/234352011-145fa8b9-d978-4dd7-a88f-28f1e21e13f8.png)
+For a Jagex Account, open the development client's Jagex auth panel, choose **Add Jagex Account**, sign in there, select a character and choose **Play Now**. Use an account with both Lumbridge quests unfinished for the full smoke test. [RuneLite Jagex account guide](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts)
 
-At this stage, simply follow the steps until you've completed the quest!
+If RuneLite rejects the pinned build after a game update, run the build and smoke test with `-PruneLiteVersion=latest.release` and record the client version reported on launch. For example, `gradle -p runelite -PruneLiteVersion=latest.release run`.
 
-## Other plugins
+## Logged-in smoke test
 
-Quest Helper works together with other plugins to give a nice unified experience while questing.
+1. Open QuestWeaver's sidebar. Check that it prompts **Open your bank once**. With both quests untouched, the remaining stops should show Cook, Fred, Cook.
+2. Bank at least 20 unnoted balls of wool, a bucket of milk and a pot of flour. Leave the egg unbanked and out of your inventory. Open the bank. Check **Withdraw** for the banked items and **Obtain** for the egg. Withdraw manually, close the bank and check **Keep** for the carried supplies. The closed bank should yield no **Withdraw** lines.
+3. Click **Continue**. Check the Cook target in the detailed sidebar, in-world and on the map. Speak to the Cook and accept the quest. Check that the next tick selects Fred and clears the Cook's target. Deliver the wool to Fred. A partial hand-in should lower the pack quantity without moving past Fred.
+4. Check that Fred's target clears and that the Cook's Assistant guide returns at the missing ingredient, with the map marker and in-world highlight. Collect the egg and finish Cook's Assistant. Verify the sidebar detects completion and clears the guide.
+5. Repeat the resume check by logging out after accepting Cook's Assistant or after a partial wool hand-in. On login, verify progress reflects the character's current quests and inventory. If Cook's Assistant resumes with an ambiguous hand-in, ask the Cook what remains and use **Confirm Cook's list** once. Check that the guide uses the remaining ingredients.
+6. Try **Pause**, **Skip stop**, **Restore skipped** and **Continue**. Start a different quest in the guide list. Log out during an active guide, disable QuestWeaver, and confirm the step, map point and overlays clear. Sign in as a second character and verify its own progress, bank status and settings.
+7. In the development profile, enable stock Quest Helper if installed. Check that QuestWeaver displays its conflict notice and clears its guidance. Disable stock Quest Helper and verify QuestWeaver resumes the selected itinerary. Check a nearly full backpack and an Ironman account before expanding the itinerary.
 
-### Not Enough Runes
+## Coverage and evidence
 
-If you have the [Not Enough Runes](https://runelite.net/plugin-hub/show/not-enough-runes) plugin installed, you can
-right-click item requirements and click `Go to NER...` to look that item up in Not Enough Runes.
+- **Cape catalogue** has embedded guide entries for 191 of the 192 Cape entries in this checkout's reference snapshot. Learning the Ropes lacks an embedded guide. Catalogue matching checks IDs and named varbit-backed guides.
+- **Prerequisite and reward planning** covers 6 Cape entries in the Slayer forecast. The plan uses exact XP, reviewed quests and skill gates, fixed rewards and the opt-in X Marks the Spot lamp. The Path of Glouphrie Slayer requirement is the target. Other quests remain available as guide handoffs.
+- **Step-level weaving** covers 2 Cape quests in automated replays. The replays cover Cook → Fred → Cook, manual progress, a relog, profile switching, guide cleanup, unknown bank, inventory pressure and an Ironman pack. Signed-in observations are recorded separately in [verification.md](verification.md).
 
-![](./images/not-enough-runes-01.png)
+The baseline replay gives the same character the same set of materials and objectives in Cook → Cook → Fred order. Both routes can complete with one bank preparation in that fixture. Walk and completion times remain unmeasured.
 
-### Shortest Path
+## Upstream and data provenance
 
-If you have the [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) plugin installed, you can enable the
-the "Use 'Shortest Path' plugin" in the Quest Helper config.
+[Plugin Hub's Quest Helper manifest](https://github.com/runelite/plugin-hub/blob/master/plugins/quest-helper) pinned [Quest Helper b7cd9948b4c8ecadaa6856e5b9df5c089f75bc33](https://github.com/Zoinkwiz/quest-helper/tree/b7cd9948b4c8ecadaa6856e5b9df5c089f75bc33) when imported. Local commit `44be4a9` keeps the upstream source, documentation and resources in one tree. The upstream Gradle wrapper JAR was excluded from Git. Use installed Gradle. [Upstream BSD 2-Clause licence](LICENSE)
 
-![](./images/shortest-path-01.png)
+The original quest scripts, panel, icons, map arrows and other PNGs come from that revision. The pin has no separate asset licence file. Keep its notices and verify rights to any third-party or game-derived artwork before distribution. The JAR includes the upstream licence. The Windows reference files under [Data](../Data/README.md) contain OSRS Wiki-derived material under CC BY-NC-SA 3.0, with author and revision provenance recorded there. The Java runtime does not package those files. The catalogue coverage test reads the local reference snapshot only during testing. [OSRS Wiki licensing](https://meta.weirdgloop.org/w/Licensing)
 
-Next time you start a quest, the Shortest Path plugin will help you take the shortest path to the destination.
+The Java planner uses reviewed facts from the upstream helper definitions and the reference fixtures for [Cook's Assistant](https://oldschool.runescape.wiki/index.php?oldid=15421926), [Sheep Shearer](https://oldschool.runescape.wiki/index.php?oldid=15421927), [Perilous Moons](https://oldschool.runescape.wiki/index.php?oldid=15422216), [Shadows of Custodia](https://oldschool.runescape.wiki/index.php?oldid=15391626), [The Heart of Darkness](https://oldschool.runescape.wiki/index.php?oldid=15391669), [A Porcine of Interest](https://oldschool.runescape.wiki/index.php?oldid=15367468), [The Path of Glouphrie](https://oldschool.runescape.wiki/index.php?oldid=15374620) and the [X Marks the Spot lamp](https://oldschool.runescape.wiki/w/Antique_lamp_(X_Marks_the_Spot)). The checked-in model is the only source of runtime itinerary and forecast rules.
 
-![](./images/shortest-path-02.png)
-
-You can configure what teleportation methods, or the aesthetic of the path in the Shortest Path config.
-
-## Help and discussion
-
-If you've experienced an issue with a quest helper, or have a recommendation on how to improve it, please [create an issue](https://github.com/Zoinkwiz/quest-helper/issues/new) with the relevant details.
-
-In addition, there's a [Discord](https://discord.gg/XCfwNnz6RB) you can use for discussion and raising issues.
-
-## Contributing
-
-Check out the [Contribution Guide](https://github.com/Zoinkwiz/quest-helper/wiki/Contribution-guide) for help with making changes and adding your own helpers.
-
-## Donating
-
-If you'd like to donate to help support development, there is a [Patreon](https://www.patreon.com/zoinkwiz) you can use,
-or a [PayPal](https://paypal.com/donate?hosted_button_id=HSSLPZCSZELDW) for one-off donations.
+QuestWeaver's trip settings are local and keyed to RuneLite's RuneScape profile. Only trip preferences and confirmed Cook hand-ins are persisted. Exact XP, equipment, inventory and the current bank are read from RuneLite during play. The bank list uses account-local observations while the bank widget is open.

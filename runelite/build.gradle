@@ -13,8 +13,8 @@ repositories {
 	mavenCentral()
 }
 
-def runeLiteVersion = "latest." + (project.hasProperty("use.snapshot") ? "integration" : "release")
-def pluginMainClass = 'com.questhelper.QuestHelperPluginTest'
+def runeLiteVersion = project.findProperty('runeLiteVersion') ?: '1.13.10'
+def pluginMainClass = 'com.questweaver.QuestWeaverDevClient'
 
 dependencies {
 	compileOnly group: 'net.runelite', name:'client', version: runeLiteVersion
@@ -32,6 +32,7 @@ dependencies {
 	testImplementation group: "org.junit.jupiter", name: "junit-jupiter-api", version: junitVersion
 	testImplementation group: "org.junit.jupiter", name: "junit-jupiter-params", version: junitVersion
 	testImplementation group: "org.junit.jupiter", name: "junit-jupiter-engine", version: junitVersion
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.5.2"
 
 	testImplementation "org.mockito:mockito-core:5.17.0"
 	testImplementation(group: 'com.google.inject.extensions', name:'guice-testlib', version: "4.1.0") {
@@ -39,8 +40,12 @@ dependencies {
 	}
 }
 
-group = 'com.questhelper'
-version = '4.19.0'
+group = 'com.questweaver'
+version = '0.1.0'
+
+tasks.jar {
+	from 'LICENSE'
+}
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
@@ -54,7 +59,6 @@ tasks.withType(Test).configureEach {
 			"-XX:ReservedCodeCacheSize=512m",
 			"-XX:MaxMetaspaceSize=1g"
 	]
-	testLogging.showStandardStreams = true
 }
 
 tasks.test {

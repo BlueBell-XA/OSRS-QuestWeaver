@@ -25,7 +25,7 @@
 package com.questhelper.steps;
 
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.ConfigRequirement;
 import com.questhelper.requirements.ManualRequirement;
@@ -110,7 +110,7 @@ public class PuzzleWrapperStep extends ConditionalStep
 	}
 
 	@Override
-	public void makeOverlayHint(PanelComponent panelComponent, QuestHelperPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
+	public void makeOverlayHint(PanelComponent panelComponent, QuestWeaverPlugin plugin, @NonNull List<String> additionalText, @NonNull List<Requirement> additionalRequirements)
 	{
 		if (currentStep != null && questHelperConfig.solvePuzzles())
 		{

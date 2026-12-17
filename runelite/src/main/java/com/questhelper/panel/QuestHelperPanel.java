@@ -25,7 +25,7 @@
 package com.questhelper.panel;
 
 import com.questhelper.QuestHelperConfig;
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.config.RewardFiltering;
 import com.questhelper.config.SkillFiltering;
 import com.questhelper.managers.QuestManager;
@@ -93,6 +93,7 @@ public class QuestHelperPanel extends PluginPanel
 	private final FixedWidthPanel questListPanel = new FixedWidthPanel();
 	private final FixedWidthPanel questListWrapper = new FixedWidthPanel();
 	private final JScrollPane scrollableContainer;
+	private final JPanel introDetailsPanel = new JPanel(new BorderLayout());
 	private final CardLayout viewportLayout = new CardLayout();
 	private final JPanel viewportContent = new JPanel(viewportLayout)
 	{
@@ -115,7 +116,7 @@ public class QuestHelperPanel extends PluginPanel
 
 	private final ArrayList<QuestSelectPanel> questSelectPanels = new ArrayList<>();
 
-	QuestHelperPlugin questHelperPlugin;
+	QuestWeaverPlugin questHelperPlugin;
 
 	QuestManager questManager;
 
@@ -141,7 +142,12 @@ public class QuestHelperPanel extends PluginPanel
 		EXPANDED_ICON = Icon.EXPANDED.getIcon();
 	}
 
-	public QuestHelperPanel(QuestHelperPlugin questHelperPlugin, QuestManager questManager, ConfigManager configManager)
+	public void setTripPanel(JPanel tripPanel)
+	{
+		introDetailsPanel.add(tripPanel, BorderLayout.CENTER);
+	}
+
+	public QuestHelperPanel(QuestWeaverPlugin questHelperPlugin, QuestManager questManager, ConfigManager configManager)
 	{
 		super(false);
 
@@ -158,7 +164,7 @@ public class QuestHelperPanel extends PluginPanel
 		titlePanel.setLayout(new BorderLayout());
 
 		JTextArea title = JGenerator.makeJTextArea();
-		title.setText("Quest Helper");
+		title.setText("QuestWeaver");
 		title.setForeground(Color.WHITE);
 		titlePanel.add(title, BorderLayout.WEST);
 
@@ -467,8 +473,6 @@ public class QuestHelperPanel extends PluginPanel
 
 
 		// Finishing off head panel
-		JPanel introDetailsPanel = new JPanel();
-		introDetailsPanel.setLayout(new BorderLayout());
 		introDetailsPanel.add(titlePanel, BorderLayout.NORTH);
 		introDetailsPanel.add(searchQuestsPanel, BorderLayout.SOUTH);
 

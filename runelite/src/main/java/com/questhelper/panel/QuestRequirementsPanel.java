@@ -25,7 +25,7 @@
  */
 package com.questhelper.panel;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.managers.QuestManager;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
@@ -255,7 +255,7 @@ public class QuestRequirementsPanel extends JPanel
 		revalidate();
 	}
 
-	public void update(Client client, QuestHelperPlugin questHelperPlugin)
+	public void update(Client client, QuestWeaverPlugin questHelperPlugin)
 	{
 		int numActive = 0;
 

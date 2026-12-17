@@ -1,6 +1,6 @@
 package com.questhelper.overlays;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -12,10 +12,16 @@ import java.awt.*;
 
 public class QuestHelperMinimapOverlay extends Overlay
 {
-	private final QuestHelperPlugin plugin;
+	@Override
+	public String getName()
+	{
+		return "QuestWeaver." + super.getName();
+	}
+
+	private final QuestWeaverPlugin plugin;
 
 	@Inject
-	public QuestHelperMinimapOverlay(QuestHelperPlugin plugin)
+	public QuestHelperMinimapOverlay(QuestWeaverPlugin plugin)
 	{
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ALWAYS_ON_TOP);

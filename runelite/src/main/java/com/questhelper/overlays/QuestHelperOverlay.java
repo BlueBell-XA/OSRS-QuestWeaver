@@ -27,7 +27,7 @@
  */
 package com.questhelper.overlays;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPanel;
@@ -39,12 +39,18 @@ import java.util.ArrayList;
 
 public class QuestHelperOverlay extends OverlayPanel
 {
+	@Override
+	public String getName()
+	{
+		return "QuestWeaver." + super.getName();
+	}
+
 	public static final Color TITLED_CONTENT_COLOR = new Color(190, 190, 190);
 
-	private final QuestHelperPlugin plugin;
+	private final QuestWeaverPlugin plugin;
 
 	@Inject
-	public QuestHelperOverlay(QuestHelperPlugin plugin)
+	public QuestHelperOverlay(QuestWeaverPlugin plugin)
 	{
 		this.plugin = plugin;
 		setLayer(OverlayLayer.UNDER_WIDGETS);

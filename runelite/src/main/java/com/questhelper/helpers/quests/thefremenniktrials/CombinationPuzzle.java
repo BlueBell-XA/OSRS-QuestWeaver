@@ -26,7 +26,7 @@
 package com.questhelper.helpers.quests.thefremenniktrials;
 
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.ObjectStep;
 import net.runelite.api.coords.WorldPoint;
@@ -136,7 +136,7 @@ public class CombinationPuzzle extends ObjectStep
 	}
 
 	@Override
-	public void makeWidgetOverlayHint(Graphics2D graphics, QuestHelperPlugin plugin)
+	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
 		super.makeWidgetOverlayHint(graphics, plugin);
 		for (Map.Entry<Integer, Integer> entry : highlightButtons.entrySet())

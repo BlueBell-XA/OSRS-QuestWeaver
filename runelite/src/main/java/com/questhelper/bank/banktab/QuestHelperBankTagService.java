@@ -24,7 +24,7 @@
  */
 package com.questhelper.bank.banktab;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.item.ItemRequirements;
@@ -46,7 +46,7 @@ import java.util.stream.Collectors;
 public class QuestHelperBankTagService
 {
 	@Inject
-	private QuestHelperPlugin plugin;
+	private QuestWeaverPlugin plugin;
 
 	@Inject
 	private Client client;

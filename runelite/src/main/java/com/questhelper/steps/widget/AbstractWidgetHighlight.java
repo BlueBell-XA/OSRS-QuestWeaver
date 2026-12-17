@@ -24,7 +24,7 @@
  */
 package com.questhelper.steps.widget;
 
-import com.questhelper.QuestHelperPlugin;
+import com.questhelper.QuestWeaverPlugin;
 import net.runelite.api.Client;
 import net.runelite.api.widgets.Widget;
 
@@ -32,9 +32,9 @@ import java.awt.*;
 
 public abstract class AbstractWidgetHighlight
 {
-	public abstract void highlightChoices(Graphics2D graphics, Client client, QuestHelperPlugin questHelper);
+	public abstract void highlightChoices(Graphics2D graphics, Client client, QuestWeaverPlugin questHelper);
 
-	protected void highlightWidget(Graphics2D graphics, QuestHelperPlugin questHelper, Widget widgetToHighlight)
+	protected void highlightWidget(Graphics2D graphics, QuestWeaverPlugin questHelper, Widget widgetToHighlight)
 	{
 		if (widgetToHighlight == null) {
 			return;
