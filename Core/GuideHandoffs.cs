@@ -6,7 +6,10 @@ public record GuideSuggestion(Quest Quest, int TrainingXpSaved)
         Quest.Facts is { RequirementsFieldFound: true, StructuredSkillGates: not null };
 }
 
-public record GuideReward(Quest Quest, Award[] Fixed, LampRecommendation[] Choices, int TrainingXpSaved, int Stage = 0);
+public record GuideReward(Quest Quest, Award[] Fixed, LampRecommendation[] Choices, int TrainingXpSaved, int Stage = 0)
+{
+    public bool HasXp => Fixed.Length > 0 || Choices.Length > 0;
+}
 
 public static class GuideHandoffs
 {
@@ -108,25 +111,49 @@ public static class GuideHandoffs
                 return (best.Quest, Level: Planner.BaseLevelNeeded(best.Gate, access));
             });
 
-        var projected = new List<GuideReward>();
+        var byName = candidates.Where(candidate => candidate.HasParsedRequirements)
+            .GroupBy(candidate => Catalogue.Normalize(candidate.Quest.Name))
+            .ToDictionary(group => group.Key, group => group.First());
+        var prerequisites = RewardPrerequisites();
+        int startingPoints = points;
+        var projected = new List<(GuideReward Reward, int Points)>();
         for (int stage = 0; ; stage++)
         {
-            var ready = candidates.Where(option => option.HasParsedRequirements &&
-                !reached.Contains(Catalogue.Normalize(option.Quest.Name)) &&
-                KnownBlock(option.Quest.Facts, points, balance, reached) == null).ToArray();
+            var ready = byName.Where(option => !reached.Contains(option.Key) &&
+                KnownBlock(option.Value.Quest.Facts, points, balance, reached) == null)
+                .Select(option => option.Value).ToArray();
             var wave = PlanStage(ready);
             if (wave.Length == 0) break;
 
-            // Only useful reward sources enter this projection. Their XP and
-            // completion can open the next wave, never their own gates.
+            // A named prerequisite can advance the chain even if its reward
+            // is irrelevant to the current skill gaps.
             foreach (var reward in wave)
             {
-                points += QuestPoints.ForCompletion(reward.Quest, reached, catalogue.Entries);
+                int earned = QuestPoints.ForCompletion(reward.Quest, reached, catalogue.Entries);
+                points += earned;
                 reached.Add(Catalogue.Normalize(reward.Quest.Name));
-                projected.Add(reward with { Stage = stage });
+                projected.Add((reward with { Stage = stage }, earned));
             }
         }
-        return [.. projected];
+        return KeepRewardPaths(projected, startingPoints);
+
+        HashSet<string> RewardPrerequisites()
+        {
+            var relevant = byName.Values.Where(candidate =>
+                candidate.Quest.Facts!.FixedRewards.Any(award => Gap(award.Skill) > 0) ||
+                ReviewedChoice(candidate.Quest)?.Options.Any(skill => Gap(skill) > 0) == true);
+            var pending = new Stack<string>(relevant.SelectMany(candidate => Planner.Requirements(candidate.Quest))
+                .Select(Catalogue.Normalize));
+            var names = new HashSet<string>();
+            while (pending.TryPop(out var key))
+            {
+                if (completed.Contains(key) || !byName.TryGetValue(key, out var prerequisite) || !names.Add(key))
+                    continue;
+                foreach (var requirement in Planner.Requirements(prerequisite.Quest))
+                    pending.Push(Catalogue.Normalize(requirement));
+            }
+            return names;
+        }
 
         GuideReward[] PlanStage(GuideSuggestion[] ready)
         {
@@ -161,7 +188,7 @@ public static class GuideHandoffs
                 }
                 rewards[index] = source with { Choices = [.. choices], TrainingXpSaved = saved };
             }
-            return rewards.Where(reward => reward.Fixed.Length > 0 || reward.Choices.Length > 0)
+            return rewards.Where(reward => reward.HasXp || prerequisites.Contains(Catalogue.Normalize(reward.Quest.Name)))
                 .OrderByDescending(reward => reward.TrainingXpSaved).ToArray();
         }
 
@@ -185,6 +212,33 @@ public static class GuideHandoffs
             balance[key] = (int)Math.Min(200_000_000, (long)current + award.Xp);
             return saved;
         }
+    }
+
+    private static GuideReward[] KeepRewardPaths(List<(GuideReward Reward, int Points)> projected, int startingPoints)
+    {
+        var retained = projected.Where(entry => entry.Reward.HasXp)
+            .Select(entry => Catalogue.Normalize(entry.Reward.Quest.Name)).ToHashSet();
+        if (retained.Count == 0) return [];
+
+        // Walk backwards so a newly retained prerequisite can in turn keep
+        // its own earlier prerequisites and any required point sources.
+        foreach (var (reward, _) in projected.AsEnumerable().Reverse())
+        {
+            if (!retained.Contains(Catalogue.Normalize(reward.Quest.Name))) continue;
+            retained.UnionWith(Planner.Requirements(reward.Quest).Select(Catalogue.Normalize));
+            int pointsNeeded = (reward.Quest.Facts?.MinimumQuestPoints ?? 0) - startingPoints;
+            if (pointsNeeded <= 0) continue;
+            var earlier = projected.TakeWhile(entry => entry.Reward.Stage < reward.Stage).Where(entry => entry.Points > 0);
+            pointsNeeded -= earlier.Where(entry => retained.Contains(Catalogue.Normalize(entry.Reward.Quest.Name)))
+                .Sum(entry => entry.Points);
+            foreach (var entry in earlier)
+            {
+                if (pointsNeeded <= 0) break;
+                if (retained.Add(Catalogue.Normalize(entry.Reward.Quest.Name))) pointsNeeded -= entry.Points;
+            }
+        }
+        return projected.Where(entry => retained.Contains(Catalogue.Normalize(entry.Reward.Quest.Name)))
+            .Select(entry => entry.Reward).ToArray();
     }
 
     public static Quest[] MissingPrerequisites(Quest target, Catalogue catalogue, Snapshot snapshot, Preferences preferences)

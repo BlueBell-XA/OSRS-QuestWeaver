@@ -825,6 +825,7 @@ public partial class MainWindow : Window
                     foreach (var source in stage)
                     {
                         AddGuideDetailsButton(xp, source.Quest, "View " + source.Quest.Name);
+                        if (!source.HasXp) IconLine(xp, "→", "Needed for a reward quest below");
                         foreach (var award in source.Fixed.GroupBy(award => award.Skill))
                             IconLine(xp, "+", $"{award.Key} · {award.Sum(a => a.Xp):N0} XP");
                         ShowChoices(xp, source.Choices);

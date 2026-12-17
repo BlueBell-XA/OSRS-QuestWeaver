@@ -2159,6 +2159,36 @@ Check(Planner.Build(handoffChain, cookingExport, earlyPrefs, now) is
     unblockedHandoff == farmingHandoff,
     "The guide chain advances to the next real handoff when RuneLite exports its prerequisite");
 
+var questBridge = new Quest("test:quest-bridge", "Reward quest prerequisite", true, RuneLiteId: 20800,
+    Facts: new([], [], [], 1, true, StructuredSkillGates: []), ListedQuestPoints: 1);
+var pointBridge = questBridge with { Key = "test:point-bridge", Name = "Quest-point prerequisite", RuneLiteId = 20801,
+    ListedQuestPoints = 2 };
+var unrelatedBridge = questBridge with { Key = "test:irrelevant-bridge", Name = "Unrelated prerequisite", RuneLiteId = 20802,
+    ListedQuestPoints = 0 };
+var bridgedReward = farmingHandoff with { Facts = farmingHandoff.Facts! with
+    { SkillGates = [], StructuredSkillGates = [], Prerequisites = [questBridge.Name], MinimumQuestPoints = 3 } };
+var distantReward = bridgedReward with { Key = "test:distant-reward", Name = "Distant reward", RuneLiteId = 20803,
+    Facts = bridgedReward.Facts! with
+    { Prerequisites = [pointBridge.Name, unrelatedBridge.Name], MinimumQuestPoints = 100 } };
+var bridgedCatalogue = new Catalogue(
+    [questBridge, pointBridge, unrelatedBridge, bridgedReward, distantReward, guideTrainingTarget], null);
+var bridgedProfile = handoffProfile with { Quests = handoffProfile.Quests with { Data = bridgedCatalogue.Entries.Select(q =>
+    new Progress(q.RuneLiteId!.Value, q.Name, QuestState.NOT_STARTED)).ToArray() } };
+var bridgedPlan = Planner.Build(bridgedCatalogue, bridgedProfile, earlyPrefs, now);
+Check(bridgedPlan.Trips.Length == 0 &&
+    bridgedPlan.GuideRewards.Where(reward => reward.Stage == 0 && !reward.HasXp).Select(reward => reward.Quest)
+        .ToHashSet().SetEquals([questBridge, pointBridge]) &&
+    bridgedPlan.GuideRewards.Where(reward => reward.Stage == 1 && reward.TrainingXpSaved == 83)
+        .Select(reward => reward.Quest).SequenceEqual([bridgedReward]) &&
+    bridgedPlan.GuideRewards.Length == 3 &&
+    bridgedPlan.NextGuide?.Quest is { } firstBridge && (firstBridge == questBridge || firstBridge == pointBridge),
+    "Keep the zero-XP prerequisite and required point source for a reachable reward, omitting unrelated quest chains");
+var noPointExport = bridgedProfile with { Quests = bridgedProfile.Quests with
+    { Data = bridgedProfile.Quests.Data!.Where(q => q.Id != pointBridge.RuneLiteId).ToArray() } };
+Check(Planner.Build(bridgedCatalogue, noPointExport, earlyPrefs, now)
+        is { GuideRewards.Length: 0, NextTraining.Xp: 83, Trips.Length: 0 },
+    "A projected guide reward must wait if a required point source has no export");
+
 var legends = catalogue.Entries.Single(q => q.Name == "Legends' Quest");
 var favour = catalogue.Entries.Single(q => q.Name == "One Small Favour");
 var xpGoal = new Quest("test:reward-first", "Agility gate", true, RuneLiteId: 20726,
