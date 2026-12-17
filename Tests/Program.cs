@@ -2314,6 +2314,33 @@ try
         rollback.Quests.Data!.Single(q => q.Id == 119).State == QuestState.IN_PROGRESS,
         "An out-of-order export cannot overwrite a more recent last-known-good quest state");
 
+    var relogAt = now.AddMinutes(5);
+    stats["reason"] = "initial_game_tick";
+    stats["exported_at"] = relogAt;
+    export["reason"] = "game_state_changed";
+    export["exported_at"] = relogAt;
+    await File.WriteAllTextAsync(statsFile, stats.ToJsonString());
+    await File.WriteAllTextAsync(questsFile, export.ToJsonString());
+    var afterRelog = await reader.Refresh();
+    var firstReadAfterRelog = await new ExportReader(temp).Refresh();
+    Check(!afterRelog.CoreSessionMismatch && afterRelog.Bank.Data is { Length: > 0 } &&
+        afterRelog.Bank.Message == "Before latest RuneLite login" &&
+        firstReadAfterRelog.Bank.Message == afterRelog.Bank.Message &&
+        !afterRelog.Bank.Fresh(relogAt, Snapshot.ContainerAge),
+        "A same-session login marker suspends earlier bank data even on a fresh QuestWeaver launch");
+    stats["reason"] = "stat_changed";
+    stats["exported_at"] = relogAt.AddSeconds(5);
+    export["reason"] = "manual_panel";
+    export["exported_at"] = relogAt.AddSeconds(5);
+    await File.WriteAllTextAsync(statsFile, stats.ToJsonString());
+    await File.WriteAllTextAsync(questsFile, export.ToJsonString());
+    Check((await reader.Refresh()).Bank.Message == "Before latest RuneLite login",
+        "Ordinary exports after a same-session relog preserve the observed login boundary");
+    bank["exported_at"] = relogAt.AddSeconds(10);
+    await File.WriteAllTextAsync(bankFile, bank.ToJsonString());
+    Check((await reader.Refresh()).Bank.Fresh(relogAt.AddSeconds(10), Snapshot.ContainerAge),
+        "A bank opened after the same-session login is confirmed again");
+
     var wikiHandler = new MockWiki();
     using var simulatedWiki = new HttpClient(wikiHandler);
     var wiki = new WikiCatalogue(simulatedWiki, Path.Combine(temp, "wiki.json"));

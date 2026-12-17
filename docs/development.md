@@ -4,7 +4,7 @@ Run `pwsh -File scripts/Build-Release.ps1` with the .NET 10 SDK. Pass `-Output a
 
 The packaged smoke test also checks that startup can produce a demo route while a Wiki refresh is pending. A simulated connection failure keeps a usable cache. A damaged cache and an invalid index response leave the bundled route available.
 
-The export watcher smoke replaces the connected folder at the same path and checks that the saved checkpoint survives. A separate case detaches the watchers during an inventory write and verifies that periodic reconciliation reads the export and reconnects. QuestWeaver reconciles the connected exports every 30 seconds while running.
+The export watcher smoke replaces the connected folder at the same path and checks that the saved checkpoint survives. A separate case detaches the watchers during an inventory write and verifies that periodic reconciliation reads the export and reconnects. QuestWeaver reconciles the connected exports every 30 seconds while running. The smoke also replays a second login within one RuneLite session. The older bank stops authorising withdrawals until a new bank export arrives.
 
 To check public catalogue discovery, run `dotnet run --project Tests -- --live-wiki`. To generate a replacement snapshot, add `--write-catalogue artifacts/wiki-live.json`. Review its added or removed titles and coverage before replacing `Data/wiki-index.json`. See [quest data and sources](../Data/README.md) for attribution.
 

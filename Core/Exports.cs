@@ -13,6 +13,8 @@ public record Item([property: JsonRequired] int Slot, [property: JsonRequired] i
     [property: JsonRequired] int Quantity, [property: JsonRequired] string Name);
 public record Dataset<T>(T? Data, DateTimeOffset? Time, string Message, string? SessionId = null) where T : class
 {
+    internal string? Reason { get; init; }
+
     public bool Fresh(DateTimeOffset now, TimeSpan age) =>
         Message == "Ready" && Time is { } time && time <= now.AddMinutes(5) && now - time <= age;
 }
@@ -54,6 +56,7 @@ public sealed class ExportReader(string folder)
     };
 
     private Snapshot? previous;
+    private (string Session, DateTimeOffset Time)? latestLogin;
 
     public async Task<Snapshot> Refresh(CancellationToken token = default)
     {
@@ -72,9 +75,25 @@ public sealed class ExportReader(string folder)
         // still be within the age limit while belonging to a different RuneLite session.
         var activeSession = state.Time >= progress.Time || progress.Time == null
             ? state.SessionId ?? progress.SessionId : progress.SessionId ?? state.SessionId;
+        RememberLogin(state, "initial_game_tick");
+        RememberLogin(progress, "game_state_changed");
+        var bankData = InSession(await bank, activeSession);
+        if (latestLogin is { } login && login.Session == activeSession && bankData is { Message: "Ready", Time: { } bankTime }
+            && bankData.SessionId == login.Session && bankTime < login.Time)
+            bankData = bankData with { Message = "Before latest RuneLite login" };
         return previous = new(InSession(state, activeSession), InSession(progress, activeSession),
-            InSession(await bank, activeSession), InSession(await inventory, activeSession),
+            bankData, InSession(await inventory, activeSession),
             InSession(await equipment, activeSession));
+
+        void RememberLogin<T>(Dataset<T> data, string loginReason) where T : class
+        {
+            // The plugin uses one session ID for its lifetime, so an observed
+            // login marker must survive later ordinary exports in that session.
+            if (activeSession != null && data is { Message: "Ready", Time: { } time } &&
+                data.SessionId == activeSession && data.Reason == loginReason && time <= DateTimeOffset.UtcNow.AddMinutes(5) &&
+                (latestLogin is not { } known || known.Session != activeSession || known.Time < time))
+                latestLogin = (activeSession, time);
+        }
     }
 
     private static Dataset<T> InSession<T>(Dataset<T> dataset, string? currentSession) where T : class =>
@@ -109,11 +128,13 @@ public sealed class ExportReader(string folder)
                 var time = root.GetProperty("exported_at").GetDateTimeOffset();
                 var sessionId = root.TryGetProperty("session_id", out var session) && session.ValueKind == JsonValueKind.String
                     ? session.GetString() : null;
+                var exportReason = root.TryGetProperty("reason", out var reason) && reason.ValueKind == JsonValueKind.String
+                    ? reason.GetString() : null;
                 var data = root.GetProperty(field).Deserialize<T>(Json);
                 if (data is null || !validate(data)) throw new JsonException();
                 if (last?.Time is { } lastTime && time < lastTime)
                     return last with { Message = "Older file · using last good export" };
-                return new(data, time, "Ready", sessionId);
+                return new(data, time, "Ready", sessionId) { Reason = exportReason };
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                 JsonException or KeyNotFoundException or InvalidOperationException or FormatException or NullReferenceException)

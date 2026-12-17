@@ -311,6 +311,20 @@ public partial class MainWindow
             if (snapshot?.Quests.Message != "Ready" || !HasCheckpoint() || !HasWoolWithdrawal() ||
                 !Summary.Text.Contains("Exports loaded", StringComparison.Ordinal)) return 52;
 
+            // A second login inside the same RuneLite process reuses its export session ID.
+            var relogAt = DateTimeOffset.UtcNow;
+            await Export("quests", new { ExportedAt = relogAt, SessionId = sessionId,
+                Reason = "game_state_changed", Quests = updated });
+            await Export("character", new { ExportedAt = relogAt, SessionId = sessionId,
+                Reason = "initial_game_tick", Stats = data.Stats.Data });
+            for (var i = 0; i < 50 && HasWoolWithdrawal(); i++) await Task.Delay(100);
+            if (!HasCheckpoint() || HasWoolWithdrawal() ||
+                !Datasets.Text.Contains("Bank (bank.json) · Before latest RuneLite login", StringComparison.Ordinal)) return 80;
+            await Export("bank", new { Kind = "bank", ExportedAt = DateTimeOffset.UtcNow, SessionId = sessionId,
+                Reason = "item_container_changed", Items = stockedBank });
+            for (var i = 0; i < 50 && !HasWoolWithdrawal(); i++) await Task.Delay(100);
+            if (!HasCheckpoint() || !HasWoolWithdrawal()) return 81;
+
             var datasets = new[] { "character", "quests", "bank", "inventory", "equipment" };
             var retired = Path.Combine(root, "Displaced anonymous fixture");
             var selectedBeforeReplacement = reader;
