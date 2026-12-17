@@ -368,7 +368,7 @@ public static class Planner
                 .ThenBy(o => o.Objective.Quest.Name, StringComparer.Ordinal).ToArray();
             if (choices.Length == 0)
             {
-                if (!projectTraining || NextTraining() is not { } train) break;
+                if (!projectTraining || RankTraining(TrainingTargets()).FirstOrDefault() is not { } train) break;
                 // Projection advances a copy of XP. Live planning still waits for a new export.
                 Credit(xp, train.Skill, train.Xp);
                 InferAccess(xp, unlocks);
@@ -536,16 +536,52 @@ public static class Planner
                     : $"Make room for the {stop.Region} stop or adjust the inventory slot reserve in Setup." +
                       (ledger.NonBankableSlots > 0 ? $" Slots occupied by lamps that cannot be banked: {ledger.NonBankableSlots}." : "")));
         }
-        var nextTraining = NextTraining();
-        var heldLamps = batch && !projectTraining && nextTraining != null
-            ? FindHeldLamps(catalogue, snapshot, prefs, now, nextTraining) : [];
-        var remainingTraining = nextTraining == null ? 0 : nextTraining.Xp - heldLamps.Sum(lamp => lamp.TrainingXpSaved);
         // Guide XP stays in a separate projection. Live trips wait for RuneLite.
         var guides = batch && !projectTraining
-            ? GuideHandoffs.Available(catalogue, snapshot, completed, qp, xp, nextTraining, region) : [];
-        var guideRewards = GuideHandoffs.PlanRewards(guides,
-            RewardGoals(needed.Where(q => positions.ContainsKey(q.Key))).ToArray(), xp, completed, unlocks,
-            prefs, nextTraining, remainingTraining);
+            ? GuideHandoffs.Available(catalogue, snapshot, completed, qp, xp, null, region) : [];
+        var trainingTargets = TrainingTargets();
+        var nextTraining = RankTraining(trainingTargets).FirstOrDefault();
+        HeldLampSuggestion[] heldLamps = [];
+        GuideReward[] guideRewards = [];
+        if (batch && !projectTraining)
+        {
+            var goals = RewardGoals(needed.Where(q => positions.ContainsKey(q.Key))).ToArray();
+            guideRewards = GuideHandoffs.PlanRewards(guides, goals, xp, completed, unlocks, prefs, null, 0);
+            var guideCredits = RewardCredits(guideRewards);
+            var candidateSkills = trainingTargets.SelectMany(gates => gates).Select(target => target.Skill)
+                .Distinct(StringComparer.Ordinal).ToArray();
+            var carried = CarriedLamps(catalogue, snapshot, prefs, now, candidateSkills);
+            var options = new Dictionary<(string Skill, int Gap), (HeldLampSuggestion[] Lamps, Dictionary<string, long> Credits)>();
+            foreach (var target in trainingTargets.SelectMany(gates => gates))
+            {
+                var key = (Skill: Name(target.Skill), Gap: target.Xp);
+                if (options.ContainsKey(key)) continue;
+                var lamps = FindHeldLamps(carried, target);
+                if (lamps.Length == 0)
+                {
+                    options.Add(key, (lamps, guideCredits));
+                    continue;
+                }
+                int lampXp = lamps.Sum(lamp => lamp.TrainingXpSaved);
+                var remainingRewards = GuideHandoffs.PlanRewards(guides, goals, xp, completed, unlocks,
+                    prefs, target, target.Xp - lampXp);
+                var credits = RewardCredits(remainingRewards);
+                credits[key.Skill] = credits.GetValueOrDefault(key.Skill) + lampXp;
+                options.Add(key, (lamps, credits));
+            }
+
+            // Rank by the XP still needed for every skill gate on the stop.
+            // Each option commits the carried lamps to just one skill, so
+            // a quest with multiple gates cannot spend the same lamp twice.
+            nextTraining = RankTraining(trainingTargets,
+                target => options[(Name(target.Skill), target.Xp)].Credits).FirstOrDefault();
+            if (nextTraining is { } targetSkill)
+            {
+                heldLamps = options[(Name(targetSkill.Skill), targetSkill.Xp)].Lamps;
+                guideRewards = GuideHandoffs.PlanRewards(guides, goals, xp, completed, unlocks,
+                    prefs, targetSkill, targetSkill.Xp - heldLamps.Sum(lamp => lamp.TrainingXpSaved));
+            }
+        }
         var nextGuide = guideRewards.FirstOrDefault(r => r.TrainingXpSaved > 0) is { } reward
             ? new GuideSuggestion(reward.Quest, reward.TrainingXpSaved) : guides.FirstOrDefault();
         // A nearby add-on must qualify now. Future checkpoints in the main
@@ -574,9 +610,9 @@ public static class Planner
                 .SelectMany(q => (q.Facts!.StructuredSkillGates ?? [])
                     .Select(gate => (q.Name, new Gate(gate.Skill, gate.Level)))));
 
-        Training? NextTraining()
+        List<Training[]> TrainingTargets()
         {
-            var targets = new List<(Training Next, int TotalMinutes, long TotalXp)>();
+            var targets = new List<Training[]>();
             foreach (var q in needed.Where(q => positions.ContainsKey(q.Key) && !completed.Contains(Name(q.Name))))
             {
                 var model = q.Route!;
@@ -600,13 +636,31 @@ public static class Planner
                     int delta = Experience.At(level) - xp[gates.Key];
                     if (delta > 0) deficits.Add(new(q.Name, gate.Skill, level, delta, delta / EstimatedXpPerMinute));
                 }
-                if (deficits.Count == 0) continue;
-                var next = deficits.OrderBy(t => t.Xp).ThenBy(t => t.Skill, StringComparer.Ordinal).First();
-                targets.Add((next, deficits.Sum(t => (int)Math.Ceiling(t.Minutes)), deficits.Sum(t => (long)t.Xp)));
+                if (deficits.Count > 0) targets.Add([.. deficits]);
             }
-            return targets.OrderBy(t => t.TotalMinutes).ThenBy(t => t.TotalXp)
-                .ThenBy(t => t.Next.Quest, StringComparer.Ordinal).FirstOrDefault().Next;
+            return targets;
         }
+    }
+
+    private static Dictionary<string, long> RewardCredits(GuideReward[] rewards) =>
+        rewards.SelectMany(source => source.Fixed.Select(award => (award.Skill, award.Xp))
+                .Concat(source.Choices.Select(choice => (choice.Award.Skill, choice.Award.Xp))))
+            .GroupBy(award => Name(award.Skill)).ToDictionary(skill => skill.Key, skill => skill.Sum(award => (long)award.Xp));
+
+    private static IEnumerable<Training> RankTraining(IEnumerable<Training[]> targets,
+        Func<Training, Dictionary<string, long>>? creditsFor = null)
+    {
+        return targets.SelectMany(gates => gates.Select(target =>
+            {
+                var credits = creditsFor?.Invoke(target);
+                long Remaining(Training gate) => Math.Max(0, gate.Xp - (credits?.GetValueOrDefault(Name(gate.Skill)) ?? 0));
+                return (Target: target, Minutes: gates.Sum(gate => (int)Math.Ceiling(Remaining(gate) / EstimatedXpPerMinute)),
+                    TotalXp: gates.Sum(Remaining), NextXp: Remaining(target));
+            }))
+            .OrderBy(option => option.Minutes).ThenBy(option => option.TotalXp)
+            .ThenBy(option => option.Target.Quest, StringComparer.Ordinal)
+            .ThenBy(option => option.NextXp).ThenBy(option => option.Target.Xp)
+            .ThenBy(option => option.Target.Skill, StringComparer.Ordinal).Select(option => option.Target);
     }
 
     private static Dictionary<(string Action, string Item), long> Acquisitions(IEnumerable<Line> lines) =>
@@ -716,29 +770,36 @@ public static class Planner
         if (xp.TryGetValue(key, out var current)) xp[key] = Math.Min(200_000_000, current + amount);
     }
 
-    private static HeldLampSuggestion[] FindHeldLamps(Catalogue catalogue, Snapshot data, Preferences prefs,
-        DateTimeOffset now, Training training)
+    private static (Quest Quest, int Xp, int Slot, string[] Skills)[] CarriedLamps(Catalogue catalogue,
+        Snapshot data, Preferences prefs, DateTimeOffset now, string[] skills)
     {
-        if (data is not { Stats: { Message: "Ready", Data: { } stats },
+        if (skills.Length == 0 || data is not { Stats: { Message: "Ready", Data: { } stats },
                 Quests: { Message: "Ready", Data: { } exports }, Inventory.Data: { } inventory } ||
-            data.CoreSessionMismatch || !data.ContainerFreshness(now).Inventory) return [];
+            inventory.Length == 0 || data.CoreSessionMismatch || !data.ContainerFreshness(now).Inventory) return [];
 
         // Use exported XP and completion here. A lamp from a projected
         // completion may already be accounted for by the route's own rewards.
         var completed = CompletedNames(catalogue, q => State(q, exports) == QuestState.FINISHED);
         var xp = stats.ToDictionary(pair => Name(pair.Key), pair => pair.Value.Experience);
         var access = (prefs.Unlocks ?? []).ToHashSet(StringComparer.Ordinal);
-        var candidates = catalogue.Entries.Where(q => q.Route?.Lamp is { ItemIds: not null } &&
+        return catalogue.Entries.Where(q => q.Route?.Lamp is { ItemIds: not null } &&
                 completed.Contains(Name(q.Name)))
             .Select(q => (Quest: q, Lamp: q.Route!.Lamp!))
-            .Where(source => source.Lamp.CanUse(training.Skill, xp, completed, access))
+            .Select(source => (source.Quest, source.Lamp,
+                Skills: skills.Where(skill => source.Lamp.CanUse(skill, xp, completed, access)).ToArray()))
+            .Where(source => source.Skills.Length > 0)
             .SelectMany(source => inventory.Where(item => item.Quantity == 1 && source.Lamp.ItemIds!.Contains(item.Id))
-                .Take(source.Lamp.Count).Select(item => (source.Quest, source.Lamp.Xp, item.Slot)))
+                .Take(source.Lamp.Count).Select(item => (source.Quest, source.Lamp.Xp, item.Slot, source.Skills)))
             .OrderBy(candidate => candidate.Xp).ThenBy(candidate => candidate.Quest.Key, StringComparer.Ordinal)
-            .ThenBy(candidate => candidate.Slot).DistinctBy(candidate => candidate.Slot).ToList();
+            .ThenBy(candidate => candidate.Slot).DistinctBy(candidate => candidate.Slot).ToArray();
+    }
 
+    private static HeldLampSuggestion[] FindHeldLamps((Quest Quest, int Xp, int Slot, string[] Skills)[] carried,
+        Training training)
+    {
         // Use the smallest lamp that closes the gap, or take the largest
         // available lamp and continue with the remaining XP.
+        var candidates = carried.Where(candidate => candidate.Skills.Contains(training.Skill, StringComparer.Ordinal)).ToList();
         var recommended = new List<HeldLampSuggestion>();
         int gap = training.Xp;
         while (gap > 0 && candidates.Count > 0)

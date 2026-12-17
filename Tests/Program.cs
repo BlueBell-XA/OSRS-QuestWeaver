@@ -1589,6 +1589,42 @@ Check(Planner.Build(twoLampCatalogue, oneLampLeft, earlyPrefs, now) is
     { Trips.Length: 0, NextTraining.Xp: 3_000, HeldLamps: [{ Xp: 2_500 }], GuideRewards: [{ TrainingXpSaved: 500 }] },
     "Remove a spent lamp after the new export without losing the remaining reward advice");
 
+var craftingAlternative = new Quest("test:crafting-alternative", "Crafting alternative", true, RuneLiteId: 20793,
+    Route: new("Crafting alternative", [new("Crafting", 30)], [], [], [new("finish", "Test", "Complete")]));
+var trainingAlternatives = twoLampCatalogue with { Entries = [.. twoLampCatalogue.Entries, craftingAlternative] };
+var alternativesProfile = twoLampProfile with
+{
+    Stats = twoLampProfile.Stats with { Data = new(twoLampProfile.Stats.Data!)
+        { ["Crafting"] = new(29, 29, Experience.At(30) - 100) } },
+    Quests = twoLampProfile.Quests with { Data =
+        [.. twoLampProfile.Quests.Data!, new(20793, craftingAlternative.Name, QuestState.NOT_STARTED)] }
+};
+var noCarriedRewards = alternativesProfile with { Inventory = alternativesProfile.Inventory with { Data = [] } };
+var rankedRewards = Planner.Build(trainingAlternatives, alternativesProfile, earlyPrefs, now);
+Check(Planner.Build(trainingAlternatives, noCarriedRewards, earlyPrefs, now).NextTraining
+        is { Quest: "Crafting alternative", Xp: 100 } &&
+    rankedRewards is { Trips.Length: 0, NextTraining.Quest: "Carried lamp check",
+        HeldLamps.Length: 2, GuideRewards: [{ TrainingXpSaved: 500 }] } &&
+    Feasibility.Validate(rankedRewards, alternativesProfile, earlyPrefs, now, trainingAlternatives).Length == 0,
+    "Available quest XP can make a larger raw skill gap cheaper than a smaller training target");
+
+var twoLampSkillGates = agilityLampGate with { Route = agilityLampGate.Route! with
+    { Gates = [new("Agility", 45), new("Cooking", 35)] } };
+var competingGates = twoLampCatalogue with { Entries = [tailLamps, twoLampSkillGates, craftingAlternative] };
+var oneFlexibleLamp = alternativesProfile with
+{
+    Stats = alternativesProfile.Stats with { Data = new(alternativesProfile.Stats.Data!)
+    {
+        ["Agility"] = new(44, 44, Experience.At(45) - 4_500),
+        ["Cooking"] = new(33, 33, Experience.At(35) - 4_500),
+        ["Crafting"] = new(27, 27, Experience.At(30) - 5_000)
+    } },
+    Inventory = oneLampLeft.Inventory
+};
+Check(Planner.Build(competingGates, oneFlexibleLamp, earlyPrefs, now)
+        is { NextTraining: { Quest: "Crafting alternative", Xp: 5_000 }, HeldLamps.Length: 0 },
+    "A single flexible lamp cannot make two separate skill gates cheaper at the same stop");
+
 var lampSpaceQuest = new Quest("test:lamp-space", "Lamp space check", true,
     Route: new("Lamp space check", [], [], [], [new("verify", "Test", "Pack food", [new("Lobster", 23)])]));
 var lampSpaceCatalogue = new Catalogue([lampSpaceQuest], null);
