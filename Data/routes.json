@@ -1,0 +1,3359 @@
+[
+  {
+    "name": "Enter the Abyss",
+    "gates": [],
+    "requires": ["Rune Mysteries"],
+    "rewards": [{ "skill": "Runecraft", "xp": 1000 }],
+    "points": 0,
+    "manual": true,
+    "unlocks": ["Abyss Runecraft access"],
+    "stops": [
+      {
+        "key": "wilderness-contact",
+        "region": "Edgeville",
+        "objective": "Meet the Mage of Zamorak by the river in the low-level Wilderness. Check your carried valuables and the guide before crossing the ditch.",
+        "guide_handoff": true,
+        "minutes": 4
+      },
+      {
+        "key": "varrock-reading",
+        "region": "Varrock",
+        "objective": "Meet the mage at the chapel, take the scrying orb and record the first essence-mine journey with Aubury.",
+        "produces": [{ "name": "Scrying orb", "ge": false }],
+        "minutes": 5
+      },
+      {
+        "key": "tower-reading",
+        "region": "Wizards’ Tower",
+        "objective": "Take the scrying orb on Sedridor’s essence-mine teleport.",
+        "needs": [{ "name": "Scrying orb", "consume": false, "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "ardougne-reading",
+        "region": "East Ardougne",
+        "objective": "Take the orb on Cromperty’s essence-mine teleport. If you already collected another valid reading, check the orb before making this leg.",
+        "needs": [{ "name": "Scrying orb", "consume": false, "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "return-orb",
+        "region": "Varrock",
+        "objective": "Return the orb to the mage at the chapel and confirm the miniquest rewards.",
+        "needs": [{ "name": "Scrying orb", "ge": false }],
+        "temporary_slots": 2,
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "Temple of the Eye",
+    "gates": [{ "skill": "Runecraft", "level": 10 }],
+    "requires": ["Enter the Abyss"],
+    "rewards": [{ "skill": "Runecraft", "xp": 5000 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["Guardians of the Rift"],
+    "stops": [
+      {
+        "key": "persten",
+        "region": "Al Kharid",
+        "objective": "Meet Wizard Persten and collect the eye amulet.",
+        "produces": [{ "name": "Eye amulet", "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "incantation",
+        "region": "Varrock",
+        "objective": "Get tea locally and meet the mage at the chapel. Follow the guide into the Abyss to get the incantation, then return to Persten.",
+        "needs": [
+          { "name": "Bucket of water" },
+          { "name": "Eye amulet", "consume": false, "ge": false }
+        ],
+        "produces": [{ "name": "Abyssal incantation", "ge": false }],
+        "temporary_slots": 1,
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "wizard-tower",
+        "region": "Wizards’ Tower",
+        "objective": "Show Sedridor the incantation, help the apprentices, then follow the guide through the temple and tutorial. Pick up a chisel and pickaxe on site if needed. The live XP export will include any XP gained during the tutorial.",
+        "needs": [
+          { "name": "Abyssal incantation", "consume": false, "ge": false },
+          { "name": "Eye amulet", "consume": false, "ge": false }
+        ],
+        "temporary_slots": 8,
+        "guide_handoff": true,
+        "minutes": 22
+      }
+    ]
+  },
+  {
+    "name": "The Lost Tribe",
+    "gates": [{ "skill": "Agility", "level": 13 }, { "skill": "Thieving", "level": 13 }, { "skill": "Mining", "level": 17 }],
+    "requires": ["Goblin Diplomacy", "Rune Mysteries"],
+    "rewards": [{ "skill": "Mining", "xp": 3000 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["Dorgesh-Kaan mine"],
+    "stops": [
+      {
+        "key": "cellar-brooch",
+        "region": "Lumbridge",
+        "objective": "Investigate the castle cellar and take the brooch. A covered light source can substitute for the candle. Follow the guide’s route in the tunnels.",
+        "needs": [
+          { "name": "Bronze pickaxe", "consume": false, "alternatives": ["Iron pickaxe", "Steel pickaxe", "Black pickaxe"] },
+          { "name": "Candle", "consume": false },
+          { "name": "Tinderbox", "consume": false }
+        ],
+        "produces": [{ "name": "Brooch", "ge": false }],
+        "minutes": 7
+      },
+      {
+        "key": "identify-brooch",
+        "region": "Varrock",
+        "objective": "Show Reldo the brooch and read the book on the goblin tribes.",
+        "needs": [{ "name": "Brooch", "consume": false, "ge": false }],
+        "temporary_slots": 1,
+        "minutes": 4
+      },
+      {
+        "key": "learn-greetings",
+        "region": "Goblin Village",
+        "objective": "Speak to the goblin generals and learn the two greetings.",
+        "needs": [{ "name": "Brooch", "consume": false, "ge": false }],
+        "minutes": 4
+      },
+      {
+        "key": "lumbridge-treaty",
+        "region": "Lumbridge",
+        "objective": "Use the guide for the tunnel route, the missing silverware and the treaty. Keep safe lighting and retain any H.A.M. clothing you want for Death to the Dorgeshuun.",
+        "needs": [
+          { "name": "Candle", "consume": false },
+          { "name": "Tinderbox", "consume": false }
+        ],
+        "temporary_slots": 6,
+        "guide_handoff": true,
+        "minutes": 12
+      }
+    ]
+  },
+  {
+    "name": "Tears of Guthix",
+    "gates": [{ "skill": "Firemaking", "level": 49 }, { "skill": "Crafting", "level": 20 }, { "skill": "Mining", "level": 20 }],
+    "requires": [],
+    "rewards": [{ "skill": "Crafting", "xp": 1000 }],
+    "points": 1,
+    "min_points": 43,
+    "manual": true,
+    "unlocks": ["Tears of Guthix minigame"],
+    "stops": [
+      {
+        "key": "juna-bowl",
+        "region": "Lumbridge",
+        "objective": "Bring a lit sapphire lantern and follow the guide to Juna and the magical rocks. Bring rope if using the swamp entrance for the first time. Keep the lantern for While Guthix Sleeps.",
+        "needs": [
+          { "name": "Sapphire lantern", "consume": false, "ge": false },
+          { "name": "Chisel", "consume": false },
+          { "name": "Bronze pickaxe", "consume": false, "worn": true, "alternatives": ["Iron pickaxe", "Steel pickaxe", "Black pickaxe", "Mithril pickaxe", "Adamant pickaxe", "Rune pickaxe", "Dragon pickaxe"] }
+        ],
+        "temporary_slots": 2,
+        "guide_handoff": true,
+        "minutes": 12
+      }
+    ]
+  },
+  {
+    "name": "Plague City",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Mining", "xp": 2425 }],
+    "points": 1,
+    "manual": true,
+    "stops": [
+      {
+        "key": "sewer-entry",
+        "region": "East Ardougne",
+        "objective": "Meet Edmond and Alrena, take Elena’s picture and prepare the sewer entrance. Mix the hangover cure before crossing into West Ardougne.",
+        "needs": [
+          { "name": "Dwellberries" },
+          { "name": "Bucket of water", "quantity": 4 },
+          { "name": "Rope" },
+          { "name": "Spade", "consume": false },
+          { "name": "Bucket of milk" },
+          { "name": "Chocolate dust" },
+          { "name": "Snape grass" }
+        ],
+        "produces": [
+          { "name": "Bucket", "quantity": 4 },
+          { "name": "Gas mask", "ge": false },
+          { "name": "Picture", "ge": false },
+          { "name": "Hangover cure", "ge": false }
+        ],
+        "minutes": 9
+      },
+      {
+        "key": "rescue-elena",
+        "region": "West Ardougne",
+        "objective": "Wear the gas mask and use the guide to find Elena with her picture, cure Bravek’s hangover and secure her release.",
+        "needs": [
+          { "name": "Gas mask", "consume": false, "ge": false, "worn": true },
+          { "name": "Picture", "consume": false, "ge": false },
+          { "name": "Hangover cure", "ge": false }
+        ],
+        "temporary_slots": 3,
+        "guide_handoff": true,
+        "minutes": 11
+      },
+      {
+        "key": "return-edmond",
+        "region": "East Ardougne",
+        "objective": "Return through the sewer and report to Edmond. Read the scroll if you want to unlock the spell.",
+        "produces": [{ "name": "Ardougne teleport scroll", "ge": false }],
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "Biohazard",
+    "gates": [],
+    "requires": ["Plague City"],
+    "rewards": [{ "skill": "Thieving", "xp": 1250 }],
+    "points": 3,
+    "unlocks": ["West Ardougne gate"],
+    "manual": true,
+    "stops": [
+      {
+        "key": "cross-wall",
+        "region": "East Ardougne",
+        "objective": "Start with Elena. Collect the bird supplies from Jerico, meet Omart and wear the gas mask before crossing the wall.",
+        "needs": [{ "name": "Gas mask", "consume": false, "ge": false, "worn": true }],
+        "temporary_slots": 3,
+        "minutes": 7
+      },
+      {
+        "key": "recover-distillator",
+        "region": "West Ardougne",
+        "objective": "Follow the guide at the Mourner HQ and retrieve Elena’s distillator. Bring gear to defeat the level 13 mourner.",
+        "produces": [{ "name": "Distillator", "ge": false }],
+        "temporary_slots": 4,
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "collect-samples",
+        "region": "East Ardougne",
+        "objective": "Return the distillator to Elena and collect the sample and three vials for Rimmington.",
+        "needs": [{ "name": "Distillator", "ge": false }],
+        "produces": [
+          { "name": "Plague sample", "ge": false },
+          { "name": "Liquid honey", "ge": false },
+          { "name": "Ethenea", "ge": false },
+          { "name": "Sulphuric broline", "ge": false }
+        ],
+        "minutes": 4
+      },
+      {
+        "key": "send-vials",
+        "region": "Rimmington",
+        "objective": "Get touch paper from the Chemist and use the guide to give each vial to the correct courier.",
+        "needs": [
+          { "name": "Plague sample", "consume": false, "ge": false },
+          { "name": "Liquid honey", "ge": false },
+          { "name": "Ethenea", "ge": false },
+          { "name": "Sulphuric broline", "ge": false }
+        ],
+        "produces": [{ "name": "Touch paper", "ge": false }],
+        "guide_handoff": true,
+        "minutes": 6
+      },
+      {
+        "key": "visit-guidor",
+        "region": "Varrock",
+        "objective": "Pass the guard with the plague sample and touch paper. Get priest robes in the fenced area, collect the vials from the couriers and take them to Guidor. If the samples are confiscated, follow the guide to get replacements from Elena.",
+        "needs": [
+          { "name": "Plague sample", "ge": false },
+          { "name": "Touch paper", "ge": false }
+        ],
+        "temporary_slots": 5,
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "report-results",
+        "region": "East Ardougne",
+        "objective": "Report the results to Elena and King Lathas.",
+        "minutes": 4
+      }
+    ]
+  },
+  {
+    "name": "Underground Pass",
+    "gates": [{ "skill": "Ranged", "level": 25, "boost": 4 }],
+    "requires": ["Biohazard"],
+    "rewards": [{ "skill": "Agility", "xp": 3000 }, { "skill": "Attack", "xp": 3000 }],
+    "points": 5,
+    "manual": true,
+    "unlocks": ["Iban Blast"],
+    "stops": [
+      {
+        "key": "lathas-briefing",
+        "region": "East Ardougne",
+        "objective": "Get King Lathas’s briefing at Ardougne Castle before going to the pass.",
+        "minutes": 3
+      },
+      {
+        "key": "iban-route",
+        "region": "Underground Pass",
+        "objective": "Pack before entering. Follow the full guide through the bridge, traps and Iban’s lair. Check combat gear, food and spare ropes before crossing the first bridge.",
+        "needs": [
+          { "name": "Shortbow", "consume": false, "worn": true,
+            "alternatives": ["Longbow", "Oak shortbow", "Oak longbow", "Willow shortbow", "Willow longbow"] },
+          { "name": "Bronze arrow", "quantity": 5, "stack": true, "worn": true, "alternatives": ["Iron arrow"] },
+          { "name": "Rope", "quantity": 2 },
+          { "name": "Spade", "consume": false },
+          { "name": "Tinderbox", "consume": false },
+          { "name": "Bucket", "consume": false }
+        ],
+        "temporary_slots": 8,
+        "guide_handoff": true,
+        "minutes": 70
+      },
+      {
+        "key": "report-pass",
+        "region": "East Ardougne",
+        "objective": "Return to King Lathas after defeating Iban and finishing the passage.",
+        "minutes": 4
+      }
+    ]
+  },
+  {
+    "name": "Misthalin Mystery",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Crafting", "xp": 600 }],
+    "points": 1,
+    "manual": true,
+    "stops": [
+      {
+        "key": "mansion",
+        "region": "Lumbridge",
+        "objective": "Meet Abigale or Hewey in Lumbridge Swamp and take the boat. Follow the guide through the mansion and collect the rewards; a bucket and tinderbox are available there.",
+        "temporary_slots": 8,
+        "minutes": 20
+      }
+    ]
+  },
+  {
+    "name": "Ernest the Chicken",
+    "gates": [],
+    "requires": [],
+    "rewards": [],
+    "points": 4,
+    "lamp": {
+      "count": 1,
+      "xp": 500,
+      "minimum_level": 1,
+      "item_ids": [34750],
+      "bankable": false
+    },
+    "manual": true,
+    "unlocks": ["Killerwatt Plane"],
+    "stops": [
+      {
+        "key": "manor",
+        "region": "Draynor Village",
+        "objective": "Meet Veronica at the manor gate, recover the machine parts and return to the professor. Pick up the tools on the grounds. Prepare to avoid the skeleton.",
+        "temporary_slots": 7,
+        "minutes": 12
+      }
+    ]
+  },
+  {
+    "name": "Vampyre Slayer",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Attack", "xp": 4825 }],
+    "points": 3,
+    "manual": true,
+    "stops": [
+      {
+        "key": "morgan",
+        "region": "Draynor Village",
+        "objective": "Speak to Morgan and take the garlic from his house.",
+        "produces": [{ "name": "Garlic" }],
+        "minutes": 3
+      },
+      {
+        "key": "harlow",
+        "region": "Varrock",
+        "objective": "Buy a beer for Dr Harlow at the Blue Moon Inn and receive the stake.",
+        "needs": [{ "name": "Coins", "quantity": 2, "stack": true, "ge": false }],
+        "produces": [{ "name": "Stake", "ge": false }],
+        "temporary_slots": 1,
+        "minutes": 4
+      },
+      {
+        "key": "crypt",
+        "region": "Draynor Village",
+        "objective": "Follow the guide at Draynor Manor and defeat Count Draynor. Bring armour, a weapon and enough food for your character.",
+        "needs": [
+          { "name": "Hammer", "consume": false },
+          { "name": "Garlic", "consume": false },
+          { "name": "Stake", "ge": false }
+        ],
+        "guide_handoff": true,
+        "minutes": 7
+      }
+    ]
+  },
+  {
+    "name": "Black Knights' Fortress",
+    "gates": [],
+    "requires": [],
+    "rewards": [],
+    "points": 3,
+    "lamp": {
+      "count": 2,
+      "xp": 1000,
+      "minimum_level": 1,
+      "item_ids": [34748],
+      "bankable": false,
+      "skills": ["Attack", "Strength", "Defence", "Hitpoints", "Ranged", "Prayer", "Magic"]
+    },
+    "min_points": 12,
+    "manual": true,
+    "stops": [
+      {
+        "key": "briefing",
+        "region": "Falador",
+        "objective": "Accept Sir Amik Varze’s assignment at the White Knights’ Castle.",
+        "minutes": 3
+      },
+      {
+        "key": "fortress",
+        "region": "Black Knights’ Fortress",
+        "objective": "Use the guide to enter, evade the knights, and sabotage the weapon. Bring a cabbage from outside Draynor Manor.",
+        "needs": [
+          { "name": "Iron chainbody", "consume": false, "worn": true },
+          { "name": "Bronze med helm", "consume": false, "worn": true },
+          { "name": "Cabbage" }
+        ],
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "report",
+        "region": "Falador",
+        "objective": "Return to Sir Amik for the reward. Choose how to use the lamps in game.",
+        "produces": [{ "name": "Coins", "quantity": 2500, "stack": true, "ge": false }],
+        "temporary_slots": 3,
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "Druidic Ritual",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Herblore", "xp": 250 }],
+    "points": 4,
+    "unlocks": ["Herblore"],
+    "stops": [
+      {
+        "key": "ritual",
+        "region": "Taverley",
+        "objective": "Meet Kaqemeex and Sanfew, enchant the four meats in Taverley Dungeon, then return to the druids. Prepare to pass the dungeon armour suits.",
+        "needs": [
+          { "name": "Raw bear meat" },
+          { "name": "Raw rat meat" },
+          { "name": "Raw beef" },
+          { "name": "Raw chicken" }
+        ],
+        "minutes": 9
+      }
+    ]
+  },
+  {
+    "name": "Jungle Potion",
+    "gates": [{ "skill": "Herblore", "level": 3 }],
+    "requires": ["Druidic Ritual"],
+    "rewards": [{ "skill": "Herblore", "xp": 775 }],
+    "points": 1,
+    "manual": true,
+    "stops": [
+      {
+        "key": "snake-weed",
+        "region": "Tai Bwo Wannai",
+        "objective": "Speak to Trufitus, then gather and clean snake weed from the coastal marsh and hand it in. Check poison protection and food before leaving.",
+        "temporary_slots": 3,
+        "guide_handoff": true,
+        "minutes": 5
+      },
+      {
+        "key": "ardrigal-and-sito-foil",
+        "region": "Tai Bwo Wannai",
+        "objective": "Make separate trips for ardrigal and sito foil. Clean and hand in the ardrigal before searching the scorched earth for the sito foil. Avoid the swarms and watch for poison near the scorched earth.",
+        "temporary_slots": 3,
+        "guide_handoff": true,
+        "minutes": 7
+      },
+      {
+        "key": "volencia-and-rogues-purse",
+        "region": "Tai Bwo Wannai",
+        "objective": "Hand in the cleaned volencia moss from the mine before entering the Jogre cave. Gather rogue’s purse from the cave wall, clean it and return to Trufitus to finish.",
+        "temporary_slots": 3,
+        "guide_handoff": true,
+        "minutes": 8
+      }
+    ]
+  },
+  {
+    "name": "Shilo Village",
+    "gates": [],
+    "requires": ["Jungle Potion"],
+    "rewards": [{ "skill": "Crafting", "xp": 3875 }],
+    "points": 2,
+    "manual": true,
+    "unlocks": ["Shilo Village access"],
+    "stops": [
+      {
+        "key": "wampum-belt",
+        "region": "Tai Bwo Wannai",
+        "objective": "Get the wampum belt from Mosol Rei outside Shilo Village and deliver it to Trufitus in Tai Bwo Wannai.",
+        "temporary_slots": 1,
+        "guide_handoff": true,
+        "minutes": 6
+      },
+      {
+        "key": "zadimus",
+        "region": "Tai Bwo Wannai",
+        "objective": "Bring an accepted light for the fissure. You can buy an unlit torch and tinderbox north of Tai Bwo Wannai. Follow the full guide to recover the plaque, both scrolls and Zadimus’ remains. Return to Trufitus, bury the remains at the statue and tell him what the spirit said.",
+        "needs": [
+          { "name": "Spade", "consume": false },
+          { "name": "Rope" },
+          { "name": "Lit torch", "ge": false, "alternatives": ["Lit candle", "Lit black candle"] }
+        ],
+        "produces": [
+          { "name": "Stone-plaque", "ge": false },
+          { "name": "Tattered scroll", "ge": false },
+          { "name": "Crumpled scroll", "ge": false },
+          { "name": "Bone shard", "ge": false }
+        ],
+        "temporary_slots": 1,
+        "guide_handoff": true,
+        "minutes": 15
+      },
+      {
+        "key": "bervirius",
+        "region": "Tai Bwo Wannai",
+        "gates": [
+          {
+            "skill": "Agility", "level": 32, "boost": 5,
+            "boost_supply": {
+              "name": "Summer pie", "alternatives": ["Half a summer pie"],
+              "remainders": [
+                { "input": "Summer pie", "output": "Half a summer pie" },
+                { "input": "Half a summer pie", "output": "Pie dish" }
+              ]
+            },
+            "boost_instruction": "Boost to 32 Agility at the entrance to the Tomb of Bervirius."
+          },
+          { "skill": "Crafting", "level": 20 }
+        ],
+        "objective": "Read the scrolls before searching Bervirius’ tomb on Cairn Isle. Keep three spaces clear for the dolmen. Use the chisel and wire to make the Beads of the Dead and retain the locating crystal. Ironmen can make bronze wire at 4 Smithing.",
+        "needs": [
+          { "name": "Tattered scroll", "consume": false, "ge": false },
+          { "name": "Crumpled scroll", "consume": false, "ge": false },
+          { "name": "Chisel", "consume": false },
+          { "name": "Bronze wire" }
+        ],
+        "produces": [
+          { "name": "Bervirius notes", "ge": false },
+          { "name": "Locating crystal", "ge": false },
+          { "name": "Beads of the Dead", "ge": false }
+        ],
+        "temporary_slots": 2,
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "rashiliyia",
+        "region": "Tai Bwo Wannai",
+        "gates": [{ "skill": "Crafting", "level": 20 }],
+        "objective": "Check your food and combat loadout for all three Nazastarool forms. Make the bone key at the doors, wear the beads to enter and use the three bones on the inner doors. Recover Rashiliyia’s remains and return them to Bervirius’ dolmen to finish.",
+        "needs": [
+          { "name": "Chisel", "consume": false },
+          { "name": "Bone shard", "ge": false },
+          { "name": "Beads of the Dead", "consume": false, "ge": false, "worn": true },
+          { "name": "Locating crystal", "consume": false, "ge": false },
+          { "name": "Bones", "quantity": 3 }
+        ],
+        "temporary_slots": 9,
+        "bank": true,
+        "guide_handoff": true,
+        "minutes": 19
+      }
+    ]
+  },
+  {
+    "name": "Death Plateau",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Attack", "xp": 3000 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["Buy climbing boots from Tenzing"],
+    "stops": [
+      {
+        "key": "combination",
+        "region": "Burthorpe",
+        "objective": "Speak to Denulth, then follow the guide through Harold’s dice game and the equipment-room puzzle. Get Asgarnian ale from the pub. If you are gambling without the optional cocktail, bring spare coins for losses. Keep the Combination for the final report.",
+        "needs": [{ "name": "Coins", "quantity": 60, "stack": true, "ge": false, "consume": false }],
+        "produces": [{ "name": "Combination", "ge": false }],
+        "temporary_slots": 5,
+        "guide_handoff": true,
+        "minutes": 10
+      },
+      {
+        "key": "secret-path",
+        "region": "Burthorpe",
+        "objective": "Speak to Saba, Tenzing and Dunstan. Bring an iron bar if Dunstan still needs to make spiked boots. Give Tenzing the boots, all 10 unnoted bread and all 10 unnoted trout together. Scout the path from his house, then take the secret way map and Combination to Denulth.",
+        "needs": [
+          { "name": "Combination", "ge": false, "consume": false },
+          { "name": "Bread", "quantity": 10 },
+          { "name": "Trout", "quantity": 10 }
+        ],
+        "temporary_slots": 3,
+        "guide_handoff": true,
+        "minutes": 13
+      }
+    ]
+  },
+  {
+    "name": "Troll Stronghold",
+    "gates": [{ "skill": "Agility", "level": 15 }],
+    "requires": ["Death Plateau"],
+    "rewards": [{ "skill": "Agility", "xp": 2000 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["Trollheim access", "Law Altar access"],
+    "stops": [
+      {
+        "key": "dad",
+        "region": "Burthorpe",
+        "objective": "Speak to Denulth and prepare food and combat gear for Dad, a troll general and the prison guards. Tenzing sells climbing boots for 12 coins. Wear them for the rocks, pass Dad and follow the guide to the entrance. Check the route around the mountain if you cannot use its shortcuts.",
+        "needs": [{ "name": "Climbing boots", "consume": false, "worn": true }],
+        "temporary_slots": 10,
+        "guide_handoff": true,
+        "minutes": 12
+      },
+      {
+        "key": "prison-key",
+        "region": "Troll Stronghold",
+        "objective": "Follow the guide inside the stronghold, defeat a troll general and keep the prison key. Check your combat supplies before entering.",
+        "produces": [{ "name": "Prison key", "ge": false }],
+        "temporary_slots": 10,
+        "guide_handoff": true,
+        "minutes": 10
+      },
+      {
+        "key": "prisoners",
+        "region": "Troll Stronghold",
+        "objective": "Use the prison key and find Berry and Twig. Get their cell keys by fighting them or pickpocketing them at level 30 Thieving. Free both prisoners and leave through the prison exit.",
+        "needs": [{ "name": "Prison key", "ge": false, "consume": false }],
+        "temporary_slots": 10,
+        "guide_handoff": true,
+        "minutes": 10
+      },
+      {
+        "key": "dunstan",
+        "region": "Burthorpe",
+        "objective": "Return to Dunstan and claim the reward after freeing Eadgar and Godric.",
+        "produces": [{ "name": "Law talisman" }],
+        "guide_handoff": true,
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "Eadgar's Ruse",
+    "gates": [],
+    "requires": ["Druidic Ritual", "Troll Stronghold"],
+    "rewards": [{ "skill": "Herblore", "xp": 11000 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["Trollheim Teleport access"],
+    "stops": [
+      {
+        "key": "sanfew",
+        "region": "Taverley",
+        "gates": [{
+          "skill": "Herblore", "level": 31, "boost": 4,
+          "boost_supply": {
+            "name": "Botanical pie", "alternatives": ["Half a botanical pie"],
+            "remainders": [
+              { "input": "Botanical pie", "output": "Half a botanical pie" },
+              { "input": "Half a botanical pie", "output": "Pie dish" }
+            ]
+          },
+          "boost_instruction": "Boost to 31 Herblore just before speaking to Sanfew."
+        }],
+        "objective": "Ask Sanfew upstairs in the herb shop about work and agree to find goutweed.",
+        "minutes": 2
+      },
+      {
+        "key": "burntmeat",
+        "region": "Troll Stronghold",
+        "objective": "Follow the approach in the guide. Speak to Eadgar in the cave, ask Burntmeat about goutweed in the stronghold, then return to Eadgar to learn why he needs a parrot.",
+        "needs": [{ "name": "Climbing boots", "consume": false, "worn": true }],
+        "temporary_slots": 4,
+        "minutes": 9
+      },
+      {
+        "key": "zoo-parrot",
+        "region": "East Ardougne",
+        "objective": "Talk to Parroty Pete at the zoo. Cut up a pineapple if you need chunks, mix chunks with the vodka and feed them through the aviary hatch. Keep the parrot.",
+        "needs": [{ "name": "Vodka" }, { "name": "Pineapple chunks" }],
+        "produces": [{ "name": "Drunk parrot", "ge": false }],
+        "temporary_slots": 2,
+        "guide_handoff": true,
+        "minutes": 6
+      },
+      {
+        "key": "hide-parrot",
+        "region": "Troll Stronghold",
+        "objective": "Show the parrot to Eadgar and learn what he needs for the disguise. Hide the bird under the rack near the prison cells, then confirm the next errands with Eadgar.",
+        "needs": [
+          { "name": "Climbing boots", "consume": false, "worn": true },
+          { "name": "Drunk parrot", "ge": false }
+        ],
+        "temporary_slots": 4,
+        "guide_handoff": true,
+        "minutes": 8
+      },
+      {
+        "key": "tegids-robe",
+        "region": "Taverley",
+        "objective": "Get a dirty robe from Tegid at the lake. If you need grain, gather it from the field just south of him before going back to Trollheim.",
+        "produces": [{ "name": "Dirty robe", "ge": false }],
+        "minutes": 4
+      },
+      {
+        "key": "goutweed",
+        "region": "Troll Stronghold",
+        "gates": [{
+          "skill": "Herblore", "level": 31, "boost": 4,
+          "boost_supply": {
+            "name": "Botanical pie", "alternatives": ["Half a botanical pie"],
+            "remainders": [
+              { "input": "Botanical pie", "output": "Half a botanical pie" },
+              { "input": "Half a botanical pie", "output": "Pie dish" }
+            ]
+          },
+          "boost_instruction": "Boost to 31 Herblore again just before mixing the truth potion."
+        }],
+        "objective": "Give Eadgar the disguise supplies and collect the parrot when he asks. Make the truth potion with the dried thistle and unfinished ranarr potion, then follow the guide through the storeroom. Bring a second log and tinderbox for your own fire. Check the guide if collecting spare goutweed for later quests.",
+        "needs": [
+          { "name": "Climbing boots", "consume": false, "worn": true },
+          { "name": "Dirty robe", "ge": false },
+          { "name": "Raw chicken", "quantity": 5 },
+          { "name": "Grain", "quantity": 10, "ge": false },
+          { "name": "Logs", "quantity": 2 },
+          { "name": "Tinderbox", "consume": false },
+          { "name": "Pestle and mortar", "consume": false },
+          { "name": "Ranarr potion (unf)" }
+        ],
+        "produces": [{ "name": "Goutweed", "ge": false }],
+        "temporary_slots": 1,
+        "guide_handoff": true,
+        "minutes": 18
+      },
+      {
+        "key": "sanfew-goutweed",
+        "region": "Taverley",
+        "objective": "Return to Sanfew with the goutweed and ask him another question to hand it in.",
+        "needs": [{ "name": "Goutweed", "ge": false }],
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "Troll Romance",
+    "gates": [],
+    "requires": ["Troll Stronghold"],
+    "rewards": [{ "skill": "Agility", "xp": 8000 }, { "skill": "Strength", "xp": 4000 }],
+    "points": 2,
+    "manual": true,
+    "unlocks": ["Trollweiss sledding route"],
+    "stops": [
+      {
+        "key": "talk-to-ug",
+        "region": "Troll Stronghold",
+        "objective": "Speak to Ug, Aga and Arrg near the stronghold kitchen. Tell Ug about the flower so you can ask Tenzing for help.",
+        "needs": [{ "name": "Climbing boots", "consume": false, "worn": true }],
+        "temporary_slots": 4,
+        "minutes": 6
+      },
+      {
+        "key": "waxed-sled",
+        "region": "Burthorpe",
+        "objective": "Ask Tenzing about the flower and get Dunstan to make a sled. Use swamp tar on the bucket of wax with a cake tin in your pack, then wax the sled. Follow the guide to collect wax from the hives if needed.",
+        "needs": [
+          { "name": "Maple logs", "alternatives": ["Yew logs"] },
+          { "name": "Iron bar" },
+          { "name": "Rope" },
+          { "name": "Cake tin", "consume": false },
+          { "name": "Swamp tar", "stack": true },
+          { "name": "Bucket of wax" }
+        ],
+        "produces": [{ "name": "Sled", "ge": false }],
+        "temporary_slots": 2,
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "trollweiss",
+        "region": "Trollweiss Mountain",
+        "gates": [{
+          "skill": "Agility", "level": 28, "boost": 5,
+          "boost_supply": { "name": "Summer pie" },
+          "boost_instruction": "Boost to 28 Agility at the slope. Check your level just before sledding because the cold drains it."
+        }],
+        "objective": "Check that the sled is waxed and pack for the ice trolls. Use the cave past the ice gate, then take the first descent. Pick Trollweiss before continuing down the mountain.",
+        "needs": [
+          { "name": "Climbing boots", "consume": false, "worn": true },
+          { "name": "Sled", "consume": false, "ge": false }
+        ],
+        "produces": [{ "name": "Trollweiss", "ge": false }],
+        "temporary_slots": 8,
+        "guide_handoff": true,
+        "minutes": 12
+      },
+      {
+        "key": "arrg",
+        "region": "Troll Stronghold",
+        "objective": "Prepare for Arrg and take the flower back to Ug. Use the guide for the fight, then report back to Ug to finish.",
+        "needs": [
+          { "name": "Climbing boots", "consume": false, "worn": true },
+          { "name": "Trollweiss", "ge": false }
+        ],
+        "temporary_slots": 10,
+        "guide_handoff": true,
+        "minutes": 10
+      }
+    ]
+  },
+  {
+    "name": "Romeo & Juliet",
+    "gates": [],
+    "requires": [],
+    "rewards": [],
+    "points": 5,
+    "lamp": { "count": 1, "xp": 500, "minimum_level": 1, "item_ids": [34754], "bankable": false },
+    "stops": [
+      {
+        "key": "varrock",
+        "region": "Varrock",
+        "objective": "Carry the messages between Romeo and Juliet, then make the potion and finish at the crypt. Pick cadava berries near the south-east mine if needed. Claim the 500 XP lamp in game.",
+        "temporary_slots": 2,
+        "minutes": 11
+      }
+    ]
+  },
+  {
+    "name": "Gertrude's Cat",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Cooking", "xp": 1525 }],
+    "points": 1,
+    "stops": [
+      {
+        "key": "learn-location",
+        "region": "Varrock",
+        "objective": "Speak to Gertrude and pay for Fluffs’ whereabouts in Varrock Square.",
+        "needs": [{ "name": "Coins", "quantity": 100, "stack": true, "ge": false }],
+        "minutes": 5
+      },
+      {
+        "key": "rescue-fluffs",
+        "region": "Varrock Lumber Yard",
+        "objective": "Bring milk and seasoned sardine for Fluffs. To make the sardine yourself, combine a raw sardine with doogle leaves from behind Gertrude’s house. Rescue Fluffs’ kitten and reunite them.",
+        "needs": [
+          { "name": "Bucket of milk" },
+          { "name": "Seasoned sardine" }
+        ],
+        "temporary_slots": 2,
+        "minutes": 6
+      },
+      {
+        "key": "return-gertrude",
+        "region": "Varrock",
+        "objective": "Tell Gertrude that Fluffs is safe and collect the rewards.",
+        "produces": [{ "name": "Kitten", "ge": false }, { "name": "Chocolate cake" }],
+        "minutes": 3
+      }
+    ],
+    "manual": true
+  },
+  {
+    "name": "X Marks the Spot",
+    "gates": [],
+    "requires": [],
+    "rewards": [],
+    "points": 1,
+    "lamp": { "count": 1, "xp": 300, "minimum_level": 1, "item_ids": [23072], "bankable": false },
+    "stops": [
+      {
+        "key": "lumbridge-clues",
+        "region": "Lumbridge",
+        "objective": "Start with Veos at the inn and dig at the two Lumbridge clues.",
+        "needs": [{ "name": "Spade", "consume": false }],
+        "temporary_slots": 1,
+        "minutes": 5
+      },
+      {
+        "key": "draynor-clues",
+        "region": "Draynor Village",
+        "objective": "Solve the two Draynor digs and take the ancient casket to Veos.",
+        "needs": [{ "name": "Spade", "consume": false }],
+        "produces": [{ "name": "Ancient casket", "ge": false }],
+        "minutes": 4
+      },
+      {
+        "key": "deliver-casket",
+        "region": "Port Sarim",
+        "objective": "Give Veos the casket at the docks and claim the 300 XP lamp in game.",
+        "needs": [{ "name": "Ancient casket", "ge": false }],
+        "produces": [{ "name": "Coins", "quantity": 200, "stack": true, "ge": false }],
+        "temporary_slots": 2,
+        "minutes": 2
+      }
+    ]
+  },
+  {
+    "name": "Client of Kourend",
+    "gates": [],
+    "requires": ["X Marks the Spot"],
+    "rewards": [],
+    "points": 1,
+    "lamp": { "count": 2, "xp": 500, "minimum_level": 1, "item_ids": [21262], "bankable": false },
+    "manual": true,
+    "unlocks": ["Kourend Castle Teleport access"],
+    "stops": [
+      {
+        "key": "enchanted-quill",
+        "region": "Port Piscarilius",
+        "objective": "If you are on the mainland, sail from the northern Port Sarim dock. You can buy a feather at Gerrant's nearby shop. Speak to Veos in Port Piscarilius to start, then use the feather on the enchanted scroll.",
+        "needs": [{ "name": "Feather", "alternatives": ["Stripy feather", "Red feather", "Orange feather", "Yellow feather", "Blue feather"], "ge": false, "stack": true }],
+        "produces": [{ "name": "Enchanted scroll", "ge": false }, { "name": "Enchanted quill", "ge": false }],
+        "minutes": 4
+      },
+      {
+        "key": "shopkeepers",
+        "region": "Great Kourend",
+        "objective": "Follow the guide to speak to the five shopkeepers in Piscarilius, Hosidius, Shayzien, Lovakengj and Arceuus. Take the scroll and quill to all five. If you have already visited some, check the quest journal and speak to the ones you missed. The time estimate assumes walking.",
+        "needs": [{ "name": "Enchanted scroll", "ge": false, "consume": false }, { "name": "Enchanted quill", "ge": false, "consume": false }],
+        "guide_handoff": true,
+        "minutes": 16
+      },
+      {
+        "key": "collect-orb",
+        "region": "Port Piscarilius",
+        "objective": "Give the enchanted scroll and quill back to Veos in Port Piscarilius and take the mysterious orb.",
+        "needs": [{ "name": "Enchanted scroll", "ge": false }, { "name": "Enchanted quill", "ge": false }],
+        "produces": [{ "name": "Mysterious orb (Client of Kourend)", "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "dark-altar",
+        "region": "Dark Altar",
+        "objective": "Walk north past Arceuus. Activate the mysterious orb near the Dark Altar. You can discard the broken glass afterwards.",
+        "needs": [{ "name": "Mysterious orb (Client of Kourend)", "ge": false }],
+        "minutes": 2
+      },
+      {
+        "key": "report-to-veos",
+        "region": "Port Piscarilius",
+        "objective": "Report to Veos in Port Piscarilius for Kharedst's memoirs, the lamps and access to the Kourend Castle Teleport spell.",
+        "produces": [{ "name": "Kharedst's memoirs", "ge": false }],
+        "temporary_slots": 2,
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "The Queen of Thieves",
+    "gates": [{ "skill": "Thieving", "level": 20 }],
+    "requires": ["Client of Kourend"],
+    "rewards": [{ "skill": "Thieving", "xp": 2000 }],
+    "points": 1,
+    "unlocks": ["The Warrens access", "The Fisher's Flute memoirs page"],
+    "stops": [
+      {
+        "key": "warrens",
+        "region": "Port Piscarilius",
+        "objective": "Start with Tomas Lawry outside the bank and give Robert O'Reilly a stew. Follow the guide through The Warrens until Lady Shauna sends you to retrieve evidence from Councillor Hughes. You can cook the stew locally if you have 25 Cooking and the ingredients.",
+        "needs": [{ "name": "Stew" }],
+        "minutes": 9
+      },
+      {
+        "key": "councillors-letter",
+        "region": "Kingstown",
+        "objective": "Go to Councillor Hughes' house in Kingstown. Pick the lock on the upstairs chest and take the letter. You do not need a lockpick.",
+        "produces": [{ "name": "Letter (The Queen of Thieves)", "ge": false }],
+        "minutes": 4
+      },
+      {
+        "key": "deliver-evidence",
+        "region": "Port Piscarilius",
+        "objective": "Give the letter to Tomas Lawry. Return to Lady Shauna in The Warrens to collect the reward and the page for Kharedst's memoirs.",
+        "needs": [{ "name": "Letter (The Queen of Thieves)", "ge": false }],
+        "produces": [{ "name": "Coins", "quantity": 2000, "stack": true, "ge": false }, { "name": "The Fisher's Flute", "ge": false }],
+        "minutes": 4
+      }
+    ]
+  },
+  {
+    "name": "The Depths of Despair",
+    "gates": [{ "skill": "Agility", "level": 18 }],
+    "requires": ["Client of Kourend"],
+    "rewards": [{ "skill": "Agility", "xp": 1500 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["Lunch by the Lancalliums memoirs page"],
+    "stops": [
+      {
+        "key": "search-for-artur",
+        "region": "Hosidius",
+        "objective": "Speak to Lord Kandur in the house north-west of the vinery. Ask Chef Olivia in the kitchen where Artur was researching.",
+        "minutes": 4
+      },
+      {
+        "key": "read-envoy",
+        "region": "Arceuus",
+        "objective": "Ask Galana at the library where to find Varlamore Envoy and search the indicated bookcases. Read the book to unlock cave entry. You can drop it after reading.",
+        "temporary_slots": 1,
+        "minutes": 6
+      },
+      {
+        "key": "retrieve-accord",
+        "region": "Crabclaw Caves",
+        "objective": "Pack combat gear and food for the cave south of the Woodcutting Guild. Find Artur, defeat the level 36 Sand Snake and take the original Royal Accord of Twill from the chest.",
+        "produces": [{ "name": "Royal Accord of Twill (The Depths of Despair)", "ge": false }],
+        "temporary_slots": 4,
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "return-accord",
+        "region": "Hosidius",
+        "objective": "Give Lord Kandur the original Accord to collect his reward and the page for Kharedst's memoirs.",
+        "needs": [{ "name": "Royal Accord of Twill (The Depths of Despair)", "ge": false }],
+        "produces": [{ "name": "Coins", "quantity": 4000, "stack": true, "ge": false }, { "name": "Lunch by the Lancalliums", "ge": false }],
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "The Ascent of Arceuus",
+    "gates": [{ "skill": "Hunter", "level": 12 }],
+    "requires": ["Client of Kourend"],
+    "rewards": [{ "skill": "Hunter", "xp": 1500 }, { "skill": "Runecraft", "xp": 500 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["A Dark Disposition memoirs page"],
+    "stops": [
+      {
+        "key": "speak-to-mori",
+        "region": "Arceuus",
+        "objective": "Speak to Mori north of the pub in Arceuus to learn why she needs the Council's help.",
+        "minutes": 3
+      },
+      {
+        "key": "ask-the-council",
+        "region": "Kourend Castle",
+        "objective": "Speak to Councillor Andrews upstairs in Kourend Castle.",
+        "minutes": 3
+      },
+      {
+        "key": "return-to-mori",
+        "region": "Arceuus",
+        "objective": "Tell Mori the Council's answer. She will direct you to the Tower of Magic beside the library.",
+        "minutes": 3
+      },
+      {
+        "key": "tower-of-magic",
+        "region": "Arceuus",
+        "objective": "Prepare for the five level 16 Tormented Souls. Enter the Tower of Magic, defeat them and speak to Asteros upstairs.",
+        "temporary_slots": 4,
+        "guide_handoff": true,
+        "minutes": 8
+      },
+      {
+        "key": "tasakaal",
+        "region": "Mount Karuulm",
+        "objective": "Speak to the Tasakaal at Mount Karuulm, follow the trail from the ancient grave, defeat the level 30 Trapped Soul and report back to the Tasakaal.",
+        "temporary_slots": 4,
+        "guide_handoff": true,
+        "minutes": 10
+      },
+      {
+        "key": "break-device",
+        "region": "Dark Altar",
+        "objective": "Inspect the rocks around the Dark Altar until you find and break the device.",
+        "minutes": 4
+      },
+      {
+        "key": "report-to-arceuus",
+        "region": "Arceuus",
+        "objective": "Report to Lord Arceuus upstairs in the Tower of Magic and collect the page for Kharedst's memoirs.",
+        "produces": [{ "name": "Coins", "quantity": 2000, "stack": true, "ge": false }, { "name": "A Dark Disposition", "ge": false }],
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "The Forsaken Tower",
+    "gates": [],
+    "requires": ["Client of Kourend"],
+    "rewards": [{ "skill": "Mining", "xp": 500 }, { "skill": "Smithing", "xp": 500 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["Free Lovakengj minecart travel", "Jewellery of Jubilation memoirs page"],
+    "stops": [
+      {
+        "key": "lovakengj-assembly",
+        "region": "Lovakengj",
+        "objective": "Speak to Lady Vulcana in the Lovakengj Assembly building about the Doors of Dinh.",
+        "minutes": 3
+      },
+      {
+        "key": "find-undor",
+        "region": "Wintertodt Camp",
+        "objective": "Speak to Ignisia if you have not met her, then ask Undor how to help repair the doors.",
+        "minutes": 3
+      },
+      {
+        "key": "tower-puzzles",
+        "region": "Forsaken Tower",
+        "objective": "Follow the guide for the generator, furnace, potion and pylon puzzles. The tower has a tinderbox and jugs. Bring food and antipoison if needed, then take Dinh's hammer from the opened case.",
+        "produces": [{ "name": "Dinh's hammer", "ge": false }],
+        "temporary_slots": 7,
+        "guide_handoff": true,
+        "minutes": 18
+      },
+      {
+        "key": "deliver-hammer",
+        "region": "Wintertodt Camp",
+        "objective": "Give Dinh's hammer to Undor at the camp and ask about the repairs.",
+        "needs": [{ "name": "Dinh's hammer", "ge": false }],
+        "minutes": 2
+      },
+      {
+        "key": "report-to-vulcana",
+        "region": "Lovakengj",
+        "objective": "Return to Lady Vulcana to claim the memoirs page and free minecart travel.",
+        "produces": [{ "name": "Coins", "quantity": 6000, "stack": true, "ge": false }, { "name": "Jewellery of Jubilation", "ge": false }],
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "Tale of the Righteous",
+    "gates": [{ "skill": "Strength", "level": 16 }, { "skill": "Mining", "level": 10 }],
+    "requires": ["Client of Kourend"],
+    "rewards": [{ "skill": "Mining", "xp": 1500 }],
+    "points": 1,
+    "manual": true,
+    "unlocks": ["History and Hearsay memoirs page"],
+    "stops": [
+      {
+        "key": "meet-rimor",
+        "region": "Shayzien",
+        "objective": "Speak to Phileas Rimor west of the Cloak and Stagger tavern and agree to investigate the expedition.",
+        "minutes": 3
+      },
+      {
+        "key": "archive-prison",
+        "region": "Arceuus",
+        "objective": "Enter the archive through Archeio and speak to Pagida about the prison. Bring working melee, ranged and magic attacks for the crystal puzzle. Follow the guide and read the writing by the skeleton beyond the north door.",
+        "temporary_slots": 6,
+        "guide_handoff": true,
+        "minutes": 9
+      },
+      {
+        "key": "tell-rimor",
+        "region": "Shayzien",
+        "objective": "Tell Phileas Rimor what you found in the prison.",
+        "minutes": 2
+      },
+      {
+        "key": "get-permission",
+        "region": "Shayzien Encampment",
+        "objective": "Ask Lord Shiro Shayzien in the war tent to authorise the expedition.",
+        "minutes": 2
+      },
+      {
+        "key": "expedition",
+        "region": "Mount Quidamortem",
+        "objective": "Speak to Duffy and the Mountain Guide at the summit. Take a rope and a pickaxe you can use into the crevice. Follow the guide for the Corrupt Lizardman fight, then talk to Duffy and Gnosi at the altar. Pack food and antipoison.",
+        "needs": [{ "name": "Rope" }, { "name": "Bronze pickaxe", "consume": false, "worn": true, "alternatives": ["Iron pickaxe", "Steel pickaxe"] }],
+        "temporary_slots": 6,
+        "guide_handoff": true,
+        "minutes": 14
+      },
+      {
+        "key": "report-expedition",
+        "region": "Shayzien Encampment",
+        "objective": "Report to Lord Shiro Shayzien, check Rimor's house, and return to the war tent for the reward.",
+        "produces": [{ "name": "Coins", "quantity": 8000, "stack": true, "ge": false }, { "name": "History and Hearsay", "ge": false }],
+        "minutes": 6
+      }
+    ]
+  },
+  {
+    "name": "A Kingdom Divided",
+    "gates": [
+      { "skill": "Agility", "level": 54 },
+      { "skill": "Thieving", "level": 52 },
+      { "skill": "Woodcutting", "level": 52 },
+      { "skill": "Herblore", "level": 50 },
+      { "skill": "Mining", "level": 42 },
+      { "skill": "Crafting", "level": 38 },
+      { "skill": "Magic", "level": 35 }
+    ],
+    "requires": ["The Depths of Despair", "The Queen of Thieves", "The Ascent of Arceuus", "The Forsaken Tower", "Tale of the Righteous"],
+    "rewards": [],
+    "points": 2,
+    "lamp": { "count": 2, "xp": 10000, "minimum_level": 40, "item_ids": [23082, 25820], "bankable": false },
+    "manual": true,
+    "unlocks": ["Expanded Arceuus spellbook", "Kourend Castle respawn option", "Book of the dead reclaim"],
+    "stops": [
+      {
+        "key": "investigate-hughes",
+        "region": "Kourend Castle",
+        "objective": "Start with Martin Holt. Join Commander Fullore at the castle, search the house for the receipt, read it and follow the guide through the conversations about the Deeper Lode.",
+        "temporary_slots": 1,
+        "guide_handoff": true,
+        "minutes": 8
+      },
+      {
+        "key": "find-hughes-ship",
+        "region": "Lovakengj",
+        "objective": "Speak to Fuggy at the Deeper Lode to find out which ship Councillor Hughes plans to board.",
+        "minutes": 3
+      },
+      {
+        "key": "judge-of-yama",
+        "region": "Port Piscarilius",
+        "exit_region": "Kourend Castle",
+        "objective": "Speak to Cabin Boy Herbert at the ship. Bring melee gear and food for the Judge of Yama. After the fight and castle cutscene, talk to Fullore south of the castle and then to Martin Holt.",
+        "temporary_slots": 8,
+        "guide_handoff": true,
+        "minutes": 13
+      },
+      {
+        "key": "roses-diary",
+        "region": "Arceuus",
+        "exit_region": "Kourend Castle",
+        "objective": "Ask Archeio to take you to the historical archive. Follow the guide to open the diary case and bring Rose's diary to Martin Holt before leaving for the ruins.",
+        "temporary_slots": 3,
+        "guide_handoff": true,
+        "minutes": 8
+      },
+      {
+        "key": "forthos-ruins",
+        "region": "Forthos Ruins",
+        "objective": "Meet Martin Holt. Use an axe on the vines and follow the guide to find your own panel code from the stone piles. Read the note and show Martin.",
+        "needs": [{ "name": "Bronze axe", "consume": false, "worn": true,
+          "alternatives": ["Iron axe", "Steel axe", "Black axe", "Mithril axe", "Adamant axe", "Rune axe"] }],
+        "temporary_slots": 2,
+        "guide_handoff": true,
+        "minutes": 8
+      },
+      {
+        "key": "melt-the-ice",
+        "region": "Settlement Ruins",
+        "objective": "Use the standard spellbook. Bring a combat loadout for the assassin and a Fire Bolt cast to clear the ice. Read the note behind the panel and speak to Martin.",
+        "needs": [{ "name": "Air rune", "quantity": 3, "stack": true }, { "name": "Fire rune", "quantity": 4, "stack": true },
+          { "name": "Chaos rune", "quantity": 1, "stack": true }],
+        "temporary_slots": 7,
+        "guide_handoff": true,
+        "minutes": 8
+      },
+      {
+        "key": "piscarilius-panel",
+        "region": "Port Piscarilius",
+        "objective": "Meet Martin near the Legless Faun and solve the statue-panel puzzle in the guide. Read the note after the cutscene.",
+        "temporary_slots": 2,
+        "guide_handoff": true,
+        "minutes": 7
+      },
+      {
+        "key": "search-the-shack",
+        "region": "Karuulm Foothills",
+        "objective": "Search the bed and crates at the shack north-east of the Farming Guild. Read the note and explore the basement with Fullore.",
+        "temporary_slots": 1,
+        "minutes": 6
+      },
+      {
+        "key": "xamphur",
+        "region": "Molch",
+        "exit_region": "Karuulm Foothills",
+        "objective": "Follow the guide for the lizardman egg and temple key. Prepare for Xamphur, then read the note on the lab table after the fight and report back to Fullore at the shack.",
+        "temporary_slots": 9,
+        "guide_handoff": true,
+        "minutes": 16
+      },
+      {
+        "key": "gather-the-houses",
+        "region": "Great Kourend",
+        "exit_region": "Xeric’s Lookout",
+        "objective": "Invite the five house leaders to Xeric's Lookout. After the meeting, speak to all five again, collect the broken redirector from Lord Arceuus and ask Fullore about Lady Lovakengj.",
+        "produces": [{ "name": "Broken redirector", "ge": false }],
+        "temporary_slots": 2,
+        "guide_handoff": true,
+        "minutes": 20
+      },
+      {
+        "key": "prepare-shielding-potion",
+        "region": "Mount Karuulm",
+        "objective": "Show the broken redirector to the Tasakaal. Mix the sulphur into a defence potion with at least three doses and have them enchant it.",
+        "needs": [{ "name": "Broken redirector", "ge": false, "consume": false }, { "name": "Volcanic sulphur", "ge": false },
+          { "name": "Defence potion(3)", "alternatives": ["Defence potion(4)"] }],
+        "produces": [{ "name": "Shielding potion", "ge": false }],
+        "minutes": 6
+      },
+      {
+        "key": "reinforce-the-doors",
+        "region": "Wintertodt Camp",
+        "objective": "Use the shielding potion on the Doors of Dinh.",
+        "needs": [{ "name": "Shielding potion", "ge": false }],
+        "minutes": 2
+      },
+      {
+        "key": "woodland-rescue",
+        "region": "Kourend Woodland",
+        "objective": "Follow the guide to the underground barbarian camp. Prepare for the Barbarian Warlord, then speak to Phileas Rimor.",
+        "temporary_slots": 6,
+        "guide_handoff": true,
+        "minutes": 7
+      },
+      {
+        "key": "shayzien-declaration",
+        "region": "Shayzien Encampment",
+        "objective": "Speak to Martin in prison and find Jorra near the Graveyard of Heroes. Prepare for the assassin and read the declaration Jorra gives you.",
+        "temporary_slots": 6,
+        "guide_handoff": true,
+        "minutes": 8
+      },
+      {
+        "key": "make-nullifier",
+        "region": "Arceuus",
+        "objective": "Give Mori molten glass and a dark essence block at the church. If you need the block, mine dense essence with a pickaxe and chisel and imbue it at the Dark Altar.",
+        "needs": [{ "name": "Molten glass" }, { "name": "Dark essence block", "ge": false }],
+        "produces": [{ "name": "Dark nullifier", "ge": false }],
+        "guide_handoff": true,
+        "minutes": 7
+      },
+      {
+        "key": "chasm-nullifier",
+        "region": "Chasm of Fire",
+        "objective": "Bring the dark nullifier to the Chasm of Fire and complete the dialogue with the disciple.",
+        "needs": [{ "name": "Dark nullifier", "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "royal-accord",
+        "region": "Xeric’s Lookout",
+        "objective": "Recover the journal from the vinery before returning to the lookout. Finish the house leaders' conversations and the coronation with Fullore. Claim the two lamps and check the guide for the Book of the Dead upgrade or reclaim.",
+        "temporary_slots": 4,
+        "guide_handoff": true,
+        "minutes": 14
+      }
+    ]
+  },
+  {
+    "name": "Fishing Contest",
+    "gates": [{ "skill": "Fishing", "level": 10 }],
+    "requires": [],
+    "rewards": [{ "skill": "Fishing", "xp": 2437 }],
+    "points": 1,
+    "unlocks": ["White Wolf Mountain passage"],
+    "stops": [
+      {
+        "key": "contest",
+        "region": "Hemenster",
+        "objective": "Use the guide to collect your pass from a tunnel dwarf and three red vine worms from McGrubor’s Wood. Win the Hemenster contest and return the trophy to the dwarf.",
+        "needs": [
+          { "name": "Spade", "consume": false },
+          { "name": "Garlic" },
+          { "name": "Fishing rod", "consume": false, "alternatives": ["Pearl fishing rod"] },
+          { "name": "Coins", "quantity": 5, "stack": true, "ge": false }
+        ],
+        "temporary_slots": 5,
+        "minutes": 15
+      }
+    ],
+    "manual": true
+  },
+  {
+    "name": "Cook's Assistant",
+    "stops": [
+      {
+        "key": "cake",
+        "region": "Lumbridge",
+        "objective": "Bring the ingredients to the cook in Lumbridge Castle.",
+        "needs": [
+          {
+            "name": "Egg"
+          },
+          {
+            "name": "Bucket of milk"
+          },
+          {
+            "name": "Pot of flour"
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Cooking",
+        "xp": 300
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Sheep Shearer",
+    "stops": [
+      {
+        "key": "wool",
+        "region": "Lumbridge",
+        "objective": "Give Fred the Farmer 20 balls of wool.",
+        "needs": [
+          {
+            "name": "Ball of wool",
+            "quantity": 20
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Crafting",
+        "xp": 150
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "The Restless Ghost",
+    "stops": [
+      {
+        "key": "amulet",
+        "region": "Lumbridge",
+        "objective": "Talk to Father Aereck, then Father Urhney in the swamp.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Ghostspeak amulet",
+            "quantity": 1,
+            "ge": false,
+            "consume": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "skull",
+        "region": "Wizards’ Tower",
+        "objective": "Speak to the ghost first, then collect its skull from the tower basement.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Ghost’s skull",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "return",
+        "region": "Lumbridge",
+        "objective": "Return the skull to the coffin.",
+        "needs": [
+          {
+            "name": "Ghost’s skull",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Ghostspeak amulet",
+            "quantity": 1,
+            "ge": false,
+            "consume": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Prayer",
+        "xp": 1125
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Rune Mysteries",
+    "stops": [
+      {
+        "key": "package",
+        "region": "Lumbridge",
+        "objective": "Collect Duke Horacio’s air talisman.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Air talisman",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "sedridor",
+        "region": "Wizards’ Tower",
+        "objective": "Hand the talisman to Sedridor and take his research package.",
+        "needs": [
+          {
+            "name": "Air talisman"
+          }
+        ],
+        "produces": [
+          {
+            "name": "Research package",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "aubury",
+        "region": "Varrock",
+        "objective": "Give the package to Aubury and collect his notes.",
+        "needs": [
+          {
+            "name": "Research package",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "produces": [
+          {
+            "name": "Research notes",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "notes",
+        "region": "Wizards’ Tower",
+        "objective": "Deliver the research notes to Sedridor.",
+        "needs": [
+          {
+            "name": "Research notes",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [{ "skill": "Runecraft", "xp": 500 }],
+    "points": 1,
+    "unlocks": [
+      "Rune essence mine"
+    ]
+  },
+  {
+    "name": "Doric's Quest",
+    "stops": [
+      {
+        "key": "delivery",
+        "region": "Falador",
+        "objective": "Give Doric the ores and clay.",
+        "needs": [
+          {
+            "name": "Clay",
+            "quantity": 6
+          },
+          {
+            "name": "Copper ore",
+            "quantity": 4
+          },
+          {
+            "name": "Iron ore",
+            "quantity": 2
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Mining",
+        "xp": 1300
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Imp Catcher",
+    "stops": [
+      {
+        "key": "beads",
+        "region": "Wizards’ Tower",
+        "objective": "Give Wizard Mizgog the four beads.",
+        "needs": [
+          {
+            "name": "Black bead"
+          },
+          {
+            "name": "Red bead"
+          },
+          {
+            "name": "White bead"
+          },
+          {
+            "name": "Yellow bead"
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Magic",
+        "xp": 875
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Witch's Potion",
+    "stops": [
+      {
+        "key": "potion",
+        "region": "Rimmington",
+        "objective": "Bring Hetty the ingredients and drink from the cauldron. If you need burnt meat, use cooked meat on a fire or range.",
+        "needs": [
+          {
+            "name": "Burnt meat",
+            "ge": false
+          },
+          {
+            "name": "Eye of newt"
+          },
+          {
+            "name": "Onion"
+          },
+          {
+            "name": "Rat tail",
+            "quantity": 1,
+            "ge": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Magic",
+        "xp": 325
+      }
+    ],
+    "points": 1
+  },
+  {
+    "name": "Goblin Diplomacy",
+    "stops": [
+      {
+        "key": "armour",
+        "region": "Goblin Village",
+        "objective": "Show the generals orange, blue and undyed goblin mail.",
+        "needs": [
+          {
+            "name": "Orange dye"
+          },
+          {
+            "name": "Blue dye"
+          },
+          {
+            "name": "Goblin mail",
+            "quantity": 3,
+            "ge": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Crafting",
+        "xp": 200
+      }
+    ],
+    "points": 5
+  },
+  {
+    "name": "Pirate's Treasure",
+    "stops": [
+      {
+        "key": "rum",
+        "region": "Port Sarim",
+        "objective": "Use the guide to smuggle Karamjan rum to Redbeard Frank.",
+        "needs": [
+          {
+            "name": "Coins",
+            "quantity": 60,
+            "ge": false,
+            "stack": true
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      },
+      {
+        "key": "chest",
+        "region": "Varrock",
+        "objective": "Open the chest upstairs at the Blue Moon Inn using Frank’s key.",
+        "needs": [],
+        "produces": [],
+        "minutes": 5
+      },
+      {
+        "key": "treasure",
+        "region": "Falador",
+        "objective": "Dig in Falador Park and complete the quest.",
+        "needs": [
+          {
+            "name": "Spade",
+            "quantity": 1,
+            "consume": false
+          }
+        ],
+        "produces": [],
+        "minutes": 5
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [{ "skill": "Cooking", "xp": 800 }],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "The Knight's Sword",
+    "stops": [
+      {
+        "key": "sword",
+        "region": "Falador",
+        "objective": "Use the guide to replace the squire’s sword. Verify ice dungeon supplies.",
+        "needs": [
+          {
+            "name": "Redberry pie"
+          },
+          {
+            "name": "Iron bar",
+            "quantity": 2
+          },
+          {
+            "name": "Bronze pickaxe",
+            "consume": false,
+            "worn": true,
+            "alternatives": [
+              "Iron pickaxe",
+              "Steel pickaxe",
+              "Black pickaxe",
+              "Mithril pickaxe",
+              "Adamant pickaxe",
+              "Rune pickaxe",
+              "Dragon pickaxe"
+            ]
+          }
+        ],
+        "produces": [],
+        "minutes": 20
+      }
+    ],
+    "requires": [],
+    "gates": [
+      {
+        "skill": "Mining",
+        "level": 10,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Smithing",
+        "xp": 12725
+      }
+    ],
+    "points": 1,
+    "manual": true
+  },
+  {
+    "name": "Waterfall Quest",
+    "stops": [
+      {
+        "key": "waterfall",
+        "region": "Baxtorian Falls",
+        "objective": "Complete the waterfall guide. Confirm survival gear and leave space for quest items.",
+        "needs": [
+          {
+            "name": "Rope",
+            "quantity": 1
+          },
+          {
+            "name": "Air rune",
+            "quantity": 6,
+            "stack": true
+          },
+          {
+            "name": "Water rune",
+            "quantity": 6,
+            "stack": true
+          },
+          {
+            "name": "Earth rune",
+            "quantity": 6,
+            "stack": true
+          }
+        ],
+        "produces": [],
+        "minutes": 25
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Attack",
+        "xp": 13750
+      },
+      {
+        "skill": "Strength",
+        "xp": 13750
+      }
+    ],
+    "points": 1,
+    "manual": true
+  },
+  {
+    "name": "Tree Gnome Village",
+    "stops": [
+      {
+        "key": "village",
+        "region": "Tree Gnome Village",
+        "objective": "Use the guide to help the gnomes and return the orbs. Verify combat preparation.",
+        "needs": [
+          {
+            "name": "Logs",
+            "quantity": 6
+          }
+        ],
+        "produces": [],
+        "minutes": 25
+      }
+    ],
+    "requires": [],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Attack",
+        "xp": 11450
+      }
+    ],
+    "points": 2,
+    "manual": true,
+    "unlocks": [
+      "Spirit trees"
+    ]
+  },
+  {
+    "name": "The Grand Tree",
+    "stops": [
+      {
+        "key": "tree",
+        "region": "Tree Gnome Stronghold",
+        "objective": "Use the guide to investigate and save the Grand Tree. Verify combat preparation.",
+        "needs": [],
+        "produces": [],
+        "minutes": 35
+      }
+    ],
+    "requires": [],
+    "gates": [
+      {
+        "skill": "Agility",
+        "level": 25,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Attack",
+        "xp": 18400
+      },
+      {
+        "skill": "Agility",
+        "xp": 7900
+      },
+      {
+        "skill": "Magic",
+        "xp": 2150
+      }
+    ],
+    "points": 5,
+    "manual": true,
+    "unlocks": [
+      "Gnome gliders"
+    ]
+  },
+  {
+    "name": "Regicide",
+    "stops": [
+      {
+        "key": "entry",
+        "region": "Underground Pass",
+        "objective": "Speak to King Lathas in Ardougne before entering the Underground Pass. Use the guide for the bridge and forest crossings, and bring combat gear and antipoison for the trip to Tyras Camp.",
+        "needs": [
+          { "name": "Shortbow", "consume": false, "worn": true,
+            "alternatives": ["Longbow", "Oak shortbow", "Oak longbow", "Willow shortbow", "Willow longbow"] },
+          { "name": "Bronze arrow", "quantity": 5, "stack": true, "worn": true, "alternatives": ["Iron arrow"] },
+          {
+            "name": "Rope",
+            "quantity": 2
+          },
+          {
+            "name": "Spade",
+            "quantity": 1,
+            "consume": false
+          },
+          {
+            "name": "Tinderbox",
+            "quantity": 1,
+            "consume": false
+          }
+        ],
+        "temporary_slots": 3,
+        "minutes": 22
+      },
+      {
+        "key": "tar",
+        "region": "Tirannwn",
+        "objective": "Take an empty barrel from Tyras Camp, fill it with coal tar and collect sulphur. Get the Big Book of Bangs from Lord Iorwerth before leaving for Rimmington.",
+        "needs": [],
+        "produces": [
+          {
+            "name": "Barrel of coal tar",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Sulphur",
+            "quantity": 1,
+            "ge": false
+          },
+          { "name": "Big Book of Bangs", "ge": false }
+        ],
+        "minutes": 12
+      },
+      {
+        "key": "distil",
+        "region": "Rimmington",
+        "objective": "Bring the Big Book of Bangs to the Chemist and distil plain naphtha. Check the guide for extra coal and unnoting if you need more fuel.",
+        "needs": [
+          {
+            "name": "Barrel of coal tar",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Coal",
+            "quantity": 9
+          },
+          { "name": "Big Book of Bangs", "ge": false, "consume": false }
+        ],
+        "produces": [
+          {
+            "name": "Barrel of naphtha",
+            "ge": false
+          }
+        ],
+        "minutes": 12
+      },
+      {
+        "key": "bomb",
+        "region": "Rimmington",
+        "objective": "Use the guide’s furnace and grinding steps to prepare quicklime and ground sulphur. Assemble the quest bomb from one barrel. Keep any spare naphtha plain. Weave the strip of cloth from four balls of wool if you need one.",
+        "needs": [
+          {
+            "name": "Barrel of naphtha",
+            "ge": false,
+            "alternatives": [
+              "Naphtha"
+            ]
+          },
+          {
+            "name": "Sulphur",
+            "ge": false
+          },
+          {
+            "name": "Limestone"
+          },
+          {
+            "name": "Pot"
+          },
+          {
+            "name": "Pestle and mortar",
+            "consume": false
+          },
+          {
+            "name": "Leather gloves",
+            "consume": false,
+            "worn": true,
+            "alternatives": [
+              "Klank's gauntlets"
+            ]
+          },
+          {
+            "name": "Strip of cloth",
+            "ge": false
+          }
+        ],
+        "produces": [
+          {
+            "name": "Barrel bomb",
+            "ge": false
+          }
+        ],
+        "minutes": 5
+      },
+      {
+        "key": "return",
+        "region": "Tirannwn",
+        "objective": "Take the bomb and cooked rabbit back through the Underground Pass. Follow the Tyras Camp guide and speak to Lord Iorwerth after the catapult step. Check the guide for antipoison and spare ropes.",
+        "needs": [
+          {
+            "name": "Barrel bomb",
+            "quantity": 1,
+            "ge": false
+          },
+          {
+            "name": "Rope",
+            "quantity": 2
+          },
+          { "name": "Shortbow", "consume": false, "worn": true,
+            "alternatives": ["Longbow", "Oak shortbow", "Oak longbow", "Willow shortbow", "Willow longbow"] },
+          { "name": "Bronze arrow", "quantity": 5, "stack": true, "worn": true, "alternatives": ["Iron arrow"] },
+          { "name": "Spade", "consume": false },
+          { "name": "Cooked rabbit", "alternatives": ["Roast rabbit"] },
+          {
+            "name": "Tinderbox",
+            "quantity": 1,
+            "consume": false
+          }
+        ],
+        "produces": [],
+        "minutes": 25
+      },
+      {
+        "key": "report-regicide",
+        "region": "East Ardougne",
+        "objective": "Return to Ardougne Castle and follow the final conversation. The inbound Port Tyras charter becomes available after this quest completion.",
+        "minutes": 4
+      }
+    ],
+    "requires": [
+      "Underground Pass"
+    ],
+    "gates": [
+      {
+        "skill": "Crafting",
+        "level": 10,
+        "boost": 0
+      },
+      {
+        "skill": "Agility",
+        "level": 56,
+        "boost": 5
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Agility",
+        "xp": 13750
+      }
+    ],
+    "points": 3,
+    "manual": true,
+    "unlocks": [
+      "Inbound Port Tyras charter",
+      "Arandar"
+    ]
+  },
+  {
+    "name": "Mourning's End Part I",
+    "stops": [
+      {
+        "key": "disguise",
+        "region": "Tirannwn",
+        "objective": "Start with Eluned and visit Arianwyn in Lletya. Get the disguise at Arandar, then follow the guide to clean the top in Taverley and mend the trousers in Lletya. Bring food and space for the drops.",
+        "needs": [
+          { "name": "Bucket of water" },
+          { "name": "Silk", "quantity": 2 },
+          { "name": "Bear fur" }
+        ],
+        "produces": [
+          { "name": "Gas mask", "ge": false },
+          { "name": "Mourner top", "ge": false },
+          { "name": "Mourner trousers", "ge": false },
+          { "name": "Mourner boots", "ge": false },
+          { "name": "Mourner gloves", "ge": false },
+          { "name": "Mourner cloak", "ge": false },
+          { "name": "Mourner letter", "ge": false }
+        ],
+        "temporary_slots": 8,
+        "minutes": 24
+      },
+      {
+        "key": "dye-sheep",
+        "region": "West Ardougne",
+        "objective": "Wear the full disguise at headquarters and follow the gnome's repair steps. Take the fixed device, bellows and dyes to the swamp, then dye all four sheep. Check the guide for the route and carry spare dyes if needed.",
+        "needs": [
+          { "name": "Gas mask", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner top", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner trousers", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner boots", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner gloves", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner cloak", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner letter", "ge": false },
+          { "name": "Feather", "stack": true, "consume": false },
+          { "name": "Leather" },
+          { "name": "Magic logs" },
+          { "name": "Toad crunchies", "alternatives": ["Premade t'd crunch"] },
+          { "name": "Ogre bellows", "ge": false, "consume": false },
+          { "name": "Red dye" },
+          { "name": "Green dye" },
+          { "name": "Blue dye" },
+          { "name": "Yellow dye" }
+        ],
+        "temporary_slots": 2,
+        "minutes": 22
+      },
+      {
+        "key": "mourners",
+        "region": "West Ardougne",
+        "objective": "Take the spare plain naphtha for the last headquarters task. Follow the guide from Elena to the orchard and back to the headquarters range. Keep the disguise for Part II.",
+        "needs": [
+          {
+            "name": "Barrel of naphtha",
+            "quantity": 1,
+            "ge": false,
+            "alternatives": [
+              "Naphtha"
+            ]
+          },
+          { "name": "Gas mask", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner top", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner trousers", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner boots", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner gloves", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner cloak", "ge": false, "consume": false, "worn": true }
+        ],
+        "temporary_slots": 5,
+        "minutes": 17
+      }
+    ],
+    "requires": [
+      "Roving Elves",
+      "Big Chompy Bird Hunting",
+      "Sheep Herder"
+    ],
+    "gates": [
+      {
+        "skill": "Ranged",
+        "level": 60,
+        "boost": 0
+      },
+      {
+        "skill": "Thieving",
+        "level": 50,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Thieving",
+        "xp": 40000
+      },
+      {
+        "skill": "Hitpoints",
+        "xp": 25000
+      }
+    ],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "Mourning's End Part II",
+    "gates": [],
+    "requires": ["Mourning's End Part I"],
+    "rewards": [{ "skill": "Agility", "xp": 60000 }],
+    "points": 2,
+    "manual": true,
+    "stops": [
+      {
+        "key": "temple-entry",
+        "region": "West Ardougne",
+        "objective": "Speak to Arianwyn in Lletya first. Wear the disguise at headquarters, get the key and follow the cave guide to collect a sample from the black crystal.",
+        "needs": [
+          { "name": "Gas mask", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner top", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner trousers", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner boots", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner gloves", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner cloak", "ge": false, "consume": false, "worn": true },
+          { "name": "Chisel", "consume": false }
+        ],
+        "produces": [
+          { "name": "New key", "ge": false },
+          { "name": "Blackened crystal", "ge": false }
+        ],
+        "temporary_slots": 3,
+        "minutes": 20
+      },
+      {
+        "key": "enchant-crystal",
+        "region": "Tirannwn",
+        "objective": "Take the blackened crystal back to Arianwyn in Lletya for enchantment before the light puzzles.",
+        "needs": [{ "name": "Blackened crystal", "ge": false }],
+        "produces": [{ "name": "Newly made crystal", "ge": false }],
+        "minutes": 4
+      },
+      {
+        "key": "light-puzzle",
+        "region": "West Ardougne",
+        "objective": "Follow the Temple of Light guide through the light puzzles and Death Altar. Check your altar access before departing. If you need Thorgel's collection route, plan its bank loads with the full guide. Charge the crystal and use it on the black crystal before leaving.",
+        "needs": [
+          { "name": "Gas mask", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner top", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner trousers", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner boots", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner gloves", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner cloak", "ge": false, "consume": false, "worn": true },
+          { "name": "New key", "ge": false },
+          { "name": "Rope" },
+          { "name": "Newly made crystal", "ge": false, "consume": false }
+        ],
+        "temporary_slots": 5,
+        "minutes": 55
+      },
+      {
+        "key": "arianwyn",
+        "region": "Tirannwn",
+        "objective": "Return to Arianwyn in Lletya to finish the quest and claim the Agility reward.",
+        "minutes": 5
+      }
+    ]
+  },
+  {
+    "name": "Priest in Peril",
+    "delivery_start": 2,
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Prayer", "xp": 1406 }],
+    "points": 1,
+    "unlocks": ["Morytania access"],
+    "manual": true,
+    "stops": [
+      {
+        "key": "paterdomus-guardian",
+        "region": "Varrock",
+        "objective": "Speak to King Roald, then follow the guide to the Temple Guardian under Paterdomus. Bring melee or Ranged combat gear for the guardian. Report back to Roald after the fight.",
+        "minutes": 12
+      },
+      {
+        "key": "free-drezel",
+        "region": "Paterdomus",
+        "objective": "Return to Paterdomus with combat gear. Follow the key exchange and blessed water section of the guide. Stop when Drezel asks for the essence in the mausoleum.",
+        "needs": [{ "name": "Bucket", "consume": false }],
+        "temporary_slots": 3,
+        "minutes": 12
+      },
+      {
+        "key": "essence-20",
+        "region": "Paterdomus",
+        "objective": "Deliver the first 20 unnoted rune or pure essence. Check that Drezel asks for 30 more before marking this stop done.",
+        "needs": [{ "name": "Rune essence", "quantity": 20, "alternatives": ["Pure essence"], "mix_alternatives": true }],
+        "minutes": 6
+      },
+      {
+        "key": "essence-40",
+        "region": "Paterdomus",
+        "objective": "Bank for another 20 unnoted essence and deliver them. Check that Drezel asks for 10 more before marking this stop done.",
+        "needs": [{ "name": "Rune essence", "quantity": 20, "alternatives": ["Pure essence"], "mix_alternatives": true }],
+        "bank": true,
+        "minutes": 6
+      },
+      {
+        "key": "essence-50",
+        "region": "Paterdomus",
+        "objective": "Deliver the last 10 unnoted essence. Ask Drezel to bless you before using the passage to Canifis.",
+        "needs": [{ "name": "Rune essence", "quantity": 10, "alternatives": ["Pure essence"], "mix_alternatives": true }],
+        "produces": [{ "name": "Wolfbane", "ge": false }],
+        "bank": true,
+        "minutes": 6
+      }
+    ]
+  },
+  {
+    "name": "Nature Spirit",
+    "gates": [],
+    "requires": ["Priest in Peril", "The Restless Ghost"],
+    "rewards": [{ "skill": "Crafting", "xp": 3000 }, { "skill": "Defence", "xp": 2000 }, { "skill": "Hitpoints", "xp": 2000 }],
+    "points": 2,
+    "unlocks": ["Mort Myre Swamp access"],
+    "manual": true,
+    "stops": [
+      {
+        "key": "filliman",
+        "region": "Mort Myre",
+        "objective": "Get Drezel's supplies, enter Mort Myre through the gate and use the guide to speak with Filliman at the grotto. Keep his spell and ask Drezel for a blessing before returning.",
+        "needs": [{ "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true }],
+        "temporary_slots": 4,
+        "minutes": 12
+      },
+      {
+        "key": "bless-sickle",
+        "region": "Mort Myre",
+        "objective": "Solve Filliman's stone puzzle with the guide. Take a silver sickle to have it blessed and collect the druid pouch.",
+        "needs": [
+          { "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true },
+          { "name": "Silver sickle" }
+        ],
+        "produces": [
+          { "name": "Silver sickle (b)", "ge": false },
+          { "name": "Druid pouch", "ge": false }
+        ],
+        "temporary_slots": 2,
+        "minutes": 8
+      },
+      {
+        "key": "clear-ghasts",
+        "region": "Mort Myre",
+        "objective": "Bring a weapon and enough Prayer to cast Bloom. Fill the pouch, reveal and defeat three ghasts, and speak to the Nature Spirit to finish.",
+        "needs": [
+          { "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true },
+          { "name": "Silver sickle (b)", "ge": false, "consume": false },
+          { "name": "Druid pouch", "ge": false, "consume": false }
+        ],
+        "temporary_slots": 3,
+        "minutes": 8
+      }
+    ]
+  },
+  {
+    "name": "Ghosts Ahoy",
+    "gates": [{ "skill": "Agility", "level": 25 }, { "skill": "Cooking", "level": 20 }],
+    "requires": ["Priest in Peril", "The Restless Ghost"],
+    "rewards": [{ "skill": "Prayer", "xp": 2400 }],
+    "points": 2,
+    "unlocks": ["Port Phasmatys free entry", "Ectophial teleport"],
+    "manual": true,
+    "stops": [
+      {
+        "key": "velorina",
+        "region": "Port Phasmatys",
+        "objective": "Use the Ectofuntus guide for tokens if needed. This route budgets the standard fare at the gates and boat. Start with Velorina and speak to Necrovarus.",
+        "needs": [
+          { "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true },
+          { "name": "Ecto-token", "quantity": 4, "ge": false, "stack": true }
+        ],
+        "minutes": 9
+      },
+      {
+        "key": "crone",
+        "region": "Morytania",
+        "objective": "Pick nettles with gloves, prepare nettle tea and visit the old crone west of the Ectofuntus. Use the guide to collect the model ship.",
+        "needs": [
+          { "name": "Bucket of milk" },
+          { "name": "Bowl of water" },
+          { "name": "Logs" },
+          { "name": "Tinderbox", "consume": false },
+          { "name": "Leather gloves", "consume": false, "worn": true }
+        ],
+        "produces": [{ "name": "Model ship", "ge": false }],
+        "temporary_slots": 2,
+        "minutes": 10
+      },
+      {
+        "key": "haricanto",
+        "region": "Port Phasmatys",
+        "objective": "Bring dyes for the ship's random flag colours and gear for the Giant lobster. Keep the map and spade for Dragontooth Island, then dig up the Book of Haricanto. The token budget uses the full boat fare.",
+        "needs": [
+          { "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true },
+          { "name": "Model ship", "ge": false },
+          { "name": "Silk" },
+          { "name": "Needle", "consume": false },
+          { "name": "Thread", "stack": true },
+          { "name": "Knife", "consume": false },
+          { "name": "Red dye", "quantity": 3 },
+          { "name": "Blue dye", "quantity": 3 },
+          { "name": "Yellow dye", "quantity": 3 },
+          { "name": "Spade", "consume": false },
+          { "name": "Ecto-token", "quantity": 27, "ge": false, "stack": true }
+        ],
+        "produces": [{ "name": "Book of Haricanto", "ge": false }],
+        "temporary_slots": 3,
+        "minutes": 24
+      },
+      {
+        "key": "manual-and-robes",
+        "region": "Port Phasmatys",
+        "objective": "Follow Robin's Rune-Draw and the innkeeper's clothing errands. Save the manual and mystical robes for the old crone.",
+        "needs": [
+          { "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true },
+          { "name": "Oak longbow" },
+          { "name": "Coins", "quantity": 400, "ge": false, "stack": true, "consume": false },
+          { "name": "Bucket of slime", "ge": false }
+        ],
+        "produces": [
+          { "name": "Translation manual", "ge": false },
+          { "name": "Mystical robes", "ge": false }
+        ],
+        "temporary_slots": 2,
+        "minutes": 18
+      },
+      {
+        "key": "free-the-ghosts",
+        "region": "Port Phasmatys",
+        "objective": "Take the three quest items to the old crone to enchant the amulet. Follow the final conversations with Necrovarus and Velorina to receive the Ectophial and free gate entry.",
+        "needs": [
+          { "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true },
+          { "name": "Book of Haricanto", "ge": false },
+          { "name": "Translation manual", "ge": false },
+          { "name": "Mystical robes", "ge": false }
+        ],
+        "produces": [{ "name": "Ectophial", "ge": false }],
+        "minutes": 10
+      }
+    ]
+  },
+  {
+    "name": "Making History",
+    "gates": [],
+    "requires": ["Priest in Peril", "The Restless Ghost"],
+    "rewards": [{ "skill": "Crafting", "xp": 1000 }, { "skill": "Prayer", "xp": 1000 }],
+    "points": 3,
+    "manual": true,
+    "stops": [
+      {
+        "key": "outpost-journal",
+        "region": "Ardougne",
+        "objective": "Start with Jorral at the Outpost, then ask the silver merchant in East Ardougne for the key. Follow the guide to the buried chest north of Castle Wars and keep the journal.",
+        "needs": [{ "name": "Spade", "consume": false }],
+        "temporary_slots": 3,
+        "minutes": 10
+      },
+      {
+        "key": "droalak",
+        "region": "Port Phasmatys",
+        "objective": "Follow Droalak's errand in Port Phasmatys. Give Melina the strung amulet and collect the scroll from Droalak.",
+        "needs": [
+          { "name": "Ghostspeak amulet", "ge": false, "consume": false, "worn": true,
+            "alternatives": ["Morytania legs 2", "Morytania legs 3", "Morytania legs 4"] },
+          { "name": "Sapphire amulet" }
+        ],
+        "temporary_slots": 1,
+        "minutes": 7
+      },
+      {
+        "key": "dron",
+        "region": "Rellekka",
+        "objective": "Speak to Blanin before taking Dron's dialogue quiz. Use the guide for the answers.",
+        "minutes": 5
+      },
+      {
+        "key": "museum",
+        "region": "Ardougne",
+        "objective": "Bring the journal and scroll to Jorral. Take his letter to King Lathas, then return to the Outpost with the reply.",
+        "minutes": 7
+      }
+    ]
+  },
+  {
+    "name": "Song of the Elves",
+    "gates": [
+      { "skill": "Agility", "level": 70 },
+      { "skill": "Construction", "level": 70 },
+      { "skill": "Farming", "level": 70 },
+      { "skill": "Herblore", "level": 70 },
+      { "skill": "Hunter", "level": 70 },
+      { "skill": "Mining", "level": 70 },
+      { "skill": "Smithing", "level": 70 },
+      { "skill": "Woodcutting", "level": 70 }
+    ],
+    "requires": ["Mourning's End Part II", "Making History", "Druidic Ritual"],
+    "rewards": [
+      { "skill": "Agility", "xp": 40000 },
+      { "skill": "Construction", "xp": 40000 },
+      { "skill": "Farming", "xp": 40000 },
+      { "skill": "Herblore", "xp": 40000 },
+      { "skill": "Hunter", "xp": 40000 },
+      { "skill": "Mining", "xp": 40000 },
+      { "skill": "Smithing", "xp": 40000 },
+      { "skill": "Woodcutting", "xp": 40000 }
+    ],
+    "unlocks": ["Prifddinas access"],
+    "points": 4,
+    "manual": true,
+    "stops": [
+      {
+        "key": "rescue-elena",
+        "region": "Ardougne",
+        "objective": "Start with Edmond and follow the escape of Elena. Keep the Ardougne knight disguise. Ask Edmond about the platelegs if you have less than 5 Defence.",
+        "needs": [
+          { "name": "Steel full helm" },
+          { "name": "Steel platebody" },
+          { "name": "Steel platelegs", "consume": false },
+          { "name": "Red dye" },
+          { "name": "Purple dye" },
+          { "name": "Silk" }
+        ],
+        "produces": [
+          { "name": "Ardougne knight helm", "ge": false },
+          { "name": "Ardougne knight platebody", "ge": false }
+        ],
+        "minutes": 14
+      },
+      {
+        "key": "recruit-ardougne",
+        "region": "Ardougne",
+        "objective": "Follow the recruitment section with both disguises. Switch armour as the guide directs and reach the rebel recruitment target before preparing for the fights.",
+        "needs": [
+          { "name": "Ardougne knight helm", "ge": false, "consume": false, "worn": true },
+          { "name": "Ardougne knight platebody", "ge": false, "consume": false, "worn": true },
+          { "name": "Steel platelegs", "consume": false, "worn": true, "alternatives": ["Ardougne knight platelegs"] },
+          { "name": "Gas mask", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner top", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner trousers", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner boots", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner gloves", "ge": false, "consume": false, "worn": true },
+          { "name": "Mourner cloak", "ge": false, "consume": false, "worn": true },
+          { "name": "Tinderbox", "consume": false }
+        ],
+        "minutes": 18
+      },
+      {
+        "key": "ardougne-battles",
+        "region": "Ardougne",
+        "objective": "Prepare combat gear, food and prayer supplies. Follow the guide through the Ardougne battles before speaking to Arianwyn in Lletya about the next section.",
+        "bank": true,
+        "minutes": 28
+      },
+      {
+        "key": "baxtorian",
+        "region": "Baxtorian Falls",
+        "objective": "Visit Arianwyn in Lletya first, then solve the Waterfall Dungeon offering puzzle. The list uses an irit leaf and black dagger. Take the rope unless your Kandarin diary unlock lets you enter without it.",
+        "needs": [
+          { "name": "Rope", "consume": false },
+          { "name": "Irit leaf" },
+          { "name": "Cabbage" },
+          { "name": "Wine of zamorak", "alternatives": ["Zamorak brew(4)"] },
+          { "name": "Nature rune", "stack": true },
+          { "name": "Adamant chainbody" },
+          { "name": "Black dagger", "alternatives": ["Black knife"] }
+        ],
+        "minutes": 24
+      },
+      {
+        "key": "inversion-potion",
+        "region": "Tirannwn",
+        "objective": "Plant the cadantine seed in Lletya, find Lady Trahaearn and Lord Amlodd while it grows, and make the inversion potion. Bring a seed dibber unless you have unlocked barehanded planting.",
+        "needs": [
+          { "name": "Cadantine seed", "stack": true },
+          { "name": "Runite bar" },
+          { "name": "Hammer", "consume": false, "alternatives": ["Imcando hammer"] },
+          { "name": "Bronze pickaxe", "consume": false, "alternatives": ["Iron pickaxe", "Steel pickaxe", "Mithril pickaxe", "Adamant pickaxe", "Rune pickaxe", "Dragon pickaxe"] },
+          { "name": "Pestle and mortar", "consume": false },
+          { "name": "Vial of water" }
+        ],
+        "produces": [{ "name": "Inversion potion", "ge": false }],
+        "temporary_slots": 4,
+        "minutes": 23
+      },
+      {
+        "key": "library-and-lletya",
+        "region": "Tirannwn",
+        "objective": "Follow the Grand Library puzzle, the Crwys and Hefin searches and Lletya's defence. Bring an axe and use the guide to check combat gear and restocking points.",
+        "needs": [{ "name": "Inversion potion", "ge": false }],
+        "temporary_slots": 8,
+        "minutes": 65
+      },
+      {
+        "key": "last-elders",
+        "region": "Tirannwn",
+        "objective": "Solve the clues for Lady Ithell and Lady Meilyr. Retain the spade for the digs and check the guide for routes to each site. Arrange the combat load before the defence of the pass.",
+        "needs": [
+          { "name": "Spade", "consume": false },
+          { "name": "Limestone brick", "quantity": 8 },
+          { "name": "Saw", "consume": false },
+          { "name": "Hammer", "consume": false, "alternatives": ["Imcando hammer"] }
+        ],
+        "minutes": 25
+      },
+      {
+        "key": "seal-pass",
+        "region": "Underground Pass",
+        "objective": "Follow the guide through the pass defence. Prepare combat supplies and a teleport so you can bank before the Fragment of Seren. Leave a slot for the explosive potions.",
+        "temporary_slots": 1,
+        "minutes": 22
+      },
+      {
+        "key": "seren",
+        "region": "Underground Pass",
+        "objective": "Restock for the Fragment of Seren and use the guide's Magic and healing loadout. Finish the encounter and speak to Baxtorian to gain access to Prifddinas.",
+        "bank": true,
+        "minutes": 18
+      }
+    ]
+  },
+  {
+    "name": "Garden of Tranquillity",
+    "gates": [{ "skill": "Farming", "level": 25 }],
+    "requires": ["Creature of Fenkenstrain"],
+    "rewards": [{ "skill": "Farming", "xp": 5000 }],
+    "stops": [
+      {
+        "key": "seeds-and-statues",
+        "region": "Varrock",
+        "objective": "Start with Ellamaria and activate the Ring of Charos in Draynor. Follow the guide for the six seed and cutting errands and both statue deliveries. Fill the watering can and plant the allotment crops early so they can grow while you collect the other supplies.",
+        "needs": [
+          { "name": "Ring of charos", "ge": false },
+          { "name": "Rake", "consume": false },
+          { "name": "Seed dibber", "consume": false },
+          { "name": "Spade", "consume": false },
+          { "name": "Secateurs", "consume": false },
+          { "name": "Watering can", "consume": false, "alternatives": ["Watering can(8)", "Watering can(7)", "Watering can(6)", "Watering can(5)", "Watering can(4)", "Watering can(3)", "Watering can(2)", "Watering can(1)", "Gricoller's can"] },
+          { "name": "Gardening trowel", "consume": false }
+        ],
+        "produces": [{ "name": "Ring of charos(a)", "ge": false }],
+        "minutes": 90
+      },
+      {
+        "key": "plant-palace",
+        "region": "Varrock",
+        "objective": "Follow the palace garden planting section. Compost the orchid pots and plant the completed set of seeds and the white tree sapling. Mark this stop done after planting.",
+        "needs": [{ "name": "Compost", "quantity": 2, "alternatives": ["Supercompost"] }],
+        "passive_minutes": 15,
+        "minutes": 6
+      },
+      {
+        "key": "show-king",
+        "region": "Varrock",
+        "objective": "Check that the palace garden has grown, then speak to Ellamaria. Wear the activated ring when you invite King Roald to see the garden.",
+        "needs": [{ "name": "Ring of charos(a)", "ge": false, "consume": false, "worn": true }],
+        "minutes": 5
+      }
+    ],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "While Guthix Sleeps",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Taverley",
+        "objective": "Follow The Crux Eqal. Bring combat gear and defeat the assassins during the briefing with Thaerisk. Check the guide for optional poison protection.",
+        "minutes": 10
+      },
+      {
+        "key": "movario-notes",
+        "region": "Kandarin",
+        "objective": "Follow Monitoring Movario from Fight Arena and the Feldip Hills to the base near the Battlefield. This supply list uses the coin bribe. Obtain the clue rune in the base and leave with both volumes of notes.",
+        "needs": [
+          { "name": "Coins", "quantity": 500, "ge": false, "stack": true },
+          { "name": "Logs" },
+          { "name": "Knife", "consume": false }
+        ],
+        "produces": [
+          { "name": "Movario's notes (volume 1)", "ge": false },
+          { "name": "Movario's notes (volume 2)", "ge": false }
+        ],
+        "temporary_slots": 5,
+        "minutes": 35
+      },
+      {
+        "key": "fellowship",
+        "region": "Falador",
+        "objective": "Take the notes to Thaerisk in Taverley first. Follow Forming a fellowship through McGrubor's Wood and Draynor to the rooftop patch in Falador. Bring combat gear and a seed dibber if you need one.",
+        "needs": [
+          { "name": "Movario's notes (volume 1)", "ge": false },
+          { "name": "Movario's notes (volume 2)", "ge": false },
+          { "name": "Lantern lens" },
+          { "name": "Coins", "quantity": 20, "ge": false, "stack": true }
+        ],
+        "minutes": 35
+      },
+      {
+        "key": "recruitment",
+        "region": "Burthorpe",
+        "objective": "Follow Amassing the masters. Prepare four Astral Contact casts on the Lunar spellbook, complete the suspect sketch in Falador and finish recruiting at the Warriors’ Guild. Buy the fortress disguise at the guild armoury if needed.",
+        "needs": [
+          { "name": "Air rune", "quantity": 8, "stack": true },
+          { "name": "Cosmic rune", "quantity": 4, "stack": true },
+          { "name": "Astral rune", "quantity": 4, "stack": true }
+        ],
+        "minutes": 30,
+        "unlock": "Warriors’ Guild access"
+      },
+      {
+        "key": "fortress",
+        "region": "Falador",
+        "objective": "Follow The Dark Squall from White Knights’ Castle. Switch to the standard spellbook and use one Charge Orb cast matching the element on the carry list. Check the guide for your disguise, nine free spaces and the extra combat and spell supplies. Collect the teleorb and its law and death runes inside. Keep the Dark Squall robes after returning from Lucien’s camp.",
+        "needs": [
+          { "name": "Unpowered orb" },
+          { "name": "Air rune", "quantity": 30, "stack": true, "alternatives": ["Water rune", "Earth rune", "Fire rune"] },
+          { "name": "Cosmic rune", "quantity": 3, "stack": true }
+        ],
+        "produces": [
+          { "name": "Dark squall hood", "ge": false },
+          { "name": "Dark squall robe top", "ge": false },
+          { "name": "Dark squall robe bottom", "ge": false }
+        ],
+        "temporary_slots": 9,
+        "minutes": 40
+      },
+      {
+        "key": "chasm",
+        "region": "Chasm of Tears",
+        "objective": "Speak to Idria in Falador before following Into the Chasm. Wear the Dark Squall robes and check that the sapphire lantern is lit. Save prayer for Bloom and collect a blessed sickle if needed. Finish the temple puzzle before banking for combat.",
+        "needs": [
+          { "name": "Dark squall hood", "consume": false, "ge": false, "worn": true },
+          { "name": "Dark squall robe top", "consume": false, "ge": false, "worn": true },
+          { "name": "Dark squall robe bottom", "consume": false, "ge": false, "worn": true },
+          { "name": "Sapphire lantern", "consume": false, "ge": false }
+        ],
+        "temporary_slots": 10,
+        "minutes": 35
+      },
+      {
+        "key": "idria",
+        "region": "Chasm of Tears",
+        "objective": "Bank the robes and prepare gear for all three combat styles. Bring the lit lantern back for the Balance Elemental and tormented demons. Return with Idria and speak to her at White Knights’ Castle to claim the quest rewards.",
+        "needs": [{ "name": "Sapphire lantern", "consume": false, "ge": false }],
+        "bank": true,
+        "deposit_items": ["Dark squall hood", "Dark squall robe top", "Dark squall robe bottom"],
+        "exit_region": "Falador",
+        "minutes": 30
+      }
+    ],
+    "requires": [
+      "Defender of Varrock",
+      "The Path of Glouphrie",
+      "Fight Arena",
+      "Dream Mentor",
+      "The Hand in the Sand",
+      "Wanted!",
+      "Temple of the Eye",
+      "A Tail of Two Cats",
+      "Tears of Guthix",
+      "Nature Spirit"
+    ],
+    "gates": [
+      {
+        "skill": "Thieving",
+        "level": 72,
+        "boost": 0
+      },
+      {
+        "skill": "Magic",
+        "level": 67,
+        "boost": 0
+      },
+      {
+        "skill": "Agility",
+        "level": 66,
+        "boost": 0
+      },
+      {
+        "skill": "Herblore",
+        "level": 65,
+        "boost": 0
+      },
+      {
+        "skill": "Farming",
+        "level": 65,
+        "boost": 0
+      },
+      {
+        "skill": "Hunter",
+        "level": 62,
+        "boost": 0
+      },
+      {
+        "skill": "Firemaking",
+        "level": 49,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Thieving",
+        "xp": 80000
+      },
+      {
+        "skill": "Farming",
+        "xp": 75000
+      },
+      {
+        "skill": "Herblore",
+        "xp": 75000
+      },
+      {
+        "skill": "Hunter",
+        "xp": 50000
+      }
+    ],
+    "points": 5,
+    "min_points": 180,
+    "manual": true,
+    "unlocks": [
+      "Tormented Demons"
+    ]
+  },
+  {
+    "name": "Monkey Madness I",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Tree Gnome Stronghold",
+        "objective": "Follow the guide and verify the Dungeon and Demon supplies before departure.",
+        "needs": [],
+        "produces": [],
+        "minutes": 65
+      }
+    ],
+    "requires": [
+      "The Grand Tree",
+      "Tree Gnome Village"
+    ],
+    "gates": [],
+    "rewards": [],
+    "points": 3,
+    "manual": true
+  },
+  {
+    "name": "Lost City",
+    "gates": [],
+    "requires": [],
+    "rewards": [
+      { "skill": "Woodcutting", "xp": 1500 },
+      { "skill": "Crafting", "xp": 1500 }
+    ],
+    "points": 3,
+    "unlocks": ["Zanaris access"],
+    "manual": true,
+    "stops": [
+      {
+        "key": "shamus",
+        "region": "Lumbridge Swamp",
+        "objective": "Ask the adventurers about Zanaris, then get Shamus to explain how to enter.",
+        "minutes": 5
+      },
+      {
+        "key": "dramen-branch",
+        "region": "Entrana Dungeon",
+        "objective": "Before boarding at Port Sarim, check the guide for the Entrana loadout and bank any prohibited gear. Bring permitted combat supplies and a way out of the dungeon. Get a bronze axe from a zombie in the dungeon, defeat the Tree Spirit and cut a dramen branch.",
+        "guide_handoff": true,
+        "gates": [{
+          "skill": "Woodcutting", "level": 36, "boost": 1,
+          "boost_supply": { "name": "Axeman's folly", "quantity": 2, "consume": false },
+          "boost_instruction": "Drink an Axeman’s folly just before the first cut. Use the second if the boost wears off before you cut the branch."
+        }],
+        "produces": [
+          { "name": "Bronze axe" },
+          { "name": "Dramen branch", "ge": false }
+        ],
+        "temporary_slots": 2,
+        "minutes": 16
+      },
+      {
+        "key": "dramen-staff",
+        "region": "Lumbridge Swamp",
+        "objective": "Use a knife on the dramen branch to make a dramen staff.",
+        "gates": [{
+          "skill": "Crafting", "level": 31, "boost": 4,
+          "boost_supply": {
+            "name": "Mushroom pie", "alternatives": ["Half a mushroom pie"],
+            "remainders": [
+              { "input": "Mushroom pie", "output": "Half a mushroom pie" },
+              { "input": "Half a mushroom pie", "output": "Pie dish" }
+            ]
+          },
+          "boost_instruction": "Eat one bite of mushroom pie immediately before carving the staff."
+        }],
+        "needs": [
+          { "name": "Knife", "consume": false },
+          { "name": "Dramen branch", "ge": false }
+        ],
+        "produces": [{ "name": "Dramen staff", "ge": false }],
+        "minutes": 2
+      },
+      {
+        "key": "zanaris",
+        "region": "Lumbridge Swamp",
+        "objective": "Wield the dramen staff and open the door of the shed to enter Zanaris.",
+        "needs": [{ "name": "Dramen staff", "consume": false, "ge": false, "worn": true }],
+        "exit_region": "Zanaris",
+        "minutes": 2
+      }
+    ]
+  },
+  {
+    "name": "Fairytale I - Growing Pains",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Draynor",
+        "objective": "Follow the guide and confirm the three randomly assigned items before banking.",
+        "needs": [],
+        "produces": [],
+        "minutes": 40
+      }
+    ],
+    "requires": [
+      "Lost City",
+      "Nature Spirit"
+    ],
+    "gates": [],
+    "rewards": [
+      {
+        "skill": "Farming",
+        "xp": 3500
+      },
+      {
+        "skill": "Attack",
+        "xp": 2000
+      },
+      {
+        "skill": "Magic",
+        "xp": 1000
+      }
+    ],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "The Dig Site",
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Digsite",
+        "objective": "Complete the guide and check the examination and excavation supplies.",
+        "needs": [],
+        "produces": [],
+        "minutes": 35
+      }
+    ],
+    "requires": [],
+    "gates": [
+      {
+        "skill": "Agility",
+        "level": 10,
+        "boost": 0
+      },
+      {
+        "skill": "Herblore",
+        "level": 10,
+        "boost": 0
+      },
+      {
+        "skill": "Thieving",
+        "level": 25,
+        "boost": 0
+      }
+    ],
+    "rewards": [
+      {
+        "skill": "Mining",
+        "xp": 15300
+      },
+      {
+        "skill": "Herblore",
+        "xp": 2000
+      }
+    ],
+    "points": 2,
+    "manual": true
+  },
+  {
+    "name": "Roving Elves",
+    "gates": [],
+    "requires": [
+      "Regicide",
+      "Waterfall Quest"
+    ],
+    "rewards": [
+      {
+        "skill": "Strength",
+        "xp": 10000
+      }
+    ],
+    "points": 1,
+    "manual": true,
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Tirannwn",
+        "objective": "Find Islwyn in Isafdar and speak to Eluned before leaving for the tomb.",
+        "minutes": 6
+      },
+      {
+        "key": "glarials-tomb",
+        "region": "Baxtorian Falls",
+        "objective": "Bank the gear and runes the tomb bans. Retrieve Glarial's pebble from the Tree Gnome Village dungeon if needed, then use the tomb guide to defeat a Moss Guardian and take the seed.",
+        "needs": [{ "name": "Glarial's pebble", "ge": false, "consume": false }],
+        "produces": [{ "name": "Consecration seed", "ge": false }],
+        "bank": true,
+        "minutes": 12
+      },
+      {
+        "key": "enchant-seed",
+        "region": "Tirannwn",
+        "objective": "Take the seed back to Eluned for enchantment before entering the Waterfall Dungeon.",
+        "needs": [{ "name": "Consecration seed", "ge": false, "consume": false }],
+        "minutes": 5
+      },
+      {
+        "key": "plant-seed",
+        "region": "Baxtorian Falls",
+        "objective": "Follow the waterfall section and plant the enchanted seed. Retrieve the dungeon key from the crate if needed.",
+        "minutes": 8,
+        "needs": [
+          { "name": "Consecration seed", "ge": false },
+          {
+            "name": "Rope",
+            "consume": false
+          },
+          {
+            "name": "Spade",
+            "consume": false
+          }
+        ]
+      },
+      {
+        "key": "islwyn",
+        "region": "Tirannwn",
+        "objective": "Return to Islwyn to finish the quest and claim its Strength XP. Speak to Eluned if you are continuing to Mourning's End.",
+        "minutes": 4
+      }
+    ]
+  },
+  {
+    "name": "Clock Tower",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Firemaking", "xp": 1000 }],
+    "points": 1,
+    "stops": [
+      {
+        "key": "black-cog",
+        "region": "South Ardougne",
+        "objective": "Start with Brother Kojo. Fill the bucket by Brother Cedric's well south of the zoo and use the water on the black cog in the Clock Tower basement. Fit it to the black spindle before collecting another cog. You can leave the bucket behind after fitting the cog.",
+        "temporary_slots": 2,
+        "minutes": 8
+      },
+      {
+        "key": "remaining-cogs",
+        "region": "South Ardougne",
+        "objective": "Fit any remaining cogs one at a time. Use the ladder near Brother Cedric for blue; run past the basement ogres for red; use the rat poison found downstairs on the trough for white. Use the matching spindles and speak to Brother Kojo to finish.",
+        "produces": [{ "name": "Coins", "quantity": 500, "stack": true, "ge": false }],
+        "temporary_slots": 1,
+        "minutes": 12
+      }
+    ]
+  },
+  {
+    "name": "Monk's Friend",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Woodcutting", "xp": 2000 }],
+    "points": 1,
+    "stops": [
+      {
+        "key": "blanket",
+        "region": "South Ardougne",
+        "objective": "Speak to Brother Omad at the monastery. Enter the ladder inside the stone circle to the west and get the blanket past the thieves. Return it to Omad, then ask who Brother Cedric is and where to find him.",
+        "temporary_slots": 1,
+        "minutes": 7
+      },
+      {
+        "key": "repair-cart",
+        "region": "South Ardougne",
+        "objective": "Find Brother Cedric south of the zoo. Give him the jug of water, then regular logs or one regular plank to fix the cart.",
+        "needs": [
+          { "name": "Jug of water" },
+          { "name": "Logs", "alternatives": ["Plank"] }
+        ],
+        "minutes": 4
+      },
+      {
+        "key": "report-to-omad",
+        "region": "South Ardougne",
+        "objective": "Tell Brother Omad at the monastery that Cedric is on his way.",
+        "produces": [{ "name": "Law rune", "quantity": 8, "stack": true }],
+        "minutes": 2
+      }
+    ]
+  },
+  {
+    "name": "Merlin's Crystal",
+    "gates": [],
+    "requires": [],
+    "rewards": [{ "skill": "Firemaking", "xp": 1000 }],
+    "points": 6,
+    "manual": true,
+    "stops": [
+      {
+        "key": "merlin-start",
+        "region": "Camelot",
+        "objective": "Speak to King Arthur and get the two knights’ advice on Merlin and Keep Le Faye.",
+        "minutes": 4
+      },
+      {
+        "key": "mordred",
+        "region": "Catherby",
+        "objective": "Follow the guide from Catherby to Keep Le Faye. Defeat and spare Mordred, finish Morgan’s conversation and take bat bones. In Catherby, trade locally collected wax for a black candle. The guide shows where to get the wax supplies.",
+        "guide_handoff": true,
+        "temporary_slots": 3,
+        "produces": [{ "name": "Bat bones" }, { "name": "Black candle", "ge": false }],
+        "minutes": 18
+      },
+      {
+        "key": "lady-of-the-lake",
+        "region": "Taverley",
+        "objective": "Speak to the Lady of the Lake about Excalibur before heading to Port Sarim.",
+        "minutes": 2
+      },
+      {
+        "key": "excalibur",
+        "region": "Port Sarim",
+        "objective": "Take bread to the jewellery shop and give it to the beggar to receive Excalibur.",
+        "needs": [{ "name": "Bread" }],
+        "produces": [{ "name": "Excalibur", "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "inscription",
+        "region": "Varrock",
+        "objective": "Read the inscription at the chaos altar in south-east Varrock and finish the dialogue.",
+        "minutes": 2
+      },
+      {
+        "key": "release-merlin",
+        "region": "Camelot",
+        "objective": "Use the guide to perform the ritual. Use Excalibur from your inventory on the crystal, then report to King Arthur.",
+        "needs": [
+          { "name": "Black candle", "ge": false, "alternatives": ["Lit black candle"] },
+          { "name": "Bat bones" },
+          { "name": "Tinderbox", "consume": false },
+          { "name": "Excalibur", "consume": false, "ge": false, "worn": true }
+        ],
+        "temporary_slots": 1,
+        "guide_handoff": true,
+        "minutes": 7
+      }
+    ]
+  },
+  {
+    "name": "Holy Grail",
+    "gates": [],
+    "requires": ["Merlin's Crystal"],
+    "rewards": [{ "skill": "Prayer", "xp": 11000 }, { "skill": "Defence", "xp": 15300 }],
+    "points": 2,
+    "unlocks": ["Fisher Realm access"],
+    "manual": true,
+    "stops": [
+      {
+        "key": "grail-start",
+        "region": "Camelot",
+        "objective": "Get Arthur’s instructions for the Grail and speak to Merlin upstairs.",
+        "minutes": 4
+      },
+      {
+        "key": "high-priest",
+        "region": "Entrana",
+        "objective": "Before taking the ship from Port Sarim, bank any weapons and armour the monks prohibit. Speak to the High Priest in the chapel.",
+        "guide_handoff": true,
+        "bank": true,
+        "deposit_items": ["Excalibur"],
+        "minutes": 5
+      },
+      {
+        "key": "galahad",
+        "region": "McGrubor's Wood",
+        "objective": "Visit Galahad west of the woods and get the holy table napkin.",
+        "produces": [{ "name": "Holy table napkin", "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "magic-whistles",
+        "region": "Draynor Manor",
+        "objective": "Bring the napkin upstairs to the southern room at Draynor Manor and take both whistles.",
+        "needs": [{ "name": "Holy table napkin", "ge": false, "consume": false }],
+        "produces": [{ "name": "Magic whistle", "quantity": 2, "ge": false }],
+        "minutes": 4
+      },
+      {
+        "key": "fisher-king",
+        "region": "Brimhaven",
+        "objective": "Use the whistle under the tower to enter the Fisher Realm. Use the guide for combat and finish the Titan with Excalibur. Ring the Grail bell at the castle and finish both conversations with the Fisher King before leaving.",
+        "gates": [{ "skill": "Attack", "level": 20 }],
+        "needs": [
+          { "name": "Magic whistle", "ge": false, "consume": false },
+          { "name": "Excalibur", "ge": false, "consume": false, "worn": true }
+        ],
+        "guide_handoff": true,
+        "temporary_slots": 1,
+        "exit_region": "Fisher Realm",
+        "minutes": 15
+      },
+      {
+        "key": "gold-feather",
+        "region": "Camelot",
+        "objective": "Return to Arthur and leave a slot free for the feather he gives you.",
+        "produces": [{ "name": "Magic gold feather", "ge": false }],
+        "minutes": 3
+      },
+      {
+        "key": "percival",
+        "region": "Goblin Village",
+        "objective": "Check you have two whistles from Draynor Manor before looking for Percival. Give him one and keep the second for your own return.",
+        "needs": [
+          { "name": "Magic gold feather", "ge": false, "consume": false },
+          { "name": "Magic whistle", "quantity": 2, "ge": false, "consume": false },
+          { "name": "Magic whistle", "ge": false }
+        ],
+        "minutes": 4
+      },
+      {
+        "key": "retrieve-grail",
+        "region": "Brimhaven",
+        "objective": "Use the remaining whistle to return to the Fisher Realm. Go to the castle’s eastern tower and collect the Grail.",
+        "needs": [{ "name": "Magic whistle", "ge": false, "consume": false }],
+        "produces": [{ "name": "Holy grail", "ge": false }],
+        "guide_handoff": true,
+        "exit_region": "Fisher Realm",
+        "minutes": 5
+      },
+      {
+        "key": "grail-report",
+        "region": "Camelot",
+        "objective": "Bring the Grail back to King Arthur.",
+        "needs": [{ "name": "Holy grail", "ge": false }],
+        "minutes": 3
+      }
+    ]
+  },
+  {
+    "name": "A Tail of Two Cats",
+    "gates": [],
+    "requires": [
+      "Icthlarin's Little Helper"
+    ],
+    "rewards": [],
+    "points": 2,
+    "manual": true,
+    "lamp": {
+      "count": 2,
+      "xp": 2500,
+      "minimum_level": 31,
+      "item_ids": [6543],
+      "skills": [
+        "Agility",
+        "Attack",
+        "Construction",
+        "Cooking",
+        "Crafting",
+        "Defence",
+        "Farming",
+        "Firemaking",
+        "Fishing",
+        "Fletching",
+        "Herblore",
+        "Hitpoints",
+        "Hunter",
+        "Magic",
+        "Mining",
+        "Prayer",
+        "Ranged",
+        "Runecraft",
+        "Sailing",
+        "Slayer",
+        "Smithing",
+        "Strength",
+        "Thieving",
+        "Woodcutting"
+      ]
+    },
+    "stops": [
+      {
+        "key": "guide",
+        "region": "Burthorpe",
+        "objective": "Follow the guide to help Unferth and find Bob. Confirm your cat, amulet and full supply list.",
+        "minutes": 45
+      }
+    ]
+  }
+]

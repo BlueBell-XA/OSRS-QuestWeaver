@@ -1,0 +1,238 @@
+{
+  "exported_at": "2026-06-01T12:00:00+00:00",
+  "plugin_version": "fixture",
+  "session_id": "anonymous",
+  "reason": "manual",
+  "quests": [
+    {
+      "id": 43,
+      "name": "Enter the Abyss",
+      "state": "FINISHED"
+    },
+    {
+      "id": 87,
+      "name": "The Lost Tribe",
+      "state": "FINISHED"
+    },
+    {
+      "id": 9,
+      "name": "Biohazard",
+      "state": "FINISHED"
+    },
+    {
+      "id": 109,
+      "name": "Plague City",
+      "state": "FINISHED"
+    },
+    {
+      "id": 10,
+      "name": "Black Knights' Fortress",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 44,
+      "name": "Ernest the Chicken",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 94,
+      "name": "Misthalin Mystery",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 155,
+      "name": "Vampyre Slayer",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 34,
+      "name": "Druidic Ritual",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 52,
+      "name": "Fishing Contest",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 60,
+      "name": "Gertrude's Cat",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 121,
+      "name": "Romeo & Juliet",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 162,
+      "name": "X Marks the Spot",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 8,
+      "name": "Big Chompy Bird Hunting",
+      "state": "FINISHED"
+    },
+    {
+      "id": 17,
+      "name": "Cook's Assistant",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 29,
+      "name": "The Dig Site",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 30,
+      "name": "Doric's Quest",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 33,
+      "name": "Dream Mentor",
+      "state": "FINISHED"
+    },
+    {
+      "id": 46,
+      "name": "Fairytale I - Growing Pains",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 51,
+      "name": "Fight Arena",
+      "state": "FINISHED"
+    },
+    {
+      "id": 64,
+      "name": "Goblin Diplomacy",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 66,
+      "name": "The Grand Tree",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 69,
+      "name": "The Hand in the Sand",
+      "state": "FINISHED"
+    },
+    {
+      "id": 76,
+      "name": "Imp Catcher",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 83,
+      "name": "The Knight's Sword",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 95,
+      "name": "Monkey Madness I",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 99,
+      "name": "Mourning's End Part I",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 103,
+      "name": "Nature Spirit",
+      "state": "FINISHED"
+    },
+    {
+      "id": 108,
+      "name": "Pirate's Treasure",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 119,
+      "name": "Regicide",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 120,
+      "name": "The Restless Ghost",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 122,
+      "name": "Roving Elves",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 125,
+      "name": "Rune Mysteries",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 130,
+      "name": "Sheep Herder",
+      "state": "FINISHED"
+    },
+    {
+      "id": 131,
+      "name": "Sheep Shearer",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 142,
+      "name": "A Tail of Two Cats",
+      "state": "FINISHED"
+    },
+    {
+      "id": 145,
+      "name": "Tears of Guthix",
+      "state": "FINISHED"
+    },
+    {
+      "id": 150,
+      "name": "Tree Gnome Village",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 154,
+      "name": "Underground Pass",
+      "state": "FINISHED"
+    },
+    {
+      "id": 156,
+      "name": "Wanted!",
+      "state": "FINISHED"
+    },
+    {
+      "id": 158,
+      "name": "Waterfall Quest",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 161,
+      "name": "Witch's Potion",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": 167,
+      "name": "Temple of the Eye",
+      "state": "FINISHED"
+    },
+    {
+      "id": 3425,
+      "name": "The Path of Glouphrie",
+      "state": "FINISHED"
+    },
+    {
+      "id": 3466,
+      "name": "Defender of Varrock",
+      "state": "FINISHED"
+    },
+    {
+      "id": 3467,
+      "name": "While Guthix Sleeps",
+      "state": "NOT_STARTED"
+    }
+  ]
+}

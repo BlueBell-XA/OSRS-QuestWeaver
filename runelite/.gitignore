@@ -1,0 +1,16 @@
+.gradle
+build
+.idea/
+.project
+.settings/
+.classpath
+nbactions.xml
+nb-configuration.xml
+nbproject/
+.run/
+bin/main
+bin/test
+out
+.DS_Store
+*.iml
+gradle/wrapper/gradle-wrapper.jar

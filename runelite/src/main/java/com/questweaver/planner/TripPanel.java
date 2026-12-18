@@ -1,0 +1,546 @@
+package com.questweaver.planner;
+
+import static com.questweaver.planner.JusticiarTheme.*;
+
+import com.questweaver.planner.TripPresentation.*;
+import java.awt.*;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.function.IntConsumer;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.SpriteManager;
+
+/** Trip, reward and catalogue summary components share the same client-thread snapshot. */
+public final class TripPanel extends JPanel
+{
+	private final Sprites sprites = new Sprites();
+	private final JPanel ribbon = column();
+	private final JPanel hero = column();
+	private final JPanel route = column();
+	private final JPanel pack = column();
+	private final JPanel forecast = column();
+	private final JPanel priority = column();
+	private final JPanel guide = surface(new BorderLayout());
+	private final JPanel guideBody = surface(new BorderLayout());
+	private final JPanel summary = column();
+	private final JPanel story = column();
+	private final JPanel rewards = column();
+	private final JPanel actions = column();
+	private final JButton toggle = button("Continue");
+	private final JButton skip = button("Skip stop");
+	private final JButton reset = button("Restore skipped");
+	private final JButton confirm = button("Confirm Cook's list");
+	private final JCheckBox lamp = new JCheckBox("X Marks lamp → Slayer");
+	private final JButton rewardLink = button("View XP forecast  ›");
+	private final JButton expand = button("Detailed quest guide  ▾");
+	private final JComponent packingCard = section("Pack for Lumbridge", pack);
+	private final JComponent routeCard = section("Route", route);
+	private TripPresentation model;
+
+	public TripPanel(TripController controller)
+	{
+		super(new BorderLayout());
+		setBackground(BASE);
+		setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
+		hero.setOpaque(true);
+		hero.setBackground(new Color(0x142E53));
+		hero.setBorder(BorderFactory.createCompoundBorder(new LineBorder(SILVER, 1, true),
+			BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 2, 0, 0, GOLD),
+				new EmptyBorder(8, 7, 9, 8))));
+		JPanel buttons = surface(new GridLayout(1, 2, GAP, 0));
+		buttons.add(toggle);
+		buttons.add(skip);
+		addRow(actions, buttons);
+		addRow(actions, reset);
+		addRow(actions, confirm);
+		toggle.addActionListener(e -> controller.toggle(model.getProfile()));
+		skip.addActionListener(e -> controller.skip(model.getProfile()));
+		reset.addActionListener(e -> controller.resetSkipped(model.getProfile()));
+		confirm.addActionListener(e -> {
+			String promptedProfile = model.getProfile();
+			confirmCookList(value -> controller.confirmCook(promptedProfile, value));
+		});
+
+		lamp.setOpaque(false);
+		lamp.setForeground(TEXT);
+		lamp.setToolTipText("Allocate the X Marks the Spot lamp to Slayer in this character's forecast.");
+		lamp.addActionListener(e -> controller.useLamp(model.getProfile(), lamp.isSelected()));
+		rewards.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
+		addRow(rewards, lamp);
+		addRow(rewards, forecast);
+
+		guide.setBorder(new LineBorder(STEEL, 1, true));
+		guide.add(expand, BorderLayout.NORTH);
+		guide.add(guideBody, BorderLayout.CENTER);
+		expand.addActionListener(e -> {
+			guideBody.setVisible(!guideBody.isVisible());
+			expand.setText(guideBody.isVisible() ? "Detailed quest guide  ▾" : "Detailed quest guide  ›");
+		});
+		guide.setVisible(false);
+		add(story, BorderLayout.NORTH);
+		update(TripPresentation.disconnected("Sign in to plan your trip."));
+	}
+
+	public void useGameIcons(ItemManager items, SkillIconManager skills, SpriteManager spriteManager, Runnable repaint)
+	{
+		sprites.use(items, skills, spriteManager, repaint);
+	}
+
+	public JPanel rewardsView()
+	{
+		return rewards;
+	}
+
+	public JPanel priorityView()
+	{
+		return priority;
+	}
+
+	public void linkRewards(Runnable open)
+	{
+		rewardLink.addActionListener(e -> open.run());
+	}
+
+	public void mountGuide(JComponent details)
+	{
+		guideBody.add(details);
+	}
+
+	public void showGuide(boolean present)
+	{
+		guide.setVisible(present);
+	}
+
+	public void focusGuide()
+	{
+		guideBody.setVisible(true);
+		expand.setText("Detailed quest guide  ▾");
+		SwingUtilities.invokeLater(() -> {
+			if (guide.isShowing())
+			{
+				guide.scrollRectToVisible(new Rectangle(0, 0, guide.getWidth(), expand.getHeight()));
+			}
+		});
+	}
+
+	TripPresentation model()
+	{
+		return model;
+	}
+
+	void update(TripPresentation next)
+	{
+		TripPresentation previous = model;
+		if (next.equals(previous))
+		{
+			return;
+		}
+		model = next;
+		boolean first = previous == null;
+		boolean live = next.getProfile() != null;
+		boolean hasStops = next.getCurrent() != null;
+		boolean bankFirst = hasStops && next.getPacking().isBankOpen();
+		if (first || previous.getPhase() != next.getPhase() || !previous.getNotice().equals(next.getNotice())
+			|| !Objects.equals(previous.getCurrent(), next.getCurrent()) || previous.isSaveFailed() != next.isSaveFailed())
+		{
+			updateHero(next);
+		}
+		if (first || !previous.getRoute().equals(next.getRoute()))
+		{
+			updateRoute(next);
+		}
+		if (first || !Objects.equals(previous.getPacking(), next.getPacking()))
+		{
+			updatePacking(next.getPacking());
+		}
+		if (first || !Objects.equals(previous.getForecast(), next.getForecast())
+			|| live != (previous.getProfile() != null))
+		{
+			updateRewards(next);
+		}
+		if (first || !previous.getRoute().equals(next.getRoute()) || !Objects.equals(previous.getForecast(), next.getForecast())
+			|| !Objects.equals(previous.getProfile(), next.getProfile()))
+		{
+			updatePriority(next);
+		}
+
+		boolean oldBankFirst = !first && previous.getPacking() != null && previous.getPacking().isBankOpen();
+		if (first || bankFirst != oldBankFirst)
+		{
+			story.removeAll();
+			addRow(story, ribbon);
+			gap(story);
+			if (bankFirst)
+			{
+				addRow(story, packingCard);
+				gap(story);
+			}
+			addRow(story, hero);
+			gap(story);
+			addRow(story, routeCard);
+			gap(story);
+			if (!bankFirst)
+			{
+				addRow(story, packingCard);
+				gap(story);
+			}
+			addRow(story, summary);
+			gap(story);
+			addRow(story, actions);
+			gap(story);
+			addRow(story, guide);
+		}
+		ribbon.setVisible(live);
+		routeCard.setVisible(live);
+		packingCard.setVisible(hasStops);
+		actions.setVisible(hasStops || next.isCanRestore());
+		toggle.setVisible(hasStops);
+		skip.setVisible(hasStops);
+		toggle.setText(next.isActive() ? "Pause" : "Continue");
+		reset.setVisible(next.isCanRestore());
+		confirm.setVisible(next.isNeedsConfirmation());
+		lamp.setVisible(live);
+		lamp.setSelected(next.isSlayerLamp());
+		summary.setVisible(next.getForecast() != null);
+		revalidate();
+		repaint();
+	}
+
+	private static void addRow(JPanel column, JComponent component)
+	{
+		component.setAlignmentX(Component.LEFT_ALIGNMENT);
+		column.add(component);
+	}
+
+	private static JPanel paddedColumn()
+	{
+		JPanel column = column();
+		column.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
+		return column;
+	}
+
+	private static void gap(JPanel column)
+	{
+		column.add(Box.createVerticalStrut(GAP));
+	}
+
+	private void updateHero(TripPresentation trip)
+	{
+		hero.removeAll();
+		Phase phase = trip.getPhase();
+		String heading;
+		switch (phase)
+		{
+			case GUIDING: heading = "DO THIS NOW"; break;
+			case PAUSED: heading = "TRIP PAUSED"; break;
+			case BLOCKED: heading = "GUIDANCE ON HOLD"; break;
+			case COMPLETE: heading = "TRIP COMPLETE"; break;
+			case SKIPPED: heading = "ITINERARY ENDED"; break;
+			default: heading = "LUMBRIDGE TRIP"; break;
+		}
+		addRow(hero, label(heading, GOLD, true));
+		var current = trip.getCurrent();
+		if (current != null)
+		{
+			var title = prose(current.getQuest().getName(), TEXT, new Font(Font.SERIF, Font.BOLD, 17));
+			JPanel titleRow = new JPanel(new BorderLayout(GAP, 0));
+			titleRow.setOpaque(false);
+			titleRow.add(new JLabel(sprites.quest()), BorderLayout.WEST);
+			titleRow.add(title);
+			addRow(hero, titleRow);
+		}
+		if (!trip.getNotice().isEmpty())
+		{
+			addRow(hero, prose(trip.getNotice(), AMBER, label("", TEXT, false).getFont()));
+		}
+		if (current != null)
+		{
+			addRow(hero, prose(current.getInstruction()));
+			addRow(hero, prose("◆ " + current.getLocation(), MUTED, new Font(Font.DIALOG, Font.ITALIC, 11)));
+		}
+		else if (phase == Phase.COMPLETE || phase == Phase.SKIPPED)
+		{
+			addRow(hero, prose(phase == Phase.COMPLETE ? "All Lumbridge stops are complete."
+				: "Restore skipped stops to continue the route."));
+		}
+		if (trip.isSaveFailed())
+		{
+			gap(hero);
+			addRow(hero, prose("Local trip preferences could not be read or saved."));
+		}
+	}
+
+	private void updateRoute(TripPresentation trip)
+	{
+		ribbon.removeAll();
+		route.removeAll();
+		var stops = trip.getRoute();
+		if (stops.isEmpty())
+		{
+			return;
+		}
+		int done = (int) stops.stream().filter(row -> row.getState() == RouteState.DONE).count();
+		addRow(ribbon, label("Lumbridge  ·  " + done + " of " + stops.size() + " done", MUTED, false));
+		addRow(ribbon, progress(stops.size(), done, 0));
+		JPanel rows = paddedColumn();
+		for (int i = 0; i < stops.size(); i++)
+		{
+			var stop = stops.get(i);
+			var row = new JPanel(new BorderLayout(4, 0));
+			row.setOpaque(false);
+			row.add(new RouteMarker(stop.getState(), i > 0, i + 1 < stops.size()), BorderLayout.WEST);
+			var content = surface(new BorderLayout(5, 0));
+			content.setBackground(stop.getState() == RouteState.CURRENT ? SELECTED : SURFACE);
+			content.setBorder(BorderFactory.createCompoundBorder(
+				stop.getState() == RouteState.CURRENT ? new LineBorder(STEEL, 1, true) : new EmptyBorder(1, 1, 1, 1),
+				new EmptyBorder(2, 2, 2, 2)));
+			content.add(new JLabel(sprites.quest()), BorderLayout.WEST);
+			String text = stop.getTitle() + (stop.getState() == RouteState.SKIPPED ? " (skipped)" : "");
+			content.add(prose(text, stop.getState() == RouteState.SKIPPED ? MUTED : TEXT, label("", TEXT, false).getFont()));
+			row.getAccessibleContext().setAccessibleName(text + ", " + stop.getState().name().toLowerCase(java.util.Locale.ROOT));
+			row.add(content);
+			addRow(rows, row);
+		}
+		addRow(route, rows);
+	}
+
+	private void updatePacking(Packing packing)
+	{
+		pack.removeAll();
+		if (packing == null)
+		{
+			return;
+		}
+		JPanel rows = paddedColumn();
+		addRow(pack, rows);
+		var supplies = packing.getPack();
+		if (supplies == null)
+		{
+			addRow(rows, prose("Waiting for inventory data."));
+			return;
+		}
+		if (!supplies.bankConfirmed)
+		{
+			String text = packing.getBank() == BankState.LOADING ? "Bank data is loading. Sourcing is provisional."
+				: packing.getBank() == BankState.STALE ? "Bank data is stale. Reopen to check stock."
+				: "Open your bank to check stock.";
+			addRow(rows, prose(text, AMBER, label("", TEXT, false).getFont()));
+			gap(rows);
+		}
+		if (supplies.deposit > 0)
+		{
+			addRow(rows, prose("Free " + supplies.deposit + " inventory slots before packing.", AMBER,
+				label("", TEXT, true).getFont()));
+			gap(rows);
+		}
+		var entries = supplies.entries.stream().sorted(Comparator.comparingInt(entry -> {
+			switch (entry.getAction())
+			{
+				case WITHDRAW: return 0;
+				case BUY: case OBTAIN: return 1;
+				default: return 2;
+			}
+		}));
+		if (supplies.entries.isEmpty())
+		{
+			addRow(rows, prose("No more items to pack."));
+		}
+		entries.forEachOrdered(entry -> addRow(rows, packingRow(entry)));
+		gap(rows);
+		addRow(rows, label("Inventory · " + packing.getOccupied() + "/28", TEXT, true));
+		addRow(rows, progress(TripSupplies.INVENTORY_SIZE, packing.getOccupied(), 0));
+		addRow(rows, prose((supplies.leaveFree == 0 ? "No extra slots reserved."
+			: "Leave " + supplies.leaveFree + " slots free after withdrawals.")
+			+ (packing.getEquipped() == null ? " Equipment data unavailable." : "")));
+	}
+
+	private JPanel packingRow(TripSupplies.Entry entry)
+	{
+		JPanel row = surface(new BorderLayout(4, 0));
+		row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BASE),
+			new EmptyBorder(3, 0, 3, 0)));
+		JLabel icon = new JLabel(sprites.item(entry.getItemId()));
+		icon.setVerticalAlignment(SwingConstants.TOP);
+		row.add(icon, BorderLayout.WEST);
+		JPanel text = column();
+		addRow(text, prose(entry.getQuantity() + " × " + entry.getName()));
+		if (!entry.getDetail().isEmpty() && !entry.getDetail().equals("Unnoted"))
+		{
+			addRow(text, prose(entry.getDetail(), MUTED, new Font(Font.DIALOG, Font.PLAIN, 11)));
+		}
+		row.setToolTipText(entry.getDetail().isEmpty() ? null : entry.getDetail());
+		row.add(text);
+		Color colour = entry.getAction() == TripSupplies.Action.WITHDRAW ? BLUE
+			: entry.getAction() == TripSupplies.Action.READY || entry.getAction() == TripSupplies.Action.KEEP ? GREEN : AMBER;
+		JLabel badge = label(entry.getAction().label, colour, true);
+		badge.setFont(new Font(Font.DIALOG, Font.BOLD, 10));
+		badge.setBackground(HEADER);
+		badge.setOpaque(true);
+		badge.setBorder(new EmptyBorder(2, 4, 2, 4));
+		JPanel end = new JPanel(new BorderLayout());
+		end.setOpaque(false);
+		end.add(badge, BorderLayout.NORTH);
+		row.add(end, BorderLayout.EAST);
+		return row;
+	}
+
+	private void updateRewards(TripPresentation trip)
+	{
+		forecast.removeAll();
+		summary.removeAll();
+		var plan = trip.getForecast();
+		if (plan == null)
+		{
+			addRow(forecast, prose(trip.getProfile() == null ? "Sign in to see your quest XP forecast."
+				: "The Path of Glouphrie is complete."));
+			return;
+		}
+		JPanel intro = paddedColumn();
+		addRow(intro, prose("Forecast for The Path of Glouphrie. Bars show confirmed XP in blue and eligible quest rewards in gold."));
+		addRow(forecast, section("Quest Cape · XP forecast", intro));
+		gap(forecast);
+
+		JPanel glance = paddedColumn();
+		addRow(glance, prose(plan.trainingXp() == 0 ? "Projected XP reaches Slayer 56."
+			: String.format("Slayer 56 · %,d XP to train", plan.trainingXp())));
+		addRow(glance, rewardLink);
+		addRow(summary, section("Quest XP forecast", glance));
+
+		plan.skills.stream().sorted(Comparator.comparingInt(gate -> gate.getSkill() == net.runelite.api.Skill.SLAYER
+			? -1 : gate.getSkill().ordinal())).forEachOrdered(gate -> {
+			JPanel body = paddedColumn();
+			JPanel hit = new JPanel(new BorderLayout(5, 0));
+			hit.setOpaque(false);
+			hit.add(new JLabel(sprites.skill(gate.getSkill())), BorderLayout.WEST);
+			hit.add(label(gate.getSkill().getName() + " " + gate.getLevel(), TEXT, true));
+			addRow(body, hit);
+			addRow(body, progress(gate.target(), gate.getConfirmed(), gate.getProjected() - gate.getConfirmed()));
+			addRow(body, prose(String.format("%,d confirmed XP%n+%,d projected quest XP",
+				gate.getConfirmed(), gate.getProjected() - gate.getConfirmed())));
+			for (var source : gate.getContributions())
+			{
+				gap(body);
+				addRow(body, prose(String.format("%s · +%,d XP%s", source.getQuest().getName(), source.getXp(),
+					source.isLamp() ? " (lamp)" : "")));
+			}
+			gap(body);
+			addRow(body, label(gate.trainingXp() == 0 ? "No training required"
+				: String.format("%,d XP left to train", gate.trainingXp()), gate.trainingXp() == 0 ? GREEN : GOLD, true));
+			addRow(forecast, section("Skill requirement", body));
+			gap(forecast);
+		});
+		if (!plan.prerequisites.isEmpty())
+		{
+			JPanel body = paddedColumn();
+			plan.prerequisites.forEach(quest -> addRow(body, prose(quest.getName())));
+			addRow(forecast, section("Quest prerequisites left", body));
+			gap(forecast);
+		}
+	}
+
+	private void updatePriority(TripPresentation trip)
+	{
+		priority.removeAll();
+		if (trip.getProfile() == null)
+		{
+			return;
+		}
+		JPanel body = paddedColumn();
+		var routeStop = trip.getRoute().stream().filter(stop -> stop.getState() == RouteState.CURRENT).findFirst();
+		routeStop.ifPresent(stop -> addRow(body, prose("Trip · " + stop.getQuest().getName())));
+		var plan = trip.getForecast();
+		if (plan != null && !plan.order.isEmpty())
+		{
+			addRow(body, prose("XP priority · " + plan.order.get(0).quest.getName()));
+		}
+		if (body.getComponentCount() > 0)
+		{
+			addRow(priority, section("For your character", body));
+		}
+	}
+
+	private static JComponent progress(int maximum, int confirmed, int potential)
+	{
+		JProgressBar bar = new JProgressBar(0, maximum)
+		{
+			@Override
+			protected void paintComponent(Graphics g)
+			{
+				int width = getWidth();
+				int total = Math.min(maximum, confirmed + potential) * width / maximum;
+				int earned = Math.min(maximum, confirmed) * width / maximum;
+				g.setColor(BASE);
+				g.fillRect(0, 0, width, getHeight());
+				g.setColor(GOLD);
+				g.fillRect(0, 0, total, getHeight());
+				g.setColor(BLUE);
+				g.fillRect(0, 0, earned, getHeight());
+			}
+		};
+		bar.setValue(Math.min(maximum, confirmed));
+		bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 7));
+		bar.setPreferredSize(new Dimension(80, 7));
+		bar.setBorder(new LineBorder(STEEL, 1, true));
+		bar.setToolTipText(confirmed + " confirmed" + (potential > 0 ? " + " + potential + " projected" : "") + " / " + maximum);
+		return bar;
+	}
+
+	private static final class RouteMarker extends JComponent
+	{
+		private final RouteState state;
+		private final boolean before;
+		private final boolean after;
+
+		RouteMarker(RouteState state, boolean before, boolean after)
+		{
+			this.state = state;
+			this.before = before;
+			this.after = after;
+			setPreferredSize(new Dimension(15, 20));
+		}
+
+		@Override
+		protected void paintComponent(Graphics graphics)
+		{
+			Graphics2D g = (Graphics2D) graphics.create();
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			int center = getHeight() / 2;
+			g.setColor(STEEL);
+			if (before) { g.drawLine(7, 0, 7, center - 5); }
+			if (after) { g.drawLine(7, center + 5, 7, getHeight()); }
+			g.setColor(state == RouteState.CURRENT ? BLUE : state == RouteState.DONE ? GREEN
+				: state == RouteState.SKIPPED ? STEEL : GOLD);
+			g.drawOval(3, center - 4, 8, 8);
+			if (state == RouteState.CURRENT || state == RouteState.DONE)
+			{
+				g.fillOval(5, center - 2, 5, 5);
+			}
+			if (state == RouteState.SKIPPED)
+			{
+				g.drawLine(3, center, 11, center);
+			}
+			g.dispose();
+		}
+	}
+
+	private void confirmCookList(IntConsumer accept)
+	{
+		JCheckBox egg = new JCheckBox("Egg already delivered");
+		JCheckBox milk = new JCheckBox("Milk already delivered");
+		JCheckBox flour = new JCheckBox("Flour already delivered");
+		Object[] fields = {"Ask the Cook which ingredients he still needs. Tick only the ones already delivered.",
+			egg, milk, flour};
+		if (JOptionPane.showConfirmDialog(this, fields, "Cook's Assistant", JOptionPane.OK_CANCEL_OPTION)
+			== JOptionPane.OK_OPTION)
+		{
+			int delivered = (egg.isSelected() ? TripSupplies.EGG_DELIVERED : 0)
+				| (milk.isSelected() ? TripSupplies.MILK_DELIVERED : 0)
+				| (flour.isSelected() ? TripSupplies.FLOUR_DELIVERED : 0);
+			accept.accept(delivered);
+		}
+	}
+}

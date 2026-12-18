@@ -1,0 +1,28 @@
+{
+  "exported_at": "2026-06-01T12:00:00+00:00",
+  "plugin_version": "fixture",
+  "session_id": "anonymous",
+  "reason": "manual",
+  "kind": "bank",
+  "item_count": 3,
+  "items": [
+    {
+      "slot": 0,
+      "id": 453,
+      "quantity": 40,
+      "name": "Coal"
+    },
+    {
+      "slot": 1,
+      "id": 954,
+      "quantity": 5,
+      "name": "Rope"
+    },
+    {
+      "slot": 2,
+      "id": 952,
+      "quantity": 1,
+      "name": "Spade"
+    }
+  ]
+}
