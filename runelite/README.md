@@ -2,6 +2,10 @@
 
 QuestWeaver combines a Lumbridge trip planner and embedded quest guides in one plugin. The itinerary starts automatically for a new QuestWeaver profile. It starts with the Cook, hands off to Fred the Farmer, and returns to Cook's Assistant using the current in-game substep. The pack list updates from the signed-in character. Pick another quest in the embedded guide list to pause the itinerary and guide that quest. **Continue** restores a paused trip from live quest progress.
 
+- **Trip** shows the current instruction and destination, the woven route, packing advice and a collapsible detailed guide. Opening the bank moves packing to the top. Withdrawals come from the open bank's current inventory.
+- **Quests** shows the character's current trip and XP priorities above the searchable guide catalogue. Expand **Requirements** on a quest before choosing **Guide**. Completed quests can be shown from the catalogue.
+- **Rewards** shows confirmed XP in blue and projected quest XP in gold. Each skill requirement for The Path of Glouphrie lists its contributing rewards and remaining training. The X Marks the Spot lamp allocation is saved per character.
+
 ## Run the development client
 
 Use JDK 21 and a local Gradle installation. This branch was tested with Gradle 9.7.1 and RuneLite 1.13.10. Run from the repository root in PowerShell:
@@ -28,13 +32,24 @@ If RuneLite rejects the pinned build after a game update, run the build and smok
 
 ## Logged-in smoke test
 
-1. Open QuestWeaver's sidebar after signing in. **Do this now** should appear once the character profile is ready. With both quests untouched, the remaining stops should show Cook, Fred, Cook. The pack list can show **Waiting for RuneLite to provide your inventory** until the inventory arrives. It should then prompt **Open your bank once**.
-2. Bank at least 20 unnoted balls of wool, a bucket of milk and a pot of flour. Leave the egg unbanked and out of your inventory. Open the bank. Check that **Pack for Lumbridge** appears above the instructions and in the game overlay, with **Withdraw** for the banked items. **Obtain** for the egg appears in the full pack list. Withdraw manually, close the bank and check **Keep** for the carried supplies. The bank overlay and **Withdraw** lines should clear.
+1. Open QuestWeaver's **Trip** view after signing in. **Do this now** should appear once the character profile is ready. With both quests untouched, the route should show Cook, Fred, Cook. The pack list can show **Waiting for inventory data** until the inventory arrives. It should then prompt you to open the bank.
+2. Bank at least 20 unnoted balls of wool, a bucket of milk and a pot of flour. Leave the egg unbanked and out of your inventory. Open the bank. Check that **Pack for Lumbridge** appears above the instructions and in the game overlay, with **Withdraw** for the banked items and **Obtain** for the egg. Withdraw manually, close the bank and check **Ready** for the carried ingredients. The bank overlay and withdrawal rows should clear and the sidebar should flag the stale bank data.
 3. Check that the Cook target starts without pressing **Continue** on a new QuestWeaver profile. Speak to the Cook and accept the quest. Check that the next tick selects Fred and clears the Cook's target. Deliver the wool to Fred. A partial hand-in should lower the pack quantity without moving past Fred.
 4. Check that Fred's target clears and that the Cook's Assistant guide returns at the missing ingredient, with the map marker and in-world highlight. Collect the egg and finish Cook's Assistant. Verify the sidebar detects completion and clears the guide.
 5. Repeat the resume check by logging out after accepting Cook's Assistant or after a partial wool hand-in. On login, verify progress reflects the character's current quests and inventory. If Cook's Assistant resumes with an ambiguous hand-in, ask the Cook what remains and use **Confirm Cook's list** once. Check that the guide uses the remaining ingredients.
 6. Try **Pause**, **Skip stop**, **Restore skipped** and **Continue**. Start a different quest in the guide list. Log out during an active guide, disable QuestWeaver, and confirm the step, map point and overlays clear. Sign in as a second character and verify its own progress, bank status and settings.
 7. In the development profile, enable stock Quest Helper if installed. Check that QuestWeaver displays its conflict notice and clears its guidance. Disable stock Quest Helper and verify QuestWeaver resumes the selected itinerary. Check a nearly full backpack and an Ironman account before expanding the itinerary.
+
+## Sidebar fixtures
+
+The Swing fixtures cover the signed-in views at 225 and 190 logical pixels. The tests render the real sidebar using anonymous quest, XP and inventory data. Set the output path to an existing directory to save the captures:
+
+```powershell
+$env:QUESTWEAVER_SCREENSHOTS = (New-Item -ItemType Directory -Path 'runelite/build/sidebar-fixtures' -Force).FullName
+gradle -p runelite test --tests '*SidebarPresentationTest' --rerun
+```
+
+The fixture captures use the RuneLite skill images and the item's fallback icon. In-game item sprites are requested using RuneLite's item manager.
 
 ## Coverage and evidence
 

@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import com.questhelper.steps.UnreachableStep;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarbitID;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.junit.jupiter.api.Test;
@@ -182,23 +183,28 @@ public class QuestHelperTest extends MockedTest
 		}
 	}
 
+	private boolean highlightAndCheckCollapsed(QuestOverviewPanel overview, QuestStep step)
+	{
+		overview.updateHighlight(client, step);
+		var collapsed = new java.util.concurrent.atomic.AtomicBoolean();
+		assertDoesNotThrow(() -> javax.swing.SwingUtilities.invokeAndWait(() -> collapsed.set(overview.isAllCollapsed())));
+		return collapsed.get();
+	}
+
 	void checkStep(QuestHelper helper, QuestOverviewPanel questOverviewPanel, boolean shouldError, QuestStep step)
 	{
 		var rawText = step.getText();
 		var text = rawText == null ? "" : String.join("\n", rawText);
 
-		questOverviewPanel.updateHighlight(this.client, step); // getactivestep?
-
-		var isAllCollapsed = questOverviewPanel.isAllCollapsed();
+		var isAllCollapsed = highlightAndCheckCollapsed(questOverviewPanel, step);
 		if (isAllCollapsed)
 		{
 			// Before failing this step, try again but with the puzzle helper disabled.
 			// This can be useful for steps that want to show the non-solving step standalone if all the solving steps are hidden.
 			when(questHelperConfig.solvePuzzles()).thenReturn(false);
 
-			questOverviewPanel.updateHighlight(this.client, step);
 			System.out.format("Step %s failed initially when puzzle solver was enabled. Try again without puzzle solver\n", text);
-			isAllCollapsed = questOverviewPanel.isAllCollapsed();
+			isAllCollapsed = highlightAndCheckCollapsed(questOverviewPanel, step);
 
 			when(questHelperConfig.solvePuzzles()).thenReturn(true);
 		}

@@ -1,0 +1,351 @@
+package com.questweaver.planner;
+
+import static com.questhelper.questinfo.QuestHelperQuest.*;
+import static com.questweaver.planner.LumbridgeTrip.Stop.*;
+import static com.questweaver.planner.TripPresentation.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.questhelper.QuestHelperConfig;
+import com.questhelper.QuestWeaverPlugin;
+import com.questhelper.managers.QuestManager;
+import com.questhelper.panel.PanelDetails;
+import com.questhelper.panel.QuestHelperPanel;
+import com.questhelper.questhelpers.QuestHelper;
+import com.questhelper.steps.DetailedQuestStep;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.image.BufferedImage;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import javax.imageio.ImageIO;
+import javax.swing.*;
+import net.runelite.api.Client;
+import net.runelite.api.Experience;
+import net.runelite.api.QuestState;
+import net.runelite.api.Skill;
+import net.runelite.api.WorldType;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.SpriteManager;
+import org.junit.jupiter.api.Test;
+
+class SidebarPresentationTest
+{
+	@Test
+	void routeDistinguishesLiveProgressFromPlayerSkips()
+	{
+		var live = LumbridgeTrip.remaining(QuestState.IN_PROGRESS, QuestState.NOT_STARTED, 0);
+		var filtered = LumbridgeTrip.remaining(QuestState.IN_PROGRESS, QuestState.NOT_STARTED, HELP_FRED.skipBit());
+		var route = TripPresentation.route(live, filtered, HELP_FRED.skipBit());
+		assertEquals(RouteState.DONE, route.get(0).getState());
+		assertEquals(RouteState.SKIPPED, route.get(1).getState());
+		assertEquals(RouteState.CURRENT, route.get(2).getState());
+		assertEquals("Lumbridge mill · floor 2", TripPresentation.location(FINISH_COOK, new WorldPoint(3166, 3305, 2)));
+	}
+
+	@Test
+	void packingAndForecastDistinguishQuantitiesAndXpSources()
+	{
+		var received = List.of(new TripSupplies.Stack(ItemID.EGG, 1, false));
+		var bank = List.of(new TripSupplies.Stack(ItemID.BALL_OF_WOOL, 12, false));
+		var pack = TripSupplies.pack(new TripSupplies.Snapshot(received, List.of(), Optional.of(bank), false), 20, true, 0);
+		assertTrue(pack.entries.stream().anyMatch(entry -> entry.getItemId() == ItemID.EGG
+			&& entry.getAction() == TripSupplies.Action.READY));
+		assertTrue(pack.entries.stream().anyMatch(entry -> entry.getItemId() == ItemID.WOOL && entry.getQuantity() == 8
+			&& entry.getAction() == TripSupplies.Action.OBTAIN));
+		assertEquals("Withdraw 12 × ball of wool (unnoted)", pack.withdrawals.get(0));
+		var forecast = forecast();
+		var slayer = forecast.skills.stream().filter(gate -> gate.getSkill() == Skill.SLAYER).findFirst().orElseThrow();
+		assertEquals(2_380, slayer.trainingXp());
+		assertEquals(58_000, slayer.getProjected() - slayer.getConfirmed());
+		assertEquals(3, slayer.getContributions().size());
+		assertTrue(forecast.prerequisites.isEmpty());
+		var thieving = forecast.skills.stream().filter(gate -> gate.getSkill() == Skill.THIEVING).findFirst().orElseThrow();
+		assertEquals(THE_HEART_OF_DARKNESS, thieving.getContributions().get(0).getQuest());
+	}
+
+	@Test
+	void fixtureViewsUseOneScrollerAndKeepTheSelectedViewOnTripUpdates() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			var fixture = new SidebarFixture();
+			var active = snapshot(Phase.GUIDING, false, false);
+			fixture.trip.update(active);
+			mountExampleGuide(fixture);
+			fixture.layout(225, 700);
+			fixture.assertLayout();
+			fixture.capture("trip", 225, 960);
+			fixture.trip.update(snapshot(Phase.GUIDING, true, false));
+			fixture.capture("bank", 225, 720);
+			fixture.trip.update(active);
+			fixture.layout(225, 700);
+			var skip = findButton(fixture.sidebar, "Skip stop");
+			var scroll = descendants(fixture.sidebar, JScrollPane.class).get(0);
+			scroll.getVerticalScrollBar().setValue(32);
+			int position = scroll.getVerticalScrollBar().getValue();
+			fixture.trip.update(active);
+			assertSame(skip, findButton(fixture.sidebar, "Skip stop"));
+			assertEquals(position, scroll.getVerticalScrollBar().getValue());
+
+			findButton(fixture.sidebar, "Quests").doClick(0);
+			fixture.capture("quests", 225, 650);
+			assertTrue(activeText(fixture.sidebar).contains("In progress"));
+			var search = descendants(fixture.sidebar, net.runelite.client.ui.components.IconTextField.class).get(0);
+			search.setText("darkness");
+			fixture.layout(190, 600);
+			assertTrue(activeText(fixture.sidebar).contains(THE_HEART_OF_DARKNESS.getName()));
+			assertFalse(activeText(fixture.sidebar).contains("Fred · Sheep Shearer"));
+			findButton(fixture.sidebar, "Rewards").doClick(0);
+			fixture.trip.update(snapshot(Phase.PAUSED, true, true));
+			fixture.layout(190, 655);
+			assertTrue(activeText(fixture.sidebar).contains("2,380 XP left to train"));
+			assertFalse(activeText(fixture.sidebar).contains("TRIP PAUSED"));
+			fixture.assertLayout();
+			fixture.capture("rewards", 225, 960);
+
+			findButton(fixture.sidebar, "Trip").doClick(0);
+			fixture.sidebar.removeQuest();
+			fixture.layout(190, 730);
+			fixture.assertLayout();
+			var text = activeText(fixture.sidebar);
+			assertTrue(text.indexOf("Pack for Lumbridge") < text.indexOf("TRIP PAUSED"));
+			assertTrue(text.contains("Free ") && text.contains("Bank data is loading"));
+			fixture.capture("paused-bank", 190, 835);
+
+			var largeRoute = new ArrayList<>(Collections.nCopies(30,
+				new RouteStop(THE_HEART_OF_DARKNESS, "The Heart of Darkness · Return with the supplies", RouteState.UPCOMING)));
+			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "",
+				new CurrentAction(THE_PATH_OF_GLOUPHRIE, "Return to the highlighted target.", "Tree Gnome Stronghold"),
+				largeRoute, new Packing(null, BankState.STALE, false, 0, null), forecast(), true, false, false, false, false));
+			fixture.layout(190, 640);
+			fixture.assertLayout();
+			assertTrue(scroll.getVerticalScrollBar().getMaximum() > 1_000);
+			assertTrue(activeText(fixture.sidebar).contains("Waiting for inventory data."));
+
+			fixture.trip.update(new TripPresentation("fixture", Phase.COMPLETE, "", null,
+				TripPresentation.route(List.of(), List.of(), 0), null, null, true, false, false, false, false));
+			fixture.layout(190, 420);
+			fixture.assertLayout();
+			assertTrue(activeText(fixture.sidebar).contains("TRIP COMPLETE"));
+			assertFalse(isShowingInFixture(skip));
+			fixture.capture("complete", 190, 420);
+		});
+	}
+
+	private static SlayerForecast.Forecast forecast()
+	{
+		var xp = new EnumMap<Skill, Integer>(Skill.class);
+		for (Skill skill : Skill.values())
+		{
+			xp.put(skill, Experience.getXpForLevel(60));
+		}
+		xp.put(Skill.SLAYER, Experience.getXpForLevel(52));
+		return SlayerForecast.forecast(xp, Set.of(CHILDREN_OF_THE_SUN, TWILIGHTS_PROMISE, A_PORCINE_OF_INTEREST,
+			X_MARKS_THE_SPOT, THE_EYES_OF_GLOUPHRIE, THE_GRAND_TREE, WATERFALL_QUEST, TREE_GNOME_VILLAGE), false);
+	}
+
+	private static TripPresentation snapshot(Phase phase, boolean bankOpen, boolean overfull)
+	{
+		var bank = List.of(new TripSupplies.Stack(ItemID.BALL_OF_WOOL, 20, false),
+			new TripSupplies.Stack(ItemID.BUCKET_MILK, 1, false), new TripSupplies.Stack(ItemID.POT_FLOUR, 1, false));
+		List<TripSupplies.Stack> inventory = new ArrayList<>();
+		if (overfull)
+		{
+			inventory.addAll(Collections.nCopies(24, new TripSupplies.Stack(ItemID.LOGS, 1, false)));
+		}
+		else
+		{
+			inventory.add(new TripSupplies.Stack(ItemID.EGG, 1, false));
+			if (!bankOpen)
+			{
+				inventory.addAll(Collections.nCopies(20, new TripSupplies.Stack(ItemID.BALL_OF_WOOL, 1, false)));
+				inventory.add(new TripSupplies.Stack(ItemID.BUCKET_MILK, 1, false));
+				inventory.add(new TripSupplies.Stack(ItemID.POT_FLOUR, 1, false));
+			}
+		}
+		var pack = TripSupplies.pack(new TripSupplies.Snapshot(inventory, List.of(),
+			bankOpen && !overfull ? Optional.of(bank) : Optional.empty(), false), 20, true, 0);
+		var remaining = List.of(HELP_FRED, FINISH_COOK);
+		return new TripPresentation("fixture", phase, "",
+			new CurrentAction(SHEEP_SHEARER, "Talk to Fred the Farmer to start Sheep Shearer.", "Lumbridge farm"),
+			TripPresentation.route(remaining, remaining, 0),
+			new Packing(pack, overfull ? BankState.LOADING : bankOpen ? BankState.LIVE : BankState.STALE,
+				bankOpen, inventory.size(), 0),
+			forecast(), phase == Phase.GUIDING, false, false, false, false);
+	}
+
+	private static void mountExampleGuide(SidebarFixture fixture)
+	{
+		QuestHelper helper = guide(SHEEP_SHEARER);
+		var step = new DetailedQuestStep(helper, "Talk to Fred the Farmer at his house north of Lumbridge Castle.");
+		when(helper.getCurrentStep()).thenReturn(step);
+		when(helper.getConfigs()).thenReturn(null);
+		when(helper.getPanels()).thenReturn(List.of(new PanelDetails("Starting out", step)));
+		fixture.sidebar.updateHardcoreWorldState(false);
+		fixture.sidebar.addQuest(helper, true);
+		findButton(fixture.sidebar, "Detailed quest guide  ▾").doClick(0);
+		assertFalse(activeText(fixture.sidebar).contains("Starting out"));
+		findButton(fixture.sidebar, "Detailed quest guide  ›").doClick(0);
+		assertTrue(activeText(fixture.sidebar).contains("Starting out"));
+	}
+
+	private static QuestHelper guide(com.questhelper.questinfo.QuestHelperQuest quest)
+	{
+		QuestHelper helper = mock(QuestHelper.class);
+		when(helper.getQuest()).thenReturn(quest);
+		return helper;
+	}
+
+	private static final class SidebarFixture
+	{
+		final QuestHelperPanel sidebar;
+		final TripPanel trip;
+
+		SidebarFixture()
+		{
+			QuestWeaverPlugin plugin = mock(QuestWeaverPlugin.class);
+			Client client = mock(Client.class);
+			ConfigManager config = mock(ConfigManager.class);
+			QuestManager manager = mock(QuestManager.class);
+			plugin.skillIconManager = new SkillIconManager();
+			plugin.spriteManager = mock(SpriteManager.class);
+			when(plugin.getClient()).thenReturn(client);
+			when(plugin.getConfig()).thenReturn(mock(QuestHelperConfig.class, CALLS_REAL_METHODS));
+			when(plugin.getConfigManager()).thenReturn(config);
+			when(client.getWorldType()).thenReturn(EnumSet.noneOf(WorldType.class));
+			sidebar = new QuestHelperPanel(plugin, manager, config);
+			trip = new TripController(client, mock(ClientThread.class), config, manager).panel();
+			trip.useGameIcons(null, plugin.skillIconManager, null, sidebar::repaint);
+			sidebar.setTripPanel(trip);
+			sidebar.refresh(List.of(guide(COOKS_ASSISTANT), guide(SHEEP_SHEARER), guide(THE_HEART_OF_DARKNESS),
+				guide(THE_PATH_OF_GLOUPHRIE), guide(PERILOUS_MOON)), false,
+				Map.of(COOKS_ASSISTANT, QuestState.IN_PROGRESS, SHEEP_SHEARER, QuestState.NOT_STARTED,
+					THE_HEART_OF_DARKNESS, QuestState.NOT_STARTED, THE_PATH_OF_GLOUPHRIE, QuestState.NOT_STARTED,
+					PERILOUS_MOON, QuestState.FINISHED));
+		}
+
+		void layout(int width, int height)
+		{
+			sidebar.setSize(width, height);
+			// A headless component has no validate root driven by the event loop.
+			for (int pass = 0; pass < 8; pass++)
+			{
+				layoutTree(sidebar);
+			}
+		}
+
+		void assertLayout()
+		{
+			var scroll = descendants(sidebar, JScrollPane.class);
+			assertEquals(1, scroll.size());
+			assertFalse(scroll.get(0).getHorizontalScrollBar().isVisible());
+			var title = descendants(sidebar, JLabel.class).stream()
+				.filter(label -> "QuestWeaver".equals(label.getText())).findFirst().orElseThrow();
+			int titleWidth = title.getFontMetrics(title.getFont()).stringWidth(title.getText())
+				+ title.getIcon().getIconWidth() + title.getIconTextGap();
+			assertTrue(title.getWidth() >= titleWidth, "Clipped QuestWeaver heading");
+			for (AbstractButton button : descendants(sidebar, AbstractButton.class))
+			{
+				if (isShowingInFixture(button) && button.getText() != null && !button.getText().isBlank())
+				{
+					assertTrue(button.getWidth() >= button.getPreferredSize().width,
+						() -> "Clipped button: " + button.getText() + " at " + button.getWidth());
+				}
+			}
+			for (JTextArea text : descendants(sidebar, JTextArea.class))
+			{
+				if (isShowingInFixture(text) && text.getClass().getEnclosingClass() == JusticiarTheme.class)
+				{
+					assertTrue(text.getHeight() >= text.getPreferredSize().height,
+						() -> "Clipped text: " + text.getText());
+				}
+			}
+		}
+
+		void capture(String name, int width, int height)
+		{
+			String target = System.getenv("QUESTWEAVER_SCREENSHOTS");
+			if (target == null)
+			{
+				return;
+			}
+			layout(width, height);
+			var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+			var graphics = image.createGraphics();
+			sidebar.printAll(graphics);
+			graphics.dispose();
+			assertDoesNotThrow(() -> ImageIO.write(image, "PNG", Path.of(target, "justiciar-" + name + ".png").toFile()));
+		}
+	}
+
+	private static void layoutTree(Container root)
+	{
+		root.invalidate();
+		root.doLayout();
+		for (Component child : root.getComponents())
+		{
+			if (child.isVisible() && child instanceof Container)
+			{
+				layoutTree((Container) child);
+			}
+		}
+	}
+
+	private static AbstractButton findButton(Component root, String text)
+	{
+		return descendants(root, AbstractButton.class).stream().filter(button -> text.equals(button.getText()))
+			.findFirst().orElseThrow(() -> new AssertionError("Missing button: " + text));
+	}
+
+	private static String activeText(Component root)
+	{
+		var text = new StringBuilder();
+		descendants(root, JTextArea.class).stream().filter(SidebarPresentationTest::isShowingInFixture)
+			.forEach(label -> text.append(label.getText()).append('\n'));
+		descendants(root, JLabel.class).stream().filter(SidebarPresentationTest::isShowingInFixture)
+			.forEach(label -> text.append(label.getText()).append('\n'));
+		descendants(root, JTextPane.class).stream().filter(SidebarPresentationTest::isShowingInFixture)
+			.forEach(label -> text.append(label.getText()).append('\n'));
+		return text.toString();
+	}
+
+	private static boolean isShowingInFixture(Component component)
+	{
+		for (Component node = component; node != null; node = node.getParent())
+		{
+			if (!node.isVisible())
+			{
+				return false;
+			}
+		}
+		return component != null;
+	}
+
+	private static <T extends Component> List<T> descendants(Component root, Class<T> type)
+	{
+		var matches = new ArrayList<T>();
+		if (type.isInstance(root))
+		{
+			matches.add(type.cast(root));
+		}
+		if (root instanceof Container)
+		{
+			for (Component child : ((Container) root).getComponents())
+			{
+				matches.addAll(descendants(child, type));
+			}
+		}
+		return matches;
+	}
+}

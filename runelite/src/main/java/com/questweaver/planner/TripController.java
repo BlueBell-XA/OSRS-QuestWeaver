@@ -4,6 +4,8 @@ import com.questhelper.helpers.quests.cooksassistant.CooksAssistant;
 import com.questhelper.managers.QuestManager;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.steps.DetailedQuestStep;
+import com.questweaver.planner.TripPresentation.*;
 import com.questweaver.planner.LumbridgeTrip.Stop;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -89,7 +91,7 @@ public final class TripController
 		stops = List.of();
 		cook().uninitializeRequirements();
 		cook().setConfirmedDeliveries(0);
-		SwingUtilities.invokeLater(() -> panel.update(null, message, false, false, false, false, false));
+		SwingUtilities.invokeLater(() -> panel.update(TripPresentation.disconnected(message)));
 	}
 
 	public void tick(boolean stockHelperEnabled)
@@ -171,7 +173,7 @@ public final class TripController
 		{
 			guide(current);
 		}
-		publish(current, stockHelperEnabled, pack, inventory == null ? 0 : inventory.size(),
+		publish(current, stockHelperEnabled, cookState, sheepState, pack, bankOpen, bank.isPresent(), inventory == null ? 0 : inventory.size(),
 			equipment == null ? null : equipment.size());
 	}
 
@@ -273,123 +275,71 @@ public final class TripController
 		return items;
 	}
 
-	private void publish(Stop current, boolean conflict, TripSupplies.Pack pack, int slots, Integer equipped)
+	private void publish(Stop current, boolean conflict, QuestState cook, QuestState sheep,
+		TripSupplies.Pack pack, boolean bankOpen, boolean bankAvailable, int slots, Integer equipped)
 	{
-		StringBuilder message = new StringBuilder();
-		if (!bankAdvice.isEmpty())
+		Phase phase;
+		String notice = "";
+		boolean canRestore = preferences.skipped != 0;
+		if (current == null)
 		{
-			message.append("Pack for Lumbridge\n");
-			bankAdvice.forEach(line -> message.append("• ").append(line).append('\n'));
-			message.append('\n');
+			phase = LumbridgeTrip.remaining(cook, sheep, 0).isEmpty() ? Phase.COMPLETE : Phase.SKIPPED;
 		}
-		message.append("Do this now\n");
-		if (conflict)
+		else if (conflict || needsCookConfirmation || waitingForCookInventory)
 		{
-			message.append("Stock Quest Helper is enabled. Turn it off to use QuestWeaver guidance.");
-		}
-		else if (current == null)
-		{
-			message.append(preferences.skipped == 0 ? "Lumbridge trip complete." : "No stops left in the current itinerary.");
-		}
-		else if (needsCookConfirmation)
-		{
-			message.append("Check what the Cook still needs, then confirm his list.");
-		}
-		else if (waitingForCookInventory)
-		{
-			message.append("Waiting for inventory data to check the Cook’s ingredients.");
+			phase = Phase.BLOCKED;
+			notice = conflict ? "Turn off stock Quest Helper to use QuestWeaver guidance."
+				: needsCookConfirmation ? "Ask what the Cook still needs, then confirm his list."
+				: "Waiting for inventory data to check the Cook’s ingredients.";
 		}
 		else
 		{
-			if (!preferences.active)
-			{
-				message.append("Continue the trip when ready.\n");
-			}
-			if (pack != null && pack.deposit > 0)
-			{
-				message.append("Free ").append(pack.deposit).append(" additional inventory slots for this plan.\n");
-			}
-			QuestHelper helper = guides.getSelectedQuest();
-			if (ownedStop == current && helper == ownedGuide && helper != null && helper.getCurrentStep() != null)
-			{
-				var step = helper.getCurrentStep().getActiveStep();
-				message.append(step != null && step.getText() != null
-					? Text.removeTags(String.join(" ", step.getText())) : current.instruction);
-			}
-			else
-			{
-				message.append(current.instruction);
-			}
+			phase = preferences.active ? Phase.GUIDING : Phase.PAUSED;
 		}
-		if (current != null)
-		{
-			message.append("\n\nRemaining stops");
-			stops.forEach(stop -> message.append("\n• ").append(stop.instruction));
-			if (stops.contains(Stop.HELP_FRED) && stops.contains(Stop.FINISH_COOK))
-			{
-				message.append("\nFinish with the Cook after Fred's farm, near the north Lumbridge ingredients.");
-			}
-			message.append("\n\nPack list");
-			if (pack == null)
-			{
-				message.append("\nWaiting for RuneLite to provide your inventory.");
-			}
-			else
-			{
-				if (!pack.bankConfirmed)
-				{
-					message.append(bankSeen ? "\nReopen your bank to confirm withdrawals." : "\nOpen your bank once to check supplies.");
-				}
-				pack.lines.stream().filter(line -> !bankAdvice.contains(line))
-					.forEach(line -> message.append("\n• ").append(line));
-				message.append("\n").append(slots).append("/28 slots occupied. ");
-				message.append(equipped == null ? "Equipment data unavailable. " : equipped + " equipped separately. ");
-				message.append("Leave ").append(pack.leaveFree).append(" slots free after withdrawals.");
-			}
-		}
-		appendForecast(message);
-		if (saveFailed)
-		{
-			message.append("\nLocal trip preferences could not be read or saved.");
-		}
-		String currentProfile = profile;
-		boolean active = preferences.active;
-		boolean reportConfirmation = needsCookConfirmation && !conflict;
-		boolean skipped = preferences.skipped != 0;
-		boolean useLamp = preferences.useSlayerLamp;
-		String content = message.toString();
-		SwingUtilities.invokeLater(() ->
-			panel.update(currentProfile, content, active, current != null, skipped, reportConfirmation, useLamp));
+
+		CurrentAction action = current == null ? null : currentAction(current);
+		var route = TripPresentation.route(LumbridgeTrip.remaining(cook, sheep, 0), stops, preferences.skipped);
+		BankState bankState = bankAvailable ? BankState.LIVE : bankOpen ? BankState.LOADING
+			: bankSeen ? BankState.STALE : BankState.UNCHECKED;
+		Packing packing = current == null ? null : new Packing(pack, bankState, bankOpen, slots, equipped);
+		var snapshot = new TripPresentation(profile, phase, notice, action, route, packing, forecast(),
+			preferences.active, canRestore, needsCookConfirmation && !conflict, preferences.useSlayerLamp, saveFailed);
+		SwingUtilities.invokeLater(() -> panel.update(snapshot));
 	}
 
-	private void appendForecast(StringBuilder message)
+	private CurrentAction currentAction(Stop current)
+	{
+		String instruction = current.instruction;
+		String location = current.location;
+		QuestHelper helper = guides.getSelectedQuest();
+		if (ownedStop == current && helper == ownedGuide && helper != null && helper.getCurrentStep() != null)
+		{
+			var step = helper.getCurrentStep().getActiveStep();
+			if (step != null && step.getText() != null && !step.getText().isEmpty())
+			{
+				instruction = Text.removeTags(String.join(" ", step.getText()));
+			}
+			if (step instanceof DetailedQuestStep)
+			{
+				var point = ((DetailedQuestStep) step).getDefinedPoint();
+				if (point != null)
+				{
+					location = TripPresentation.location(current, point.getWorldPoint());
+				}
+			}
+		}
+		return new CurrentAction(current.quest, instruction, location);
+	}
+
+	private SlayerForecast.Forecast forecast()
 	{
 		if (QuestHelperQuest.THE_PATH_OF_GLOUPHRIE.getState(client) == QuestState.FINISHED)
 		{
-			return;
+			return null;
 		}
 		EnumMap<Skill, Integer> xp = new EnumMap<>(Skill.class);
 		Arrays.stream(Skill.values()).forEach(skill -> xp.put(skill, client.getSkillExperience(skill)));
-		var forecast = SlayerForecast.forecast(xp, SlayerForecast.finishedInputs(client), preferences.useSlayerLamp);
-		message.append("\n\nSlayer 56 · The Path of Glouphrie\n")
-			.append(String.format("%,d confirmed XP · %,d projected XP", forecast.confirmed, forecast.projected));
-		for (var source : forecast.order)
-		{
-			message.append("\n• ").append(source.quest.getName()).append(" +").append(source.slayerXp)
-				.append(source.lamp ? " (use lamp on Slayer)" : " Slayer XP");
-		}
-		if (forecast.trainingXp() != 0)
-		{
-			message.append(String.format("\n%,d XP still needed after these eligible rewards.", forecast.trainingXp()));
-		}
-		else if (forecast.otherPathGatesMet)
-		{
-			message.append("\nThe projected Slayer XP reaches the gate.");
-		}
-		if (!forecast.otherPathGatesMet)
-		{
-			message.append("\nOther Path of Glouphrie requirements still apply.");
-		}
+		return SlayerForecast.forecast(xp, SlayerForecast.finishedInputs(client), preferences.useSlayerLamp);
 	}
 
 	void toggle(String expected)

@@ -1,6 +1,7 @@
 package com.questweaver.planner;
 
 import com.questweaver.planner.TripSupplies.Action;
+import com.questweaver.planner.TripSupplies.Entry;
 import com.questweaver.planner.TripSupplies.Snapshot;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,8 +11,7 @@ import net.runelite.api.gameval.ItemID;
 final class TripPacking
 {
 	final Snapshot items;
-	final List<String> lines = new ArrayList<>();
-	final List<String> withdrawals = new ArrayList<>();
+	final List<Entry> entries = new ArrayList<>();
 	int cookingSlots;
 	int reserve;
 	int deposit;
@@ -29,14 +29,9 @@ final class TripPacking
 		departure = items.inventory.size();
 	}
 
-	private void add(Action action, String item)
+	private void add(Action action, int id, int quantity, String name, String detail)
 	{
-		String line = action.label + " " + item;
-		lines.add(line);
-		if (action == Action.WITHDRAW)
-		{
-			withdrawals.add(line);
-		}
+		entries.add(new Entry(action, id, quantity, name, detail));
 	}
 
 	int take(int id, int required, String label)
@@ -44,38 +39,34 @@ final class TripPacking
 		int held = Math.min(required, items.carried(id));
 		if (held > 0)
 		{
-			add(Action.KEEP, held + " × " + label);
+			Action action = held == required && (id == ItemID.EGG || id == ItemID.POT_FLOUR || id == ItemID.BUCKET_MILK
+				|| id == ItemID.BOTTOMLESS_MILK_BUCKET_FILLED || id == ItemID.BALL_OF_WOOL) ? Action.READY : Action.KEEP;
+			add(action, id, held, label, held < required ? "Carrying " + held + " of " + required : "");
 		}
 		int withdraw = Math.min(required - held, items.banked(id));
 		if (withdraw > 0)
 		{
-			add(Action.WITHDRAW, withdraw + " × " + label + " (unnoted)");
+			add(Action.WITHDRAW, id, withdraw, label, held + withdraw < required
+				? "Unnoted · short " + (required - held - withdraw) : "Unnoted");
 			departure += withdraw;
 		}
 		if (id == ItemID.EGG && held + withdraw == 0)
 		{
-			add(Action.OBTAIN, "an egg at the north farm");
+			add(Action.OBTAIN, id, 1, label, "Collect at the north farm");
 			cookingEggMissing = true;
 		}
 		return held + withdraw;
 	}
 
-	void vessel(int id, String vessel, String source, int price)
+	void vessel(int id, String vessel, int productId, String product, String source, int price)
 	{
 		if (take(id, 1, vessel) == 0)
 		{
-			if (items.ironman)
-			{
-				add(Action.OBTAIN, "a " + vessel + " at the Lumbridge General Store");
-			}
-			else
-			{
-				add(Action.BUY, "a " + vessel + " from the Lumbridge General Store");
-			}
+			add(items.ironman ? Action.OBTAIN : Action.BUY, id, 1, vessel, "Lumbridge General Store");
 			coinsNeeded += price;
 			cookingSlots++;
 		}
-		add(Action.OBTAIN, source);
+		add(Action.OBTAIN, productId, 1, product, source);
 	}
 
 	void wool(int need)
@@ -90,12 +81,12 @@ final class TripPacking
 		{
 			if (take(ItemID.SHEARS, 1, "shears") == 0)
 			{
-				add(Action.OBTAIN, "shears from Fred's house");
+				add(Action.OBTAIN, ItemID.SHEARS, 1, "shears", "Take from Fred's house");
 				woolSlots++;
 			}
-			add(Action.OBTAIN, missing + " wool from the sheep, then spin it");
+			add(Action.OBTAIN, ItemID.WOOL, missing, "wool", "Shear sheep, then spin the wool");
 		}
-		// Sheep Shearer returns 60 coins. A current stack keeps both the initial and reward coins in one slot.
+		// If Fred rewards coins, they join a carried stack or occupy a slot of their own.
 	}
 
 	void finish(boolean cook)
@@ -106,12 +97,12 @@ final class TripPacking
 			int carried = items.carried(ItemID.COINS);
 			if (carried > 0)
 			{
-				add(Action.KEEP, "coins already carried");
+				add(Action.KEEP, ItemID.COINS, carried, "coins", "");
 			}
 			int withdraw = expectFredCoins ? 0 : Math.min(Math.max(0, coinsNeeded - carried), items.banked(ItemID.COINS));
 			if (withdraw > 0)
 			{
-				add(Action.WITHDRAW, withdraw + " coins");
+				add(Action.WITHDRAW, ItemID.COINS, withdraw, "coins", "For the general store");
 				if (!hasCoinStack)
 				{
 					departure++;
@@ -120,7 +111,7 @@ final class TripPacking
 			}
 			if (!expectFredCoins && carried + withdraw < coinsNeeded)
 			{
-				add(Action.OBTAIN, (coinsNeeded - carried - withdraw) + " coins for the general store");
+				add(Action.OBTAIN, ItemID.COINS, coinsNeeded - carried - withdraw, "coins", "For the general store");
 				if (!hasCoinStack)
 				{
 					cookingSlots++;

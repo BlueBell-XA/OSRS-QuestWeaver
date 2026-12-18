@@ -2,6 +2,8 @@ package com.questweaver.planner;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import lombok.Value;
 import net.runelite.api.gameval.ItemID;
 
 /** Read-only snapshot. An absent bank means that a live bank inventory could not be confirmed. */
@@ -15,13 +17,28 @@ public final class TripSupplies
 
 	public enum Action
 	{
-		KEEP("Keep"), WITHDRAW("Withdraw"), BUY("Buy"), OBTAIN("Obtain");
+		READY("Ready"), KEEP("Keep"), WITHDRAW("Withdraw"), BUY("Buy"), OBTAIN("Obtain");
 
 		public final String label;
 
 		Action(String label)
 		{
 			this.label = label;
+		}
+	}
+
+	@Value
+	public static class Entry
+	{
+		Action action;
+		int itemId;
+		int quantity;
+		String name;
+		String detail;
+
+		String withdrawalAdvice()
+		{
+			return "Withdraw " + quantity + (itemId == ItemID.COINS ? " coins" : " × " + name + " (unnoted)");
 		}
 	}
 
@@ -78,18 +95,20 @@ public final class TripSupplies
 		}
 	}
 
-	public static final class Pack
+	@Value
+	public static class Pack
 	{
-		public final List<String> lines;
+		public final List<Entry> entries;
 		public final List<String> withdrawals;
 		public final int leaveFree;
 		public final int deposit;
 		public final boolean bankConfirmed;
 
-		private Pack(List<String> lines, List<String> withdrawals, int leaveFree, int deposit, boolean bankConfirmed)
+		private Pack(List<Entry> entries, int leaveFree, int deposit, boolean bankConfirmed)
 		{
-			this.lines = List.copyOf(lines);
-			this.withdrawals = List.copyOf(withdrawals);
+			this.entries = List.copyOf(entries);
+			this.withdrawals = entries.stream().filter(entry -> entry.action == Action.WITHDRAW)
+				.map(Entry::withdrawalAdvice).collect(Collectors.toUnmodifiableList());
 			this.leaveFree = leaveFree;
 			this.deposit = deposit;
 			this.bankConfirmed = bankConfirmed;
@@ -112,12 +131,12 @@ public final class TripSupplies
 			{
 				if (packing.take(ItemID.BOTTOMLESS_MILK_BUCKET_FILLED, 1, "bottomless milk bucket") == 0)
 				{
-					packing.vessel(ItemID.BUCKET_EMPTY, "bucket", "milk at the dairy cow", 2);
+					packing.vessel(ItemID.BUCKET_EMPTY, "bucket", ItemID.BUCKET_MILK, "bucket of milk", "Fill at the dairy cow", 2);
 				}
 			}
 			if ((delivered & FLOUR_DELIVERED) == 0 && packing.take(ItemID.POT_FLOUR, 1, "pot of flour") == 0)
 			{
-				packing.vessel(ItemID.POT_EMPTY, "pot", "grain and flour at the mill", 1);
+				packing.vessel(ItemID.POT_EMPTY, "pot", ItemID.POT_FLOUR, "pot of flour", "Gather grain and mill it", 1);
 				if (items.carried(ItemID.GRAIN) == 0)
 				{
 					packing.cookingSlots++;
@@ -129,6 +148,6 @@ public final class TripSupplies
 			packing.wool(woolNeeded);
 		}
 		packing.finish(finishCook);
-		return new Pack(packing.lines, packing.withdrawals, packing.reserve, packing.deposit, items.bank.isPresent());
+		return new Pack(packing.entries, packing.reserve, packing.deposit, items.bank.isPresent());
 	}
 }

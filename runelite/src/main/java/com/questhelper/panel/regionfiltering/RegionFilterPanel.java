@@ -27,7 +27,7 @@ package com.questhelper.panel.regionfiltering;
 import com.questhelper.config.LeagueFiltering;
 import com.questhelper.questinfo.LeagueRegion;
 import net.runelite.client.game.SpriteManager;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.util.ImageUtil;
 
 import javax.swing.*;
@@ -62,7 +62,7 @@ public class RegionFilterPanel extends JPanel
 		JButton button = new JButton();
 		button.setOpaque(true);
 		button.setFocusPainted(false);
-		button.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		button.setBackground(JusticiarTheme.SURFACE);
 		button.setToolTipText(region.getDisplayName());
 		button.setText(region.getDisplayName());
 		button.setFont(button.getFont().deriveFont(Font.PLAIN, 9f));
@@ -123,11 +123,11 @@ public class RegionFilterPanel extends JPanel
 			{
 				if (selectedRegions.contains(region))
 				{
-					button.setBackground(ColorScheme.BRAND_ORANGE);
+					button.setBackground(JusticiarTheme.SELECTED);
 				}
 				else
 				{
-					button.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+					button.setBackground(JusticiarTheme.SURFACE);
 				}
 			}
 		});
@@ -139,7 +139,7 @@ public class RegionFilterPanel extends JPanel
 	{
 		if (selected)
 		{
-			button.setBackground(ColorScheme.BRAND_ORANGE);
+			button.setBackground(JusticiarTheme.SELECTED);
 			ImageIcon selectedIcon = (ImageIcon) button.getClientProperty("selectedIcon");
 			if (selectedIcon != null)
 			{
@@ -152,7 +152,7 @@ public class RegionFilterPanel extends JPanel
 		}
 		else
 		{
-			button.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			button.setBackground(JusticiarTheme.SURFACE);
 			ImageIcon deselectedIcon = (ImageIcon) button.getClientProperty("deselectedIcon");
 			if (deselectedIcon != null)
 			{

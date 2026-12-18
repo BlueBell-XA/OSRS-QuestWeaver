@@ -12,8 +12,6 @@ import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -51,26 +49,26 @@ class ReplayTest
 		var controller = new TripController(client, mock(ClientThread.class), config, mock(QuestManager.class),
 			new LocalTripStore(directory));
 		controller.tick(false);
-		assertEquals("Waiting for your RuneScape profile.", sidebarText(controller));
+		assertEquals("Waiting for your RuneScape profile.", sidebarModel(controller).getNotice());
 
 		when(config.getRSProfileKey()).thenReturn("fixture");
 		controller.tick(false);
-		String pending = sidebarText(controller);
-		assertTrue(pending.contains("Accept the Cook's request"));
-		assertTrue(pending.contains("Waiting for RuneLite to provide your inventory."));
-		assertFalse(pending.contains("/28 slots occupied"));
+		var pending = sidebarModel(controller);
+		assertTrue(pending.getCurrent().getInstruction().contains("Accept the Cook's request"));
+		assertNull(pending.getPacking().getPack());
 
 		ItemContainer empty = mock(ItemContainer.class);
 		when(empty.getItems()).thenReturn(new Item[0]);
 		when(client.getItemContainer(InventoryID.INV)).thenReturn(empty);
 		controller.tick(false);
-		String pack = sidebarText(controller);
-		assertTrue(pack.contains("Open your bank once"));
-		assertTrue(pack.contains("0/28 slots occupied. Equipment data unavailable."));
+		var packing = sidebarModel(controller).getPacking();
+		assertEquals(TripPresentation.BankState.UNCHECKED, packing.getBank());
+		assertEquals(0, packing.getOccupied());
+		assertNull(packing.getEquipped());
 
 		when(client.getItemContainer(InventoryID.WORN)).thenReturn(empty);
 		controller.tick(false);
-		assertTrue(sidebarText(controller).contains("0 equipped separately."));
+		assertEquals(Integer.valueOf(0), sidebarModel(controller).getPacking().getEquipped());
 
 		var bankWidget = mock(Widget.class);
 		var bank = mock(ItemContainer.class);
@@ -82,15 +80,18 @@ class ReplayTest
 		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.POT_FLOUR, 1)});
 		controller.tick(false);
 		assertEquals(List.of("Withdraw 1 × pot of flour (unnoted)"), controller.bankAdvice());
-		assertTrue(sidebarText(controller).startsWith("Pack for Lumbridge\n• Withdraw 1 × pot of flour"));
+		assertTrue(sidebarModel(controller).getPacking().isBankOpen());
+		assertEquals(TripPresentation.BankState.LIVE, sidebarModel(controller).getPacking().getBank());
 
 		when(bankWidget.isHidden()).thenReturn(true);
 		assertTrue(controller.bankAdvice().isEmpty());
 		controller.tick(false);
-		assertFalse(sidebarText(controller).contains("Withdraw 1 × pot of flour"));
+		var closed = sidebarModel(controller).getPacking();
+		assertEquals(TripPresentation.BankState.STALE, closed.getBank());
+		assertTrue(closed.getPack().withdrawals.isEmpty());
 
 		controller.clearSession("Sign in to plan your trip.");
-		assertEquals("Sign in to plan your trip.", sidebarText(controller));
+		assertEquals("Sign in to plan your trip.", sidebarModel(controller).getNotice());
 	}
 
 	@Test
@@ -168,6 +169,42 @@ class ReplayTest
 	}
 
 	@Test
+	void pauseSkipRestoreAndContinuePublishLiveRouteStates() throws Exception
+	{
+		Client client = mock(Client.class);
+		ConfigManager config = mock(ConfigManager.class);
+		ClientThread thread = mock(ClientThread.class);
+		QuestManager guides = mock(QuestManager.class);
+		doAnswer(call -> {
+			call.<Runnable>getArgument(0).run();
+			return null;
+		}).when(thread).invokeLater(any(Runnable.class));
+		when(client.getLocalPlayer()).thenReturn(mock(Player.class));
+		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
+		when(client.getWorldType()).thenReturn(EnumSet.noneOf(WorldType.class));
+		when(client.getAccountType()).thenReturn(AccountType.NORMAL);
+		when(client.getIntStack()).thenReturn(new int[]{1});
+		when(config.getRSProfileKey()).thenReturn("fixture");
+
+		var controller = new TripController(client, thread, config, guides, new LocalTripStore(directory));
+		controller.tick(false);
+		assertEquals(TripPresentation.Phase.GUIDING, sidebarModel(controller).getPhase());
+		controller.toggle("fixture");
+		controller.tick(false);
+		assertEquals(TripPresentation.Phase.PAUSED, sidebarModel(controller).getPhase());
+		controller.skip("fixture");
+		controller.tick(false);
+		assertEquals(TripPresentation.RouteState.SKIPPED, sidebarModel(controller).getRoute().get(0).getState());
+		assertTrue(sidebarModel(controller).isCanRestore());
+		controller.resetSkipped("fixture");
+		controller.toggle("fixture");
+		controller.tick(false);
+		assertEquals(TripPresentation.Phase.GUIDING, sidebarModel(controller).getPhase());
+		assertEquals(TripPresentation.RouteState.CURRENT, sidebarModel(controller).getRoute().get(0).getState());
+		assertFalse(sidebarModel(controller).isCanRestore());
+	}
+
+	@Test
 	void preferencesAreLocalAndPersistOnlyForTheirProfile() throws Exception
 	{
 		Path file = directory.resolve("trips");
@@ -185,13 +222,10 @@ class ReplayTest
 		assertEquals("100", TripPreferences.read("999").encode());
 	}
 
-	private static String sidebarText(TripController controller) throws Exception
+	private static TripPresentation sidebarModel(TripController controller) throws Exception
 	{
-		var content = new AtomicReference<String>();
-		SwingUtilities.invokeAndWait(() -> {
-			var scrollPane = (JScrollPane) controller.panel().getComponent(0);
-			content.set(((JTextArea) scrollPane.getViewport().getView()).getText());
-		});
+		var content = new AtomicReference<TripPresentation>();
+		SwingUtilities.invokeAndWait(() -> content.set(controller.panel().model()));
 		return content.get();
 	}
 }

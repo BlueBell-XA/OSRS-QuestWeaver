@@ -44,7 +44,7 @@ import com.questhelper.util.Fonts;
 import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.Skill;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.SwingUtil;
@@ -74,7 +74,7 @@ public class QuestOverviewPanel extends JPanel
 	private final QuestManager questManager;
 	private final JButton hcwResetQuestProgressButton;
 
-	public QuestHelper currentQuest;
+	public volatile QuestHelper currentQuest;
 
 	private final QuestRequirementsPanel questGeneralRequirementsPanel;
 	private final QuestRequirementsPanel questGeneralRecommendedPanel;
@@ -95,7 +95,8 @@ public class QuestOverviewPanel extends JPanel
 
 	private final JPanel introPanel = new JPanel();
 
-	private final JLabel questNameLabel = JGenerator.makeJLabel();
+	private final JTextArea questNameLabel = JusticiarTheme.prose("", JusticiarTheme.TEXT,
+		new Font(Font.DIALOG, Font.BOLD, 12));
 
 	private static final ImageIcon CLOSE_ICON = Icon.CLOSE.getIcon();
 	private static final ImageIcon HCW_RESET_ICON;
@@ -120,19 +121,18 @@ public class QuestOverviewPanel extends JPanel
 
 		/* CONTROLS */
 		actionsContainer.setLayout(new BorderLayout());
-		actionsContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		actionsContainer.setPreferredSize(new Dimension(0, 30));
+		actionsContainer.setBackground(JusticiarTheme.SURFACE);
 		actionsContainer.setBorder(new EmptyBorder(5, 5, 5, 10));
 		actionsContainer.setVisible(false);
 
 		final JPanel viewControls = new JPanel(new GridLayout(1, 1, 6, 0));
-		viewControls.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		viewControls.setBackground(JusticiarTheme.SURFACE);
 
 		JButton closeBtn = new JButton();
 		SwingUtil.removeButtonDecorations(closeBtn);
 		closeBtn.setIcon(CLOSE_ICON);
 		closeBtn.setToolTipText("Close helper");
-		closeBtn.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		closeBtn.setBackground(JusticiarTheme.SURFACE);
 		closeBtn.setUI(new BasicButtonUI());
 		closeBtn.addActionListener(ev -> closeHelper());
 		viewControls.add(closeBtn);
@@ -141,16 +141,16 @@ public class QuestOverviewPanel extends JPanel
 
 		questNameLabel.setForeground(Color.WHITE);
 		final JPanel leftTitleContainer = new JPanel(new BorderLayout(5, 0));
-		leftTitleContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		leftTitleContainer.setBackground(JusticiarTheme.SURFACE);
 		leftTitleContainer.add(questNameLabel, BorderLayout.CENTER);
 
-		actionsContainer.add(leftTitleContainer, BorderLayout.WEST);
+		actionsContainer.add(leftTitleContainer, BorderLayout.CENTER);
 
 		/* Quest config panel */
 		configContainer.setLayout(new BorderLayout());
-		configContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		configContainer.setBackground(JusticiarTheme.SURFACE);
 		configContainer.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(5, 0, 0, 0, ColorScheme.DARK_GRAY_COLOR),
+			BorderFactory.createMatteBorder(5, 0, 0, 0, JusticiarTheme.BASE),
 			BorderFactory.createEmptyBorder(5, 5, 5, 5)
 		));
 		BoxLayout boxLayoutOverview2 = new BoxLayout(configContainer, BoxLayout.Y_AXIS);
@@ -158,7 +158,7 @@ public class QuestOverviewPanel extends JPanel
 		configContainer.setVisible(false);
 
 		JPanel configHeaderPanel = new JPanel();
-		configHeaderPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		configHeaderPanel.setBackground(JusticiarTheme.SURFACE);
 		configHeaderPanel.setLayout(new BorderLayout());
 		configHeaderPanel.setBorder(new EmptyBorder(5, 5, 5, 10));
 		JTextArea configHeaderText = JGenerator.makeJTextArea();
@@ -170,10 +170,10 @@ public class QuestOverviewPanel extends JPanel
 
 		/* Quest overview panel */
 		introPanel.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(5, 0, 0, 0, ColorScheme.DARK_GRAY_COLOR),
+			BorderFactory.createMatteBorder(5, 0, 0, 0, JusticiarTheme.BASE),
 			BorderFactory.createEmptyBorder(5, 5, 5, 5)
 		));
-		introPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		introPanel.setBackground(JusticiarTheme.SURFACE);
 		introPanel.setLayout(new BorderLayout());
 		introPanel.setVisible(false);
 
@@ -210,7 +210,7 @@ public class QuestOverviewPanel extends JPanel
 		questExternalResourcesList = externalResources.getRight();
 		overviewPanel.add(externalResources.getLeft());
 
-		hcwResetQuestProgressButton = new JButton("HCW: Reset helper progress");
+		hcwResetQuestProgressButton = JusticiarTheme.button("Reset HCW helper");
 		hcwResetQuestProgressButton.setIcon(HCW_RESET_ICON);
 		hcwResetQuestProgressButton.addActionListener(e -> {
 			if (JOptionPane.YES_OPTION == JOptionPane.showConfirmDialog(null, "Are you sure you want to manually reset this quest's helper progress?", "Quest Helper Progress Confirmation", JOptionPane.YES_NO_OPTION))
@@ -351,13 +351,11 @@ public class QuestOverviewPanel extends JPanel
 
 	public void updateHighlight(Client client, QuestStep newStep)
 	{
-		if (currentQuest == null) return;
-		allQuestStepPanelList.forEach(panel -> {
-			panel.updateHighlightCheck(client, newStep, currentQuest);
-		});
-
-		repaint();
-		revalidate();
+		QuestHelper quest = currentQuest;
+		if (quest != null)
+		{
+			allQuestStepPanelList.forEach(panel -> panel.updateHighlightCheck(client, newStep, quest));
+		}
 	}
 
 	public void updateLocks()
@@ -411,7 +409,7 @@ public class QuestOverviewPanel extends JPanel
 		if (quest.getConfigs() != null)
 		{
 			JPanel configHeaderPanel = new JPanel();
-			configHeaderPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			configHeaderPanel.setBackground(JusticiarTheme.SURFACE);
 			configHeaderPanel.setLayout(new BorderLayout());
 			configHeaderPanel.setBorder(new EmptyBorder(5, 5, 5, 10));
 			JTextArea configHeaderText = JGenerator.makeJTextArea();
@@ -559,7 +557,7 @@ public class QuestOverviewPanel extends JPanel
 	private void updateCombatRequirementsPanels(List<String> combatRequirementList)
 	{
 		JTextArea combatLabel = JGenerator.makeJTextArea();
-		combatLabel.setForeground(Color.GRAY);
+		combatLabel.setForeground(JusticiarTheme.MUTED);
 		StringBuilder textCombat = new StringBuilder();
 		if (combatRequirementList == null)
 		{
@@ -605,7 +603,7 @@ public class QuestOverviewPanel extends JPanel
 		wikiBtn.setBorder(new EmptyBorder(0, 0, 0, 0));
 		SwingUtil.removeButtonDecorations(wikiBtn);
 		wikiBtn.setHorizontalAlignment(SwingConstants.LEFT);
-		wikiBtn.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		wikiBtn.setBackground(JusticiarTheme.BASE);
 		wikiBtn.setToolTipText("Open the official wiki in your browser.");
 
 		//Button variable properties
@@ -652,7 +650,7 @@ public class QuestOverviewPanel extends JPanel
 				first = false;
 			}
 			var overviewLabel = JGenerator.makeJTextArea();
-			overviewLabel.setForeground(Color.GRAY);
+			overviewLabel.setForeground(JusticiarTheme.MUTED);
 			overviewLabel.setText(textNote.toString());
 
 			questNotesList.add(overviewLabel);
@@ -680,7 +678,6 @@ public class QuestOverviewPanel extends JPanel
 		allQuestStepPanelList.forEach((questStepPanel) -> {
 			questStepPanel.updateRequirements(client);
 		});
-		revalidate();
 	}
 
 	public void saveSidebar()
@@ -695,6 +692,6 @@ public class QuestOverviewPanel extends JPanel
 
 	public void updateHardcoreWorldState(boolean onHardcoreWorld)
 	{
-		hcwResetQuestProgressButton.setVisible(onHardcoreWorld);
+		JusticiarTheme.onEdt(() -> hcwResetQuestProgressButton.setVisible(onHardcoreWorld));
 	}
 }

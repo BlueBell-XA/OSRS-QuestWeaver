@@ -36,7 +36,7 @@ import com.questhelper.steps.BoardShipStep;
 import com.questhelper.steps.PortTaskStep;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.Client;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.SwingUtil;
 
@@ -58,6 +58,8 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 	private static final int TITLE_PADDING = 5;
 
 	private final QuestWeaverPlugin questHelperPlugin;
+	private boolean reportedVisible = true;
+	private final Map<QuestStep, String> reportedText = new HashMap<>();
 	private final Map<QuestStep, JTextPane> stepTextPanes = new HashMap<>();
 	private final Map<QuestStep, JPanel> stepRowPanels = new HashMap<>();
 	private final Map<QuestStep, JCheckBox> manualSkipBoxes = new HashMap<>();
@@ -111,7 +113,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 		viewControls = new JPanel(new GridLayout(1, 3, 10, 0));
 
 		SwingUtil.addModalTooltip(lockStep, "Mark section as incomplete", "Mark section as complete");
-		lockStep.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		lockStep.setBackground(JusticiarTheme.SURFACE);
 		lockStep.addActionListener(ev -> lockSection(lockStep.isSelected()));
 		lockStep.setVisible(false);
 		headerPanel.add(lockStep, BorderLayout.EAST);
@@ -122,21 +124,21 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 
 		if (panelDetails.contains(currentStep))
 		{
-			headerLabel.setForeground(Color.BLACK);
-			headerPanel.setBackground(ColorScheme.BRAND_ORANGE);
-			viewControls.setBackground(ColorScheme.BRAND_ORANGE);
-			leftTitleContainer.setBackground(ColorScheme.BRAND_ORANGE);
+			headerLabel.setForeground(JusticiarTheme.TEXT);
+			headerPanel.setBackground(JusticiarTheme.SELECTED);
+			viewControls.setBackground(JusticiarTheme.SELECTED);
+			leftTitleContainer.setBackground(JusticiarTheme.SELECTED);
 		}
 		else
 		{
 			headerLabel.setForeground(Color.WHITE);
-			headerPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-			viewControls.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-			leftTitleContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
+			headerPanel.setBackground(JusticiarTheme.BASE);
+			viewControls.setBackground(JusticiarTheme.BASE);
+			leftTitleContainer.setBackground(JusticiarTheme.BASE);
 		}
 
 		/* Body */
-		bodyPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		bodyPanel.setBackground(JusticiarTheme.SURFACE);
 		bodyPanel.setLayout(new BorderLayout());
 		bodyPanel.setBorder(new EmptyBorder(10, 5, 10, 5));
 
@@ -163,7 +165,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 
 		JPanel questStepsPanel = new JPanel();
 		questStepsPanel.setLayout(new BoxLayout(questStepsPanel, BoxLayout.Y_AXIS));
-		questStepsPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		questStepsPanel.setBackground(JusticiarTheme.SURFACE);
 
 		for (QuestStep step : panelDetails.getSteps())
 		{
@@ -202,7 +204,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 	private JPanel buildStepRow(QuestStep step)
 	{
 		JPanel row = new JPanel(new BorderLayout());
-		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		row.setBackground(JusticiarTheme.SURFACE);
 
 		JTextPane questStepLabel = createQuestStepTextPane(step);
 		stepTextPanes.put(step, questStepLabel);
@@ -368,9 +370,9 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 		questStepLabel.setLayout(new BorderLayout());
 		questStepLabel.setAlignmentX(SwingConstants.LEFT);
 		questStepLabel.setAlignmentY(SwingConstants.TOP);
-		questStepLabel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		questStepLabel.setBackground(JusticiarTheme.SURFACE);
 		questStepLabel.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(1, 0, 1, 0, ColorScheme.DARK_GRAY_COLOR.brighter()),
+			BorderFactory.createMatteBorder(1, 0, 1, 0, JusticiarTheme.STEEL),
 			BorderFactory.createEmptyBorder(5, 5, 10, 0)
 		));
 		questStepLabel.setText(generateText(step));
@@ -385,38 +387,41 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 		{
 			return;
 		}
-		suppressManualSkipEvents = true;
-		try
-		{
-			for (Map.Entry<QuestStep, JCheckBox> e : manualSkipBoxes.entrySet())
+		Map<JCheckBox, Boolean> states = new HashMap<>();
+		manualSkipBoxes.forEach((step, box) -> {
+			ManualRequirement requirement = step.getSidebarManualSkipRequirement();
+			if (requirement != null)
 			{
-				ManualRequirement m = e.getKey().getSidebarManualSkipRequirement();
-				if (m != null)
-				{
-					e.getValue().setSelected(client != null && m.check(client));
-				}
+				states.put(box, client != null && requirement.check(client));
 			}
-		}
-		finally
-		{
-			suppressManualSkipEvents = false;
-		}
+		});
+		JusticiarTheme.onEdt(() -> {
+			suppressManualSkipEvents = true;
+			try
+			{
+				states.forEach(JCheckBox::setSelected);
+			}
+			finally
+			{
+				suppressManualSkipEvents = false;
+			}
+		});
 	}
 
 	public void updateAllText()
 	{
+		Map<JTextPane, String> changes = new HashMap<>();
 		stepTextPanes.forEach((questStep, textPane) -> {
-			if (textPane != null)
+			String text = generateText(questStep);
+			if (textPane != null && !text.equals(reportedText.put(questStep, text)))
 			{
-				String newText = generateText(questStep);
-				String oldText = textPane.getText();
-
-				if (!newText.equals(oldText))
-				{
-					textPane.setText(newText);
-				}
+				changes.put(textPane, text);
 			}
 		});
+		if (!changes.isEmpty())
+		{
+			JusticiarTheme.onEdt(() -> changes.forEach(JTextPane::setText));
+		}
 	}
 
 	public String generateText(QuestStep step)
@@ -452,55 +457,63 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 
 	public boolean updateHighlightCheck(Client client, QuestStep newStep, QuestHelper currentQuest)
 	{
-		if (panelDetails.getHideCondition() == null || !panelDetails.getHideCondition().check(client))
+		reportedVisible = panelDetails.getHideCondition() == null || !panelDetails.getHideCondition().check(client);
+		if (!reportedVisible)
 		{
-			setVisible(true);
-			boolean highlighted = false;
-			setLockable(panelDetails.getLockingQuestSteps() != null &&
-				(panelDetails.getVars() == null || panelDetails.getVars().contains(currentQuest.getVar())));
+			JusticiarTheme.onEdt(() -> setVisible(false));
+			return false;
+		}
 
-			for (QuestStep sidebarStep : getSteps())
+		boolean lockable = panelDetails.getLockingQuestSteps() != null
+			&& (panelDetails.getVars() == null || panelDetails.getVars().contains(currentQuest.getVar()));
+		Map<QuestStep, Boolean> faded = new HashMap<>();
+		QuestStep highlighted = null;
+		for (QuestStep sidebarStep : getSteps())
+		{
+			if (sidebarStep.getConditionToHide() != null && sidebarStep.getConditionToHide().check(client))
 			{
-				if (sidebarStep.getConditionToHide() != null && sidebarStep.getConditionToHide().check(client)) continue;
-
-				if (sidebarStep.getFadeCondition() != null)
-				{
-					if (sidebarStep.getFadeCondition().check(client))
-					{
-						updateTextToFaded(sidebarStep);
-					}
-					else
-					{
-						updateTextToUnfaded(sidebarStep);
-					}
-				}
-
-				if (!highlighted && sidebarStep.containsSteps(newStep, new HashSet<>()))
-				{
-					highlighted = true;
-					updateHighlight(sidebarStep);
-				}
+				continue;
 			}
-
-			if (!highlighted)
+			if (sidebarStep.getFadeCondition() != null)
+			{
+				faded.put(sidebarStep, sidebarStep.getFadeCondition().check(client));
+			}
+			if (highlighted == null && sidebarStep.containsSteps(newStep, new HashSet<>()))
+			{
+				highlighted = sidebarStep;
+			}
+		}
+		QuestStep selected = highlighted;
+		JusticiarTheme.onEdt(() -> {
+			setVisible(true);
+			setLockable(lockable);
+			faded.forEach((step, isFaded) -> {
+				if (isFaded)
+				{
+					updateTextToFaded(step);
+				}
+				else
+				{
+					updateTextToUnfaded(step);
+				}
+			});
+			if (selected == null)
 			{
 				removeHighlight();
 			}
-
-			return highlighted;
-		}
-		else
-		{
-			setVisible(false);
-			return false;
-		}
+			else
+			{
+				updateHighlight(selected);
+			}
+		});
+		return selected != null;
 	}
 
 	public void updateTextToFaded(QuestStep questStep)
 	{
 		if (stepTextPanes.get(questStep) != null)
 		{
-			stepTextPanes.get(questStep).setForeground(Color.DARK_GRAY);
+			stepTextPanes.get(questStep).setForeground(JusticiarTheme.MUTED);
 			stepTextPanes.get(questStep).setToolTipText(questStep.getFadeCondition().getDisplayText());
 		}
 	}
@@ -525,11 +538,11 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 
 		if (stepTextPanes.get(currentStep) != null)
 		{
-			stepTextPanes.get(currentStep).setForeground(ColorScheme.BRAND_ORANGE);
-			headerLabel.setForeground(Color.BLACK);
-			headerPanel.setBackground(ColorScheme.BRAND_ORANGE);
-			viewControls.setBackground(ColorScheme.BRAND_ORANGE);
-			leftTitleContainer.setBackground(ColorScheme.BRAND_ORANGE);
+			stepTextPanes.get(currentStep).setForeground(JusticiarTheme.GOLD);
+			headerLabel.setForeground(JusticiarTheme.TEXT);
+			headerPanel.setBackground(JusticiarTheme.SELECTED);
+			viewControls.setBackground(JusticiarTheme.SELECTED);
+			leftTitleContainer.setBackground(JusticiarTheme.SELECTED);
 		}
 
 		lastHighlightedStep = currentStep;
@@ -542,9 +555,9 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 		{
 			applyDimmer(false, headerPanel);
 		}
-		headerPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-		viewControls.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-		leftTitleContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
+		headerPanel.setBackground(JusticiarTheme.BASE);
+		viewControls.setBackground(JusticiarTheme.BASE);
+		leftTitleContainer.setBackground(JusticiarTheme.BASE);
 		if (stepTextPanes.get(currentlyActiveQuestSidebarStep()) != null)
 		{
 			stepTextPanes.get(currentlyActiveQuestSidebarStep()).setForeground(Color.LIGHT_GRAY);
@@ -560,7 +573,14 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 			return;
 		}
 
-		if (panelDetails.getLockingQuestSteps().isUnlockable())
+		boolean unlockable = panelDetails.getLockingQuestSteps().isUnlockable();
+		boolean locked = panelDetails.getLockingQuestSteps().isLocked();
+		JusticiarTheme.onEdt(() -> applyLock(unlockable, locked));
+	}
+
+	private void applyLock(boolean unlockable, boolean locked)
+	{
+		if (unlockable)
 		{
 			stepAutoLocked = false;
 			lockStep.setEnabled(true);
@@ -575,7 +595,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 			lockStep.setEnabled(false);
 		}
 
-		if (panelDetails.getLockingQuestSteps().isLocked())
+		if (locked)
 		{
 			lockStep.setSelected(true);
 		}
@@ -652,6 +672,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 	public boolean updateStepVisibility(Client client)
 	{
 		boolean stepVisibilityChanged = false;
+		Map<JPanel, Boolean> visibility = new HashMap<>();
 		for (QuestStep step : stepTextPanes.keySet())
 		{
 			boolean oldVisibility = step.isShowInSidebar();
@@ -660,16 +681,20 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 
 			step.setShowInSidebar(newVisibility);
 			JPanel row = stepRowPanels.get(step);
-			if (row != null)
+			if (row != null && oldVisibility != newVisibility)
 			{
-				row.setVisible(newVisibility);
+				visibility.put(row, newVisibility);
 			}
 		}
 
 		boolean shouldBeVisible = panelDetails.getHideCondition() == null
 			|| !panelDetails.getHideCondition().check(client);
 
-		boolean panelVisibilityChanged = isVisible() != shouldBeVisible;
+		if (!visibility.isEmpty())
+		{
+			JusticiarTheme.onEdt(() -> visibility.forEach(JPanel::setVisible));
+		}
+		boolean panelVisibilityChanged = reportedVisible != shouldBeVisible;
 
 		if (stepVisibilityChanged || panelVisibilityChanged)
 		{
@@ -684,7 +709,7 @@ public class QuestStepPanel extends AbstractQuestSection implements MouseListene
 		var selectedQuest = questHelperPlugin.getSelectedQuest();
 		if (selectedQuest == null) return null;
 		var currentStep = selectedQuest.getCurrentStep();
-		return currentStep.getActiveStep();
+		return currentStep == null ? null : currentStep.getActiveStep();
 	}
 
 	public List<Integer> getIds()

@@ -39,7 +39,7 @@ import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
 import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.events.PluginMessage;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.util.LinkBrowser;
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -64,7 +64,7 @@ public class QuestRequirementsPanel extends JPanel
 	 * List of Requirements & their respective text areas
 	 * This can be iterated over to update their display text, or their color
 	 */
-	private final List<InlineRequirement> requirementList = new ArrayList<>();
+	private volatile List<InlineRequirement> requirementList = List.of();
 	private final QuestManager questManager;
 	private final boolean showEvenIfEmpty;
 	private final JPanel requirementsPanel = new JPanel();
@@ -74,7 +74,7 @@ public class QuestRequirementsPanel extends JPanel
 		this.questManager = questManager;
 		this.showEvenIfEmpty = showEvenIfEmpty;
 
-		setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		setBackground(JusticiarTheme.SURFACE);
 		setLayout(new BorderLayout());
 		setBorder(new EmptyBorder(0, 0, 10, 0));
 
@@ -93,7 +93,7 @@ public class QuestRequirementsPanel extends JPanel
 	public static JPanel createHeader(@NonNull String header)
 	{
 		var headerPanel = new JPanel();
-		headerPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		headerPanel.setBackground(JusticiarTheme.SURFACE);
 		headerPanel.setLayout(new BorderLayout());
 		headerPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
 
@@ -108,7 +108,7 @@ public class QuestRequirementsPanel extends JPanel
 	public static Pair<JPanel, JPanel> createGenericGroup(@NonNull String header)
 	{
 		var group = new JPanel();
-		group.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		group.setBackground(JusticiarTheme.SURFACE);
 		group.setLayout(new BorderLayout());
 		group.setBorder(new EmptyBorder(0, 0, 0, 0));
 
@@ -126,7 +126,7 @@ public class QuestRequirementsPanel extends JPanel
 
 	public void setRequirements(@Nullable Collection<? extends Requirement> requirements)
 	{
-		requirementList.clear();
+		List<InlineRequirement> rows = new ArrayList<>();
 		requirementsPanel.removeAll();
 
 		if (requirements != null && !requirements.isEmpty())
@@ -242,82 +242,61 @@ public class QuestRequirementsPanel extends JPanel
 				}
 
 				requirementsPanel.add(panel);
-				requirementList.add(new InlineRequirement(requirement, label, tooltipButton));
+				rows.add(new InlineRequirement(requirement, label, tooltipButton));
 			}
 		}
 		else if (showEvenIfEmpty)
 		{
 			var noneLabel = JGenerator.makeJTextArea("None");
-			noneLabel.setForeground(Color.GRAY);
+			noneLabel.setForeground(JusticiarTheme.MUTED);
 			requirementsPanel.add(noneLabel);
 		}
 
+		requirementList = List.copyOf(rows);
 		revalidate();
 	}
 
 	public void update(Client client, QuestWeaverPlugin questHelperPlugin)
 	{
+		var rows = requirementList;
+		var changes = new ArrayList<Runnable>();
 		int numActive = 0;
-
-		for (var v : requirementList)
+		for (var row : rows)
 		{
-			var req = v.requirement;
-			var label = v.textArea;
-			var tooltipButton = v.tooltipButton;
-
-			if (!req.shouldDisplayText(client))
+			var req = row.requirement;
+			boolean visible = req.shouldDisplayText(client);
+			if (visible)
 			{
-				label.setVisible(false);
-				if (tooltipButton != null)
-				{
-					tooltipButton.setVisible(false);
-				}
-				continue;
+				numActive++;
 			}
-
-			label.setVisible(true);
-			numActive += 1;
-
-			var newText = req.getDisplayText();
-			if (!label.getText().equals(newText))
+			boolean hasTooltip = req instanceof ItemRequirement && !(req instanceof NoItemRequirement);
+			var state = new RequirementState(visible, visible ? req.getDisplayText() : "",
+				visible ? req.getColor(client, questHelperPlugin.getConfig()) : null,
+				visible && hasTooltip ? req.getTooltip() : null);
+			if (!state.equals(row.last))
 			{
-				label.setText(req.getDisplayText());
+				row.last = state;
+				changes.add(() -> row.apply(state));
 			}
-
-			Color newColor;
-
-			if (req instanceof ItemRequirement)
-			{
-				if (req instanceof NoItemRequirement)
-				{
-					newColor = req.getColor(client, questHelperPlugin.getConfig()); // explicitly call this because
-					// NoItemRequirement overrides it
-				}
-				else
-				{
-					newColor = req.getColor(client, questHelperPlugin.getConfig());
-					String tooltip = req.getTooltip();
-					if (tooltip != null && !tooltip.isEmpty())
-					{
-						label.setToolTipText(req.getTooltip());
-						if (tooltipButton != null) tooltipButton.setVisible(true);
-					}
-					else
-					{
-						label.setToolTipText("");
-						if (tooltipButton != null) tooltipButton.setVisible(false);
-					}
-				}
-			}
-			else
-			{
-				newColor = req.getColor(client, questHelperPlugin.getConfig());
-			}
-
-			label.setForeground(newColor);
 		}
 
-		this.setVisible(numActive > 0);
+		boolean visible = numActive > 0;
+		JusticiarTheme.onEdt(() -> {
+			if (rows == requirementList)
+			{
+				changes.forEach(Runnable::run);
+				setVisible(visible);
+			}
+		});
+	}
+
+	@lombok.Value
+	private static class RequirementState
+	{
+		boolean visible;
+		String text;
+		Color colour;
+		String tooltip;
 	}
 
 	private JButton addButtonToPanel(JPanel panel, String tooltipText)
@@ -346,5 +325,25 @@ public class QuestRequirementsPanel extends JPanel
 		private final Requirement requirement;
 		private final JTextArea textArea;
 		private final @Nullable JButton tooltipButton;
+		private RequirementState last;
+
+		void apply(RequirementState state)
+		{
+			textArea.setVisible(state.visible);
+			if (state.visible)
+			{
+				if (!textArea.getText().equals(state.text))
+				{
+					textArea.setText(state.text);
+				}
+				textArea.setForeground(state.colour);
+				textArea.setToolTipText(state.tooltip);
+			}
+			if (tooltipButton != null)
+			{
+				tooltipButton.setToolTipText(state.tooltip);
+				tooltipButton.setVisible(state.visible && state.tooltip != null && !state.tooltip.isEmpty());
+			}
+		}
 	}
 }

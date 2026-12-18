@@ -10,16 +10,23 @@ public final class LumbridgeTrip
 {
 	public enum Stop
 	{
-		MEET_COOK(QuestHelperQuest.COOKS_ASSISTANT, "Accept the Cook's request in Lumbridge Castle."),
-		HELP_FRED(QuestHelperQuest.SHEEP_SHEARER, "Help Fred the Farmer north of Lumbridge."),
-		FINISH_COOK(QuestHelperQuest.COOKS_ASSISTANT, "Gather the remaining ingredients and return to the Cook.");
+		MEET_COOK(QuestHelperQuest.COOKS_ASSISTANT, "Cook · Start quest", "Lumbridge Castle kitchen",
+			"Accept the Cook's request in Lumbridge Castle."),
+		HELP_FRED(QuestHelperQuest.SHEEP_SHEARER, "Fred · Sheep Shearer", "Lumbridge farm",
+			"Help Fred the Farmer north of Lumbridge."),
+		FINISH_COOK(QuestHelperQuest.COOKS_ASSISTANT, "Cook · Hand in supplies", "Lumbridge Castle kitchen",
+			"Gather the remaining ingredients and return to the Cook.");
 
 		public final QuestHelperQuest quest;
+		public final String title;
+		public final String location;
 		public final String instruction;
 
-		Stop(QuestHelperQuest quest, String instruction)
+		Stop(QuestHelperQuest quest, String title, String location, String instruction)
 		{
 			this.quest = quest;
+			this.title = title;
+			this.location = location;
 			this.instruction = instruction;
 		}
 

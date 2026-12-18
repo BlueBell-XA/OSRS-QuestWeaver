@@ -39,9 +39,9 @@ import com.questhelper.runeliteobjects.Cheerer;
 import com.questhelper.runeliteobjects.GlobalFakeObjects;
 import com.questhelper.runeliteobjects.extendedruneliteobjects.RuneliteObjectManager;
 import com.questhelper.statemanagement.PlayerStateManager;
-import com.questhelper.tools.Icon;
 import com.questhelper.util.worldmap.WorldMapAreaManager;
 import com.questweaver.planner.TripController;
+import com.questweaver.planner.JusticiarTheme;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
@@ -74,7 +74,6 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.swing.*;
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -207,14 +206,13 @@ public class QuestWeaverPlugin extends Plugin
 
 		scanAndInstantiate();
 
-		final BufferedImage icon = Icon.QUEST_ICON.getImage();
-
 		panel = new QuestHelperPanel(this, questManager, configManager);
+		trip.panel().useGameIcons(itemManager, skillIconManager, spriteManager, panel::repaint);
 		panel.setTripPanel(trip.panel());
 		questManager.startUp(panel);
 		navButton = NavigationButton.builder()
 			.tooltip("QuestWeaver")
-			.icon(icon)
+			.icon(JusticiarTheme.shieldImage())
 			.priority(7)
 			.panel(panel)
 			.build();

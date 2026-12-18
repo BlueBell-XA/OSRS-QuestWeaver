@@ -28,7 +28,7 @@ import com.questhelper.QuestHelperConfig;
 import com.questhelper.config.RewardFiltering;
 import com.questhelper.config.SkillFiltering;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -43,7 +43,7 @@ public class SkillIconButton extends JButton
 
 	final Color FILTERED_COLOR = Color.RED.darker();
 	final Color REWARD_FILTERED_COLOR = Color.GREEN.darker().darker();
-	final Color NOT_FILTERED_COLOR = ColorScheme.DARKER_GRAY_COLOR;
+	final Color NOT_FILTERED_COLOR = JusticiarTheme.SURFACE;
 
 	private final ConfigManager configManager;
 	private final String skillName;

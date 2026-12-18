@@ -18,6 +18,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import lombok.Value;
 import net.runelite.api.Experience;
 import net.runelite.api.Client;
 import net.runelite.api.QuestState;
@@ -83,8 +85,18 @@ public final class SlayerForecast
 			next.rewards.forEach((skill, xp) -> projected.merge(skill, xp, Integer::sum));
 			order.add(next);
 		}
+		Map<Skill, Integer> gates = new EnumMap<>(Skill.class);
+		gates.put(SLAYER, 56);
+		gates.putAll(PATH_OTHER_SKILLS);
+		var skills = gates.entrySet().stream().map(gate -> new SkillGate(gate.getKey(), gate.getValue(),
+			experience.getOrDefault(gate.getKey(), 0), projected.getOrDefault(gate.getKey(), 0),
+			order.stream().filter(source -> source.rewards.containsKey(gate.getKey()))
+				.map(source -> new Contribution(source.quest, source.rewards.get(gate.getKey()), source.lamp))
+				.collect(Collectors.toUnmodifiableList()))).collect(Collectors.toUnmodifiableList());
+		var prerequisites = PATH_PREREQUISITES.stream().filter(quest -> !finished.contains(quest))
+			.sorted(java.util.Comparator.comparing(QuestHelperQuest::getName)).collect(Collectors.toUnmodifiableList());
 		return new Forecast(confirmed, projected.getOrDefault(SLAYER, 0), List.copyOf(order),
-			finished.containsAll(PATH_PREREQUISITES) && meets(PATH_OTHER_SKILLS, projected));
+			prerequisites.isEmpty() && meets(PATH_OTHER_SKILLS, projected), skills, prerequisites);
 	}
 
 	private static boolean meets(Map<Skill, Integer> requirements, Map<Skill, Integer> experience)
@@ -115,20 +127,43 @@ public final class SlayerForecast
 		}
 	}
 
-	public static final class Forecast
+	@Value
+	public static class Contribution
+	{
+		QuestHelperQuest quest;
+		int xp;
+		boolean lamp;
+	}
+
+	@Value
+	public static class SkillGate
+	{
+		Skill skill;
+		int level;
+		int confirmed;
+		int projected;
+		List<Contribution> contributions;
+
+		public int target()
+		{
+			return Experience.getXpForLevel(level);
+		}
+
+		public int trainingXp()
+		{
+			return Math.max(0, target() - projected);
+		}
+	}
+
+	@Value
+	public static class Forecast
 	{
 		public final int confirmed;
 		public final int projected;
 		public final List<Source> order;
 		public final boolean otherPathGatesMet;
-
-		private Forecast(int confirmed, int projected, List<Source> order, boolean otherPathGatesMet)
-		{
-			this.confirmed = confirmed;
-			this.projected = projected;
-			this.order = order;
-			this.otherPathGatesMet = otherPathGatesMet;
-		}
+		public final List<SkillGate> skills;
+		public final List<QuestHelperQuest> prerequisites;
 
 		public int trainingXp()
 		{

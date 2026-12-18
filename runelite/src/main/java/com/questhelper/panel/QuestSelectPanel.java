@@ -24,19 +24,23 @@
  */
 package com.questhelper.panel;
 
+import static com.questweaver.planner.JusticiarTheme.*;
+
 import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestDetails;
 import com.questhelper.questhelpers.QuestHelper;
-import com.questhelper.tools.Icon;
-import lombok.Getter;
-import net.runelite.api.QuestState;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.PluginPanel;
-
-import javax.swing.*;
+import com.questhelper.requirements.Requirement;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import lombok.Getter;
+import net.runelite.api.GameState;
+import net.runelite.api.QuestState;
 
 public class QuestSelectPanel extends JPanel
 {
@@ -46,51 +50,103 @@ public class QuestSelectPanel extends JPanel
 	@Getter
 	private final QuestHelper questHelper;
 
-	private static final ImageIcon START_ICON = Icon.START.getIcon();
-
-	public QuestSelectPanel(QuestWeaverPlugin questHelperPlugin, QuestHelperPanel questHelperPanel, QuestHelper questHelper, QuestState questState, boolean showMiniquestPrefix)
+	public QuestSelectPanel(QuestWeaverPlugin plugin, QuestHelperPanel sidebar, QuestHelper questHelper,
+		QuestState questState, boolean showMiniquestPrefix)
 	{
+		super(new BorderLayout(4, 0));
 		this.questHelper = questHelper;
-
 		keywords.addAll(questHelper.getQuest().getKeywords());
 
-		setLayout(new BorderLayout(3, 0));
-		setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 20));
-
-		String questName = questHelper.getQuest().getName();
+		String name = questHelper.getQuest().getName();
 		if (questHelper.getQuest().getQuestType() == QuestDetails.Type.MINIQUEST && showMiniquestPrefix)
 		{
-			questName = "MQ: " + questName;
+			name = "MQ: " + name;
 		}
 
-		JLabel nameLabel = JGenerator.makeJLabel(questName);
+		setBackground(SURFACE);
+		setBorder(BorderFactory.createCompoundBorder(new LineBorder(STEEL, 1, true), new EmptyBorder(5, 6, 5, 6)));
+		JPanel info = column();
+		info.add(prose(name, TEXT, new Font(Font.DIALOG, Font.BOLD, 12)));
+		String state = questState == QuestState.FINISHED ? "Complete"
+			: questState == QuestState.IN_PROGRESS ? "In progress" : "Not started";
+		JLabel status = label(state, questState == QuestState.FINISHED ? GREEN : questState == QuestState.IN_PROGRESS
+			? GOLD : MUTED, false);
+		info.add(status);
+		add(info);
 
-		Color color = questState == QuestState.FINISHED ? questHelperPlugin.getConfig().passColour() : (questState == QuestState.IN_PROGRESS ?
-			new Color(240, 207, 123) : Color.WHITE);
-		nameLabel.setForeground(color);
-		add(nameLabel, BorderLayout.CENTER);
+		JPanel controls = column();
+		JButton start = button("Guide");
+		start.setToolTipText("Start " + name + " guidance");
+		start.addActionListener(event -> sidebar.setSelectedQuest(questHelper));
+		controls.add(start);
+		add(controls, BorderLayout.EAST);
 
-		JButton startButton = new JButton();
-		startButton.setIcon(START_ICON);
-		startButton.addActionListener(e ->
-		{
-			questHelperPanel.setSelectedQuest(questHelper);
-			questHelperPanel.emptyBar();
+		JPanel details = column();
+		details.setVisible(false);
+		add(details, BorderLayout.SOUTH);
+
+		// Initialise and read only on demand. Browsing leaves the active in-game guide alone.
+		JButton requirements = button("Requirements  ›");
+		info.add(requirements);
+		requirements.addActionListener(event -> {
+			boolean open = !details.isVisible();
+			details.setVisible(open);
+			requirements.setText(open ? "Requirements  ▾" : "Requirements  ›");
+			if (!open)
+			{
+				return;
+			}
+			details.removeAll();
+			details.add(prose("Reading requirements…"));
+			plugin.getClientThread().invokeLater(() -> {
+				if (plugin.getClient().getGameState() != GameState.LOGGED_IN)
+				{
+					SwingUtilities.invokeLater(() -> showRequirements(details, List.of("Sign in to read requirements.")));
+					return;
+				}
+				questHelper.initializeRequirements();
+				var lines = new ArrayList<String>();
+				append(lines, questHelper.getGeneralRequirements());
+				append(lines, questHelper.getItemRequirements());
+				if (questHelper.getCombatRequirements() != null)
+				{
+					lines.addAll(questHelper.getCombatRequirements());
+				}
+				SwingUtilities.invokeLater(() -> showRequirements(details, lines));
+			});
 		});
-		add(startButton, BorderLayout.LINE_END);
+	}
+
+	private static void append(List<String> lines, List<? extends Requirement> requirements)
+	{
+		if (requirements != null)
+		{
+			lines.addAll(requirements.stream().filter(Objects::nonNull).map(Requirement::getDisplayText)
+				.collect(Collectors.toList()));
+		}
+	}
+
+	private static void showRequirements(JPanel details, List<String> lines)
+	{
+		details.removeAll();
+		if (lines.isEmpty())
+		{
+			details.add(prose("No requirements listed by Quest Helper."));
+		}
+		else
+		{
+			lines.forEach(line -> details.add(prose("• " + line)));
+		}
+		details.revalidate();
+		details.repaint();
 	}
 
 	public QuestSelectPanel(String text)
 	{
-		this.questHelper = null;
-
-		setLayout(new BorderLayout(3, 3));
-		setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
-		setBackground(ColorScheme.DARKER_GRAY_COLOR);
-
-		JLabel nameLabel = JGenerator.makeJLabel(text);
-		Color color = Color.WHITE;
-		nameLabel.setForeground(color);
-		add(nameLabel, BorderLayout.CENTER);
+		super(new BorderLayout());
+		questHelper = null;
+		setBackground(HEADER);
+		setBorder(new EmptyBorder(4, 6, 4, 6));
+		add(prose(text, TEXT, new Font(Font.DIALOG, Font.BOLD, 12)));
 	}
 }

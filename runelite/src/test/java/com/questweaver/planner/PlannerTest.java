@@ -41,13 +41,13 @@ class PlannerTest
 			stack(ItemID.BUCKET_MILK, 1), stack(ItemID.POT_FLOUR, 1));
 		var fresh = TripSupplies.pack(snapshot(List.of(), Optional.of(bank), false), 20, true, 0);
 		assertTrue(fresh.bankConfirmed);
-		assertTrue(fresh.lines.contains("Withdraw 20 × ball of wool (unnoted)"));
-		assertTrue(fresh.lines.contains("Withdraw 1 × egg (unnoted)"));
+		assertTrue(fresh.withdrawals.contains("Withdraw 20 × ball of wool (unnoted)"));
+		assertTrue(fresh.withdrawals.contains("Withdraw 1 × egg (unnoted)"));
 		assertEquals(0, fresh.leaveFree);
 		var unknown = TripSupplies.pack(snapshot(List.of(), Optional.empty(), false), 20, true, 0);
 		assertFalse(unknown.bankConfirmed);
-		assertTrue(unknown.lines.stream().noneMatch(line -> line.startsWith("Withdraw")));
-		assertTrue(unknown.lines.contains("Obtain 20 wool from the sheep, then spin it"));
+		assertTrue(unknown.withdrawals.isEmpty());
+		assertTrue(contains(unknown, TripSupplies.Action.OBTAIN, ItemID.WOOL, 20));
 		assertEquals(21, unknown.leaveFree);
 		var knownEmpty = TripSupplies.pack(snapshot(List.of(), Optional.of(List.of()), false), 20, true, 0);
 		assertTrue(knownEmpty.bankConfirmed);
@@ -62,8 +62,8 @@ class PlannerTest
 		var pack = TripSupplies.pack(data, 20, true, 0);
 		assertEquals(21, pack.leaveFree);
 		assertEquals(0, pack.deposit);
-		assertTrue(pack.lines.stream().noneMatch(line -> line.startsWith("Buy")));
-		assertTrue(pack.lines.contains("Obtain 20 wool from the sheep, then spin it"));
+		assertTrue(pack.entries.stream().noneMatch(entry -> entry.getAction() == TripSupplies.Action.BUY));
+		assertTrue(contains(pack, TripSupplies.Action.OBTAIN, ItemID.WOOL, 20));
 	}
 
 	@Test
@@ -76,7 +76,7 @@ class PlannerTest
 		var later = TripSupplies.pack(snapshot(nearlyFull, Optional.empty(), false), 0, true,
 			TripSupplies.EGG_DELIVERED | TripSupplies.MILK_DELIVERED);
 		assertEquals(0, later.deposit);
-		assertTrue(later.lines.stream().noneMatch(line -> line.contains("egg") || line.contains("milk")));
+		assertTrue(later.entries.stream().noneMatch(entry -> entry.getItemId() == ItemID.EGG || entry.getItemId() == ItemID.BUCKET_MILK));
 	}
 
 	@Test
@@ -86,7 +86,7 @@ class PlannerTest
 			stack(ItemID.POT_FLOUR, 1));
 		var departure = TripSupplies.pack(snapshot(List.of(), Optional.of(bank), false), 20, true, 0);
 		assertEquals(0, departure.deposit);
-		assertTrue(departure.lines.contains("Obtain an egg at the north farm"));
+		assertTrue(contains(departure, TripSupplies.Action.OBTAIN, ItemID.EGG, 1));
 
 		// Compare Cook → Fred → Cook with Cook → Cook → Fred. Both start with the same single withdrawal.
 		for (var order : List.of(List.of(Stop.MEET_COOK, Stop.HELP_FRED, Stop.FINISH_COOK),
@@ -151,6 +151,12 @@ class PlannerTest
 		}
 		result.put(Skill.SLAYER, Experience.getXpForLevel(slayer));
 		return result;
+	}
+
+	private static boolean contains(TripSupplies.Pack pack, TripSupplies.Action action, int id, int quantity)
+	{
+		return pack.entries.stream().anyMatch(entry -> entry.getAction() == action
+			&& entry.getItemId() == id && entry.getQuantity() == quantity);
 	}
 
 	private static TripSupplies.Stack stack(int id, int qty)

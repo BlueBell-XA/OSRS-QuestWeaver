@@ -25,3 +25,11 @@ On the next live run, the itinerary correctly recognised that Cook's Assistant h
 After Fred's dialogue, the live guide advanced to shearing, outlined nearby sheep, highlighted the spinning wheel after the player gathered wool and directed the player back to Fred after they spun 20 balls. When the Sheep Shearer completion scroll appeared, QuestWeaver had already switched the game overlay and sidebar to the Cook's Assistant hand-in. On completing Cook's Assistant, the sidebar showed **Lumbridge trip complete** and the game guidance cleared. The Sheep Shearer completion scroll showed 300 coins while the imported guide lists 60.
 
 The updated in-game bank overlay and an automatic start on a new profile still need the [logged-in smoke test](README.md#logged-in-smoke-test). Compare travel and preparation against the same bank and equipment in a quest-by-quest run before attributing any savings to the weave.
+
+## Justiciar sidebar
+
+- The Option C fixture review checked the current action, route markers, bank-first packing, compact controls and collapsible detailed guide. The review led to a narrower dark scrollbar, stronger active-stop treatment and shorter navigation and Hardcore World controls.
+- The sidebar fixture suite drives Trip, Quests and Rewards at 225 and 190 logical pixels. Cases include searchable long quest names, a 30-stop route, live and stale bank snapshots, bank data loading, missing inventory, insufficient slots, pause and completion. It checks navigation, scroll stability on unchanged snapshots, one scrollbar and control/text bounds. Reproduce the images with [Sidebar fixtures](README.md#sidebar-fixtures).
+- The full RuneLite build and JAR packaging passed on JDK 21 and Gradle 9.7.1 with 120 tests, zero failures and zero skips.
+- RuneLite 1.13.10 launched the built development JAR in an isolated profile. The client registered the sidebar on the Swing event dispatch thread. The new shield, three tabs and sign-in state were visible on the game sign-in screen. Signed-in trip, packing and reward states were exercised with fixtures.
+- The shield is original Java2D artwork. Game item, skill and quest sprites are served by the running client. Fixture captures exercise the fallback for unavailable item images.

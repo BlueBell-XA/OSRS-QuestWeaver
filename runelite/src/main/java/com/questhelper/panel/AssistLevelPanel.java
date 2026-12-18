@@ -28,7 +28,7 @@ import com.questhelper.QuestHelperConfig;
 import com.questhelper.config.AssistanceLevel;
 import com.questhelper.questhelpers.QuestHelper;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.ui.DynamicGridLayout;
 
 import javax.swing.*;
@@ -43,8 +43,8 @@ public class AssistLevelPanel extends JPanel
 	private ConfigManager configManager;
 	private QuestHelperPanel questHelperPanel;
 
-	private final Color ACTIVE_COLOUR = ColorScheme.BRAND_ORANGE;
-	private final Color INACTIVE_COLOUR = ColorScheme.DARKER_GRAY_COLOR;
+	private final Color ACTIVE_COLOUR = JusticiarTheme.SELECTED;
+	private final Color INACTIVE_COLOUR = JusticiarTheme.SURFACE;
 
 	private JButton[] buttons = new JButton[3];
 	
@@ -53,7 +53,7 @@ public class AssistLevelPanel extends JPanel
 		super(false);
 
 		setLayout(new BorderLayout());
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		setBackground(JusticiarTheme.BASE);
 
 		// Title
 		JPanel titlePanel = new FixedWidthPanel();
@@ -67,7 +67,7 @@ public class AssistLevelPanel extends JPanel
 
 		// Main content
 		mainPanel = new FixedWidthPanel();
-		mainPanel.setBorder(new EmptyBorder(8, 10, 10, 10));
+		mainPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
 		mainPanel.setLayout(new DynamicGridLayout(0, 1, 0, 5));
 		mainPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 		mainPanel.add(titlePanel, BorderLayout.NORTH);
@@ -77,9 +77,7 @@ public class AssistLevelPanel extends JPanel
 		northPanel.add(titlePanel, BorderLayout.NORTH);
 		northPanel.add(mainPanel, BorderLayout.CENTER);
 
-		JScrollPane scrollPane = new JScrollPane(northPanel);
-		scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-		add(scrollPane, BorderLayout.CENTER);
+		add(northPanel, BorderLayout.NORTH);
 	}
 
 	public void rebuild(QuestHelper questHelper, ConfigManager configManager, QuestHelperPanel questHelperPanel)
@@ -112,7 +110,7 @@ public class AssistLevelPanel extends JPanel
 
 		JButton select = new JButton();
 		select.setText("Use minimum assistance");
-		select.setPreferredSize(new Dimension(200, 50));
+		JusticiarTheme.button(select);
 		select.addActionListener(ev -> {
 			AssistanceLevel.setToMinimumAssistance(configManager);
 			configManager.setConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, "selected-assist-level", "true");
@@ -150,7 +148,7 @@ public class AssistLevelPanel extends JPanel
 
 		JButton select = new JButton();
 		select.setText("Use medium assistance");
-		select.setPreferredSize(new Dimension(200, 50));
+		JusticiarTheme.button(select);
 		select.addActionListener(ev -> {
 			AssistanceLevel.setToMediumAssistance(configManager);
 			configManager.setConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, "selected-assist-level", "true");
@@ -188,7 +186,7 @@ public class AssistLevelPanel extends JPanel
 
 		JButton select = new JButton();
 		select.setText("Use full assistance");
-		select.setPreferredSize(new Dimension(200, 50));
+		JusticiarTheme.button(select);
 		select.addActionListener(ev -> {
 			AssistanceLevel.setToFullAssistance(configManager);
 			configManager.setConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, "selected-assist-level", "true");

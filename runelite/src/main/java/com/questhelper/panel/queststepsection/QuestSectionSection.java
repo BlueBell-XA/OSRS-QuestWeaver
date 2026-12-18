@@ -32,7 +32,7 @@ import com.questhelper.panel.TopLevelPanelDetails;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.Client;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.SwingUtil;
@@ -63,7 +63,8 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 
 	private final JPanel stepsPanel = new JPanel();
 
-	private final List<AbstractQuestSection> subPanels = new ArrayList<>();
+	private final List<AbstractQuestSection> subPanels = new java.util.concurrent.CopyOnWriteArrayList<>();
+	private boolean reportedVisible = true;
 
 	private boolean stepAutoLocked;
 	private final QuestHelper questHelper;
@@ -99,7 +100,7 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 		viewControls = new JPanel(new GridLayout(1, 3, 10, 0));
 
 		SwingUtil.addModalTooltip(lockStep, "Mark section as incomplete", "Mark section as complete");
-		lockStep.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		lockStep.setBackground(JusticiarTheme.SURFACE);
 		lockStep.addActionListener(ev -> lockSection(lockStep.isSelected()));
 		lockStep.setVisible(false);
 		headerPanel.add(lockStep, BorderLayout.EAST);
@@ -110,21 +111,21 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 
 		if (panelDetails.contains(currentStep))
 		{
-			headerLabel.setForeground(Color.BLACK);
-			headerPanel.setBackground(ColorScheme.BRAND_ORANGE);
-			viewControls.setBackground(ColorScheme.BRAND_ORANGE);
-			leftTitleContainer.setBackground(ColorScheme.BRAND_ORANGE);
+			headerLabel.setForeground(JusticiarTheme.TEXT);
+			headerPanel.setBackground(JusticiarTheme.SELECTED);
+			viewControls.setBackground(JusticiarTheme.SELECTED);
+			leftTitleContainer.setBackground(JusticiarTheme.SELECTED);
 		}
 		else
 		{
 			headerLabel.setForeground(Color.WHITE);
-			headerPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-			viewControls.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-			leftTitleContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
+			headerPanel.setBackground(JusticiarTheme.BASE);
+			viewControls.setBackground(JusticiarTheme.BASE);
+			leftTitleContainer.setBackground(JusticiarTheme.BASE);
 		}
 
 		/* Body */
-		stepsPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		stepsPanel.setBackground(JusticiarTheme.SURFACE);
 		stepsPanel.setLayout(new BoxLayout(stepsPanel, BoxLayout.Y_AXIS));
 		stepsPanel.setBorder(new EmptyBorder(10, 5, 10, 5));
 
@@ -257,7 +258,7 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 		boolean shouldBeVisible = panelDetails.getHideCondition() == null
 			|| !panelDetails.getHideCondition().check(client);
 
-		boolean sectionVisibilityChanged = isVisible() != shouldBeVisible;
+		boolean sectionVisibilityChanged = reportedVisible != shouldBeVisible;
 
 		if (stepVisibilityChanged || sectionVisibilityChanged)
 		{
@@ -276,7 +277,7 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 		var selectedQuest = questHelperPlugin.getSelectedQuest();
 		if (selectedQuest == null) return null;
 		var currentStep = selectedQuest.getCurrentStep();
-		return currentStep.getActiveStep();
+		return currentStep == null ? null : currentStep.getActiveStep();
 	}
 
 	public void setLockable(boolean canLock)
@@ -286,49 +287,48 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 
 	public boolean updateHighlightCheck(Client client, QuestStep newStep, QuestHelper currentQuest)
 	{
-		if (panelDetails.getHideCondition() == null || !panelDetails.getHideCondition().check(client))
+		reportedVisible = panelDetails.getHideCondition() == null || !panelDetails.getHideCondition().check(client);
+		if (!reportedVisible)
 		{
-			setVisible(true);
-			boolean highlighted = false;
-			setLockable(panelDetails.getLockingQuestSteps() != null &&
-				(panelDetails.getVars() == null || panelDetails.getVars().contains(currentQuest.getVar())));
+			JusticiarTheme.onEdt(() -> setVisible(false));
+			return false;
+		}
 
-			for (AbstractQuestSection panel : subPanels)
+		boolean lockable = panelDetails.getLockingQuestSteps() != null
+			&& (panelDetails.getVars() == null || panelDetails.getVars().contains(currentQuest.getVar()));
+		AbstractQuestSection highlighted = null;
+		for (AbstractQuestSection panel : subPanels)
+		{
+			if (panel.updateHighlightCheck(client, newStep, currentQuest))
 			{
-				if (panel.updateHighlightCheck(client, newStep, currentQuest))
-				{
-					highlighted = true;
-					lastHighlightedSection = panel;
-				}
+				highlighted = panel;
 			}
-
-			if (!highlighted)
+		}
+		AbstractQuestSection selected = highlighted;
+		JusticiarTheme.onEdt(() -> {
+			setVisible(true);
+			setLockable(lockable);
+			if (selected == null)
 			{
 				removeHighlight();
 			}
 			else
 			{
+				lastHighlightedSection = selected;
 				updateHighlight();
 			}
-
-			return highlighted;
-		}
-		else
-		{
-			setVisible(false);
-			return false;
-		}
+		});
+		return selected != null;
 	}
-
 
 	public void updateHighlight()
 	{
 		expand();
 
-		headerLabel.setForeground(Color.BLACK);
-		headerPanel.setBackground(ColorScheme.BRAND_ORANGE);
-		viewControls.setBackground(ColorScheme.BRAND_ORANGE);
-		leftTitleContainer.setBackground(ColorScheme.BRAND_ORANGE);
+		headerLabel.setForeground(JusticiarTheme.TEXT);
+		headerPanel.setBackground(JusticiarTheme.SELECTED);
+		viewControls.setBackground(JusticiarTheme.SELECTED);
+		leftTitleContainer.setBackground(JusticiarTheme.SELECTED);
 	}
 
 	public void removeHighlight()
@@ -339,9 +339,9 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 			applyDimmer(false, headerPanel);
 		}
 
-		headerPanel.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-		viewControls.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
-		leftTitleContainer.setBackground(ColorScheme.DARKER_GRAY_COLOR.darker());
+		headerPanel.setBackground(JusticiarTheme.BASE);
+		viewControls.setBackground(JusticiarTheme.BASE);
+		leftTitleContainer.setBackground(JusticiarTheme.BASE);
 
 
 		if (lastHighlightedSection != null)
@@ -359,7 +359,14 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 			return;
 		}
 
-		if (panelDetails.getLockingQuestSteps().isUnlockable())
+		boolean unlockable = panelDetails.getLockingQuestSteps().isUnlockable();
+		boolean locked = panelDetails.getLockingQuestSteps().isLocked();
+		JusticiarTheme.onEdt(() -> applyLock(unlockable, locked));
+	}
+
+	private void applyLock(boolean unlockable, boolean locked)
+	{
+		if (unlockable)
 		{
 			stepAutoLocked = false;
 			lockStep.setEnabled(true);
@@ -374,7 +381,7 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 			lockStep.setEnabled(false);
 		}
 
-		if (panelDetails.getLockingQuestSteps().isLocked())
+		if (locked)
 		{
 			lockStep.setSelected(true);
 		}

@@ -243,21 +243,21 @@ public class QuestManager
 		}
 	}
 
-	private void doStartUpQuest(QuestHelper questHelper, boolean shouldOpenSidebarIfConfig)
+	private void doStartUpQuest(QuestHelper questHelper, boolean shouldOpenSidebarIfConfig, boolean tripGuide)
 	{
 		if (!questHelperPlugin.canStartGuide())
 		{
 			return;
 		}
 		stopGuidance();
-		initializeNewQuest(questHelper, shouldOpenSidebarIfConfig);
+		initializeNewQuest(questHelper, shouldOpenSidebarIfConfig, tripGuide);
 	}
 
 	public void startTripQuest(QuestHelper helper)
 	{
 		if (selectedQuest != helper)
 		{
-			doStartUpQuest(helper, false);
+			doStartUpQuest(helper, false, true);
 		}
 	}
 
@@ -289,18 +289,18 @@ public class QuestManager
 		if (client.isClientThread())
 		{
 			questHelperPlugin.suspendTripForManualGuide();
-			this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig);
+			this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig, false);
 		}
 		else
 		{
 			clientThread.invokeLater(() -> {
 				questHelperPlugin.suspendTripForManualGuide();
-				this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig);
+				this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig, false);
 			});
 		}
 	}
 
-	private void initializeNewQuest(QuestHelper questHelper, boolean shouldOpenSidebarIfConfig)
+	private void initializeNewQuest(QuestHelper questHelper, boolean shouldOpenSidebarIfConfig, boolean tripGuide)
 	{
 		if (backgroundHelpers.containsValue(questHelper))
 		{
@@ -333,6 +333,10 @@ public class QuestManager
 			}
 			currentPanel.removeQuest();
 			currentPanel.addQuest(questHelper, true);
+			if (!tripGuide)
+			{
+				currentPanel.focusManualGuide();
+			}
 
 			// Force an extra update immediately after starting a quest
 			clientThread.invokeLater(() -> {

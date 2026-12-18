@@ -24,7 +24,7 @@
  */
 package com.questhelper.panel;
 
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.util.Text;
 
 import javax.swing.*;
@@ -35,19 +35,19 @@ public final class DropdownRenderer extends DefaultListCellRenderer
 {
 	@Override
 	public Component getListCellRendererComponent(JList<?> list, Object o, int i, boolean isSelected, boolean b1) {
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		setBackground(JusticiarTheme.BASE);
 		setForeground(Color.WHITE);
 		setBorder(new EmptyBorder(0, 0, 0, 0));
 
 		if (!isSelected)
 		{
-			setBackground(ColorScheme.DARK_GRAY_COLOR);
+			setBackground(JusticiarTheme.BASE);
 			setForeground(Color.WHITE);
 		}
 		else
 		{
-			setBackground(list.getBackground());
-			setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+			setBackground(JusticiarTheme.SELECTED);
+			setForeground(JusticiarTheme.TEXT);
 		}
 
 		setText(Text.titleCase((Enum) o));

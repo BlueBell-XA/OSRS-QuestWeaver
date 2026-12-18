@@ -27,7 +27,7 @@ package com.questhelper.panel;
 
 import com.questhelper.rewards.Reward;
 import com.questhelper.util.Fonts;
-import net.runelite.client.ui.ColorScheme;
+import com.questweaver.planner.JusticiarTheme;
 
 import javax.annotation.Nullable;
 import javax.swing.*;
@@ -41,7 +41,7 @@ public class QuestRewardsPanel extends JPanel
 
 	public QuestRewardsPanel()
 	{
-		setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		setBackground(JusticiarTheme.SURFACE);
 		setLayout(new BorderLayout());
 		setBorder(new EmptyBorder(0, 0, 10, 0));
 
@@ -96,7 +96,7 @@ public class QuestRewardsPanel extends JPanel
 		else
 		{
 			rewardsText.setText("None");
-			rewardsText.setForeground(Color.GRAY);
+			rewardsText.setForeground(JusticiarTheme.MUTED);
 		}
 
 		revalidate();
@@ -105,7 +105,7 @@ public class QuestRewardsPanel extends JPanel
 	public void hideRewards()
 	{
 		rewardsText.setText("Hidden by the \"Hide quest rewards\" config");
-		rewardsText.setForeground(Color.GRAY);
+		rewardsText.setForeground(JusticiarTheme.MUTED);
 
 		revalidate();
 	}
