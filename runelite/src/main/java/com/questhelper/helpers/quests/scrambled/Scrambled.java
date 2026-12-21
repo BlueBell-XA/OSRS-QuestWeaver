@@ -350,7 +350,7 @@ public class Scrambled extends BasicQuestHelper
 		cMakeTea.addStep(damianaWater, boilDamianaWater);
 		cMakeTea.addStep(not(emptyCup), talkToNezketi);
 		cMakeTea.addStep(and(damianaLeaves, bowlOfWater), mixWaterAndDamianaLeaves);
-		cMakeTea.addStep(not(bowlOfWater), fillEmptyBowlWithWater);
+		cMakeTea.addStep(and(not(bowlOfWater), emptyBowl), fillEmptyBowlWithWater);
 		cMakeTea.addStep(not(emptyBowl), getEmptyBowl);
 
 		giveTeaToNezketi = new NpcStep(this, NpcID.SCRAMBLED_KINGS_MAN_1, new WorldPoint(1224, 3105, 0), "Return to Nezketi in the Tal Teklan temple and give him the cup of damiana tea.", cupOfDamianaTea);

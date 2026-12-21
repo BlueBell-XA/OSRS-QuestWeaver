@@ -240,6 +240,7 @@ public class TheDigSite extends BasicQuestHelper
 		vial.setHighlightInInventory(true);
 		tinderbox = new ItemRequirement("Tinderbox", ItemID.TINDERBOX).isNotConsumed();
 		tea = new ItemRequirement("Cup of tea", ItemID.CUP_OF_TEA);
+		tea.addAlternates(ItemID.BOWL_NETTLETEA, ItemID.CUP_OF_NETTLETEA);
 		ropes2 = new ItemRequirement("Rope", ItemID.ROPE, 2);
 		rope = new ItemRequirement("Rope", ItemID.ROPE);
 		rope.setHighlightInInventory(true);
@@ -569,7 +570,7 @@ public class TheDigSite extends BasicQuestHelper
 
 		var goTakeTest2 = new ConditionalStep(this, syncStep);
 		// Sets the state of knowStateAsJustCompletedFirstExam to true for ConditionalStep after this
-		goTakeTest1.addStep(nor(knowStateAsJustCompletedSecondExam), takeTest2);
+		goTakeTest2.addStep(nor(knowStateAsJustCompletedSecondExam), takeTest2);
 
 		goTakeTest2.addStep(and(syncedUp2, femaleStudentQ2Learnt, orangeStudentQ2Learnt, greenStudentQ2Learnt), takeTest2);
 		goTakeTest2.addStep(and(syncedUp2, femaleStudentQ2Learnt, orangeStudentQ2Learnt), talkToGreenStudent3);
@@ -611,8 +612,8 @@ public class TheDigSite extends BasicQuestHelper
 		makeExplosives.addStep(and(arcenia, mixedChemicals), grindCharcoal);
 		makeExplosives.addStep(and(arcenia, nitrate, nitro), mixNitroWithNitrate);
 		makeExplosives.addStep(and(arcenia, powder, nitro), usePowderOnExpert);
+		makeExplosives.addStep(and(arcenia, nitrate, liquid), useLiquidOnExpert);
 		makeExplosives.addStep(and(arcenia, powder, liquid), useLiquidOnExpert);
-		makeExplosives.addStep(and(arcenia, powder, liquid), useVialOnBarrel);
 		makeExplosives.addStep(and(arcenia, powder, openedBarrel), useVialOnBarrel);
 		makeExplosives.addStep(and(arcenia, powder), useTrowelOnBarrel);
 		makeExplosives.addStep(and(openPowderChestNearby, arcenia), searchChest);

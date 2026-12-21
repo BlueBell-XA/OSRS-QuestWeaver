@@ -36,6 +36,7 @@ import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.player.FreeInventorySlotRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
+import com.questhelper.requirements.util.LogicType;
 import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.var.VarplayerRequirement;
 import com.questhelper.rewards.ExperienceReward;
@@ -61,10 +62,10 @@ public class ShadesOfMortton extends BasicQuestHelper
 	//Items Recommended
 	ItemRequirement morttonTele, food, flamHammer, flamtaerBracelet;
 
-	Requirement inventorySpace11, razmirePartlyCured, ulsquirePartlyCured, repairedTemple, litFire, has20Sanctity, curedRazmire, curedUlsquire;
+	Requirement inventorySpace11, razmirePartlyCured, ulsquirePartlyCured, repairedTemple, litFire, hasOilSanctity, curedRazmire, curedUlsquire;
 
 	QuestStep searchShelf, readDiary, addAshes, use207OnRazmire, talkToRazmire, kill5Shades, kill4Shades, kill3Shades, kill2Shades, kill1Shades, use207OnRazmireAgain, talkToRazmireAgain, buyTimberLimeAndSwamp,
-		use207OnUlsquire, talkToUlsquire, talkToUlsquireAgain, repairTemple, lightAltar, useOilOnFlame, use207OnFlame, useOilOnLog, burnCorpse, repairTo20Sanctity, use208OnRazmire, use208OnUlsquire, talkToUlsquireToFinish;
+		use207OnUlsquire, talkToUlsquire, talkToUlsquireAgain, repairTemple, lightAltar, useOilOnFlame, use207OnFlame, useOilOnLog, burnCorpse, repairForOil, use208OnRazmire, use208OnUlsquire, recureUlsquire, talkToUlsquireToFinish;
 
 	@Override
 	public Map<Integer, QuestStep> loadSteps()
@@ -81,7 +82,10 @@ public class ShadesOfMortton extends BasicQuestHelper
 		steps.put(5, addAshes);
 
 		ConditionalStep goTalkToRazmire = new ConditionalStep(this, use207OnRazmire);
-		goTalkToRazmire.addStep(razmirePartlyCured, talkToRazmire);
+		Requirement razmireReady = new Conditions(LogicType.OR, razmirePartlyCured, curedRazmire);
+		Requirement ulsquireReady = new Conditions(LogicType.OR, ulsquirePartlyCured, curedUlsquire);
+		goTalkToRazmire.addStep(razmireReady, talkToRazmire);
+		goTalkToRazmire.addStep(serum208, use208OnRazmire);
 		steps.put(10, goTalkToRazmire);
 
 		steps.put(15, kill5Shades);
@@ -91,40 +95,41 @@ public class ShadesOfMortton extends BasicQuestHelper
 		steps.put(35, kill1Shades);
 
 		ConditionalStep goTalkToRazmireAgain = new ConditionalStep(this, use207OnRazmireAgain);
-		goTalkToRazmireAgain.addStep(razmirePartlyCured, talkToRazmireAgain);
+		goTalkToRazmireAgain.addStep(razmireReady, talkToRazmireAgain);
+		goTalkToRazmireAgain.addStep(serum208, use208OnRazmire);
 		steps.put(40, goTalkToRazmireAgain);
 
 		ConditionalStep goTalkToUlsquire = new ConditionalStep(this, use207OnUlsquire);
-		goTalkToUlsquire.addStep(ulsquirePartlyCured, talkToUlsquire);
+		goTalkToUlsquire.addStep(ulsquireReady, talkToUlsquire);
+		goTalkToUlsquire.addStep(serum208, use208OnUlsquire);
 		steps.put(45, goTalkToUlsquire);
 
 		ConditionalStep goTalkToUlsquireAgain = new ConditionalStep(this, use207OnUlsquire);
-		goTalkToUlsquireAgain.addStep(ulsquirePartlyCured, talkToUlsquireAgain);
+		goTalkToUlsquireAgain.addStep(ulsquireReady, talkToUlsquireAgain);
+		goTalkToUlsquireAgain.addStep(serum208, use208OnUlsquire);
 		steps.put(47, goTalkToUlsquireAgain);
 
 		ConditionalStep makeSacredOil = new ConditionalStep(this, repairTemple);
-		makeSacredOil.addStep(new Conditions(litFire, has20Sanctity, sacredOilHighlighted), use207OnFlame);
-		makeSacredOil.addStep(new Conditions(litFire, has20Sanctity), useOilOnFlame);
-		makeSacredOil.addStep(litFire, repairTo20Sanctity);
+		makeSacredOil.addStep(new Conditions(litFire, hasOilSanctity), useOilOnFlame);
+		makeSacredOil.addStep(litFire, repairForOil);
 		makeSacredOil.addStep(repairedTemple, lightAltar);
 		steps.put(50, makeSacredOil);
 		steps.put(55, makeSacredOil);
 		steps.put(60, makeSacredOil);
 
 		ConditionalStep saveRemains = new ConditionalStep(this, repairTemple);
-		saveRemains.addStep(new Conditions(serum208.alsoCheckBank(), sacredOilHighlighted), useOilOnLog);
-		saveRemains.addStep(new Conditions(litFire, has20Sanctity, sacredOilHighlighted), use207OnFlame);
-		saveRemains.addStep(new Conditions(litFire, has20Sanctity), useOilOnFlame);
-		saveRemains.addStep(litFire, repairTo20Sanctity);
+		saveRemains.addStep(sacredOilHighlighted, useOilOnLog);
+		saveRemains.addStep(new Conditions(litFire, hasOilSanctity), useOilOnFlame);
+		saveRemains.addStep(litFire, repairForOil);
 		saveRemains.addStep(repairedTemple, lightAltar);
 		steps.put(65, saveRemains);
 
 		steps.put(70, burnCorpse);
 		steps.put(75, burnCorpse);
 
-		ConditionalStep goCureProperly = new ConditionalStep(this, use208OnRazmire);
-		goCureProperly.addStep(new Conditions(curedRazmire, curedUlsquire), talkToUlsquireToFinish);
-		goCureProperly.addStep(curedRazmire, use208OnUlsquire);
+		ConditionalStep goCureProperly = new ConditionalStep(this, recureUlsquire);
+		goCureProperly.addStep(ulsquireReady, talkToUlsquireToFinish);
+		goCureProperly.addStep(serum208, use208OnUlsquire);
 		steps.put(80, goCureProperly);
 
 		return steps;
@@ -206,7 +211,7 @@ public class ShadesOfMortton extends BasicQuestHelper
 		curedUlsquire = new VarplayerRequirement(VarPlayerID.MORTTONMULTI, true, 5);
 
 		repairedTemple = new VarplayerRequirement(VarPlayerID.TEMPLE_REPAIRED_P, 100);
-		has20Sanctity = new VarplayerRequirement(VarPlayerID.TEMPLE_SANCTITY_P, 20, Operation.GREATER_EQUAL);
+		hasOilSanctity = new VarplayerRequirement(VarPlayerID.TEMPLE_SANCTITY_P, 10, Operation.GREATER_EQUAL);
 		litFire = new ObjectCondition(ObjectID.TEMPLEFIRE_ALTAR, new WorldPoint(3506, 3316, 0));
 	}
 
@@ -256,7 +261,7 @@ public class ShadesOfMortton extends BasicQuestHelper
 		((NpcStep) (talkToUlsquireAgain)).addAlternateNpcs(NpcID.ULSQUIRE_SHAUNCY);
 
 		repairTemple = new DetailedQuestStep(this, new WorldPoint(3506, 3316, 0), "Repair the temple north east of Mort'ton. Do this on World 377 to make it faster and easier.", oliveOil, serum207, hammerOrFlam, lime5, timber5, swampPaste25);
-		repairTo20Sanctity = new DetailedQuestStep(this, new WorldPoint(3506, 3316, 0), "Keep repairing the temple until 20 sanctity.", oliveOil, serum207, hammerOrFlam, lime5, timber5, swampPaste25);
+		repairForOil = new DetailedQuestStep(this, new WorldPoint(3506, 3316, 0), "Keep repairing the temple until you have at least 10 percent sanctity for the oil.", oliveOil, hammerOrFlam, lime5, timber5, swampPaste25);
 
 		lightAltar = new ObjectStep(this, ObjectID.TEMPLEFIRE_ALTAR_NOFIRE, new WorldPoint(3506, 3316, 0), "Light the fire altar", tinderbox);
 		useOilOnFlame = new ObjectStep(this, ObjectID.TEMPLEFIRE_ALTAR, new WorldPoint(3506, 3316, 0), "Use the olive oil on the temple's fire.", oliveOilHighlighted);
@@ -271,7 +276,10 @@ public class ShadesOfMortton extends BasicQuestHelper
 		use208OnUlsquire = new NpcStep(this, NpcID.ULSQUIRE_SHAUNCY_AFFLICTED, new WorldPoint(3496, 3289, 0),
 			"Use some serum 208 on Ulsquire in the east of Mort'ton.", serum208);
 		use208OnUlsquire.addIcon(ItemID.MORT_SERUM_PERM4);
-		((NpcStep) (talkToUlsquire)).addAlternateNpcs(NpcID.ULSQUIRE_SHAUNCY);
+		((NpcStep) use208OnUlsquire).addAlternateNpcs(NpcID.ULSQUIRE_SHAUNCY);
+		recureUlsquire = new NpcStep(this, NpcID.ULSQUIRE_SHAUNCY_AFFLICTED, new WorldPoint(3496, 3289, 0),
+			"Use a dose of serum 207 on Ulsquire, then speak to him about the released shade.", serum207Highlighted);
+		recureUlsquire.addIcon(ItemID.MORT_SERUM4);
 
 		talkToUlsquireToFinish = new NpcStep(this, NpcID.ULSQUIRE_SHAUNCY_AFFLICTED, new WorldPoint(3496, 3289, 0), "Talk to Ulsquire to finish the quest.");
 		((NpcStep) (talkToUlsquireToFinish)).addAlternateNpcs(NpcID.ULSQUIRE_SHAUNCY);
@@ -349,7 +357,7 @@ public class ShadesOfMortton extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Helping Razmire",
 			Arrays.asList(use207OnRazmire, talkToRazmire, kill5Shades, use207OnRazmireAgain, talkToRazmireAgain), serum207Highlighted, tinderbox, log, coins5000, hammerOrFlam));
 		allSteps.add(new PanelDetails("Helping Ulsquire",
-			Arrays.asList(use207OnUlsquire, talkToUlsquire, talkToUlsquireAgain, repairTemple, lightAltar, repairTo20Sanctity, useOilOnFlame, use207OnFlame, useOilOnLog, burnCorpse, use208OnRazmire, use208OnUlsquire, talkToUlsquireToFinish), serum207Highlighted, tinderbox, log, coins5000, hammerOrFlam));
+			Arrays.asList(use207OnUlsquire, talkToUlsquire, talkToUlsquireAgain, repairTemple, lightAltar, repairForOil, useOilOnFlame, use207OnFlame, useOilOnLog, burnCorpse, use208OnRazmire, use208OnUlsquire, recureUlsquire, talkToUlsquireToFinish), serum207Highlighted, tinderbox, log, coins5000, hammerOrFlam));
 		return allSteps;
 	}
 }

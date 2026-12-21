@@ -81,7 +81,7 @@ public class FishingContest extends BasicQuestHelper
 
 	// Zones
 	Zone mcGruborWoodEntrance, cmbBraceletTeleportZone, nearRedVineWorms, contestGroundsEntrance;
-	ZoneRequirement passedThroughMcGruborEntrance, atCmbBraceletTeleportZone, onContestGrounds;
+	ZoneRequirement passedThroughMcGruborEntrance, atCmbBraceletTeleportZone, onContestGrounds, eastOfMountain;
 
 	@Override
 	protected void setupZones()
@@ -99,6 +99,7 @@ public class FishingContest extends BasicQuestHelper
 		// the 3 tiles east of the pipe, to ensure we have the whole area
 		Zone tilesEastOfPipe = new Zone(new WorldPoint(2641, 3446, 0), new WorldPoint(2638, 3446, 0));
 		onContestGrounds = new ZoneRequirement(contestGroundsEntrance, tilesEastOfPipe);
+		eastOfMountain = new ZoneRequirement(new Zone(new WorldPoint(2850, 3000, 0), new WorldPoint(4095, 3999, 0)));
 	}
 
 	@Override
@@ -112,6 +113,7 @@ public class FishingContest extends BasicQuestHelper
 		garlic.setTooltip("This can be obtained during the quest.");
 		garlic.setHighlightInInventory(true);
 		fishingRod = new ItemRequirement("Fishing Rod", ItemID.FISHING_ROD).isNotConsumed();
+		fishingRod.addAlternates(ItemID.FISHINGROD_PEARL);
 		fishingRod.setTooltip("This can be obtained during the quest for 5gp.");
 		spade = new ItemRequirement("Spade", ItemID.SPADE).isNotConsumed();
 		redVineWorm = new ItemRequirement("Red Vine Worm", ItemID.RED_VINE_WORM, 1);
@@ -236,12 +238,32 @@ public class FishingContest extends BasicQuestHelper
 		goToHemensterStep.addStep(new Conditions(noFishingRod, redVineWorm), grandpaJack);
 
 		ConditionalStep goEnterCompetition = new ConditionalStep(this, goToHemensterStep);
+		goEnterCompetition.addStep(and(enteredContestArea, nor(hasPutGarlicInPipe)), putGarlicInPipe);
 		goEnterCompetition.addStep(enteredContestArea, speakToBonzo);
-		steps.put(0, talkToVestriStep);
+		var talkToAustri = new NpcStep(this, NpcID.TUNNEL_DWARF, new WorldPoint(2877, 3481, 0),
+			"Talk to Austri at the tunnel stairs in Taverley.");
+		talkToAustri.addDialogSteps("I was wondering what was down those stairs?", "Why not?",
+			"If you were my friend I wouldn't mind it.", "Well, let's be friends!", "And how am I meant to do that?", "Yes.");
+		var start = new ConditionalStep(this, talkToVestriStep);
+		start.addStep(eastOfMountain, talkToAustri);
+		steps.put(0, start);
 		steps.put(1, goEnterCompetition);
-		steps.put(2, putGarlicInPipe);
-		steps.put(3, fishNearPipes);
-		steps.put(4, speaktoVestri);
+		var prepareOrFish = new ConditionalStep(this, fishNearPipes);
+		prepareOrFish.addStep(winningFish, speakToBonzoWithFish);
+		prepareOrFish.addStep(noWorms, getWorms);
+		prepareOrFish.addStep(noFishingRod, grandpaJack);
+		var paid = new ConditionalStep(this, prepareOrFish);
+		paid.addStep(winningFish, speakToBonzoWithFish);
+		paid.addStep(needsGarlic, getGarlic);
+		paid.addStep(and(nor(hasPutGarlicInPipe), nor(noWorms), nor(noFishingRod)), putGarlicInPipe);
+		steps.put(2, paid);
+		steps.put(3, prepareOrFish);
+
+		var speakToAustriWithTrophy = new NpcStep(this, NpcID.TUNNEL_DWARF, new WorldPoint(2877, 3481, 0),
+			"Bring Austri the fishing trophy at the tunnel stairs in Taverley.", trophy);
+		var finish = new ConditionalStep(this, speaktoVestri);
+		finish.addStep(eastOfMountain, speakToAustriWithTrophy);
+		steps.put(4, finish);
 		return steps;
 	}
 

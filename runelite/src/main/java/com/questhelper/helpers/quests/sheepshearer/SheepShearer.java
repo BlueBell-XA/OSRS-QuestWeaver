@@ -230,7 +230,7 @@ public class SheepShearer extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("Coins", ItemID.COINS, 60)
+			new ItemReward("Coins", ItemID.COINS, 300)
 		);
 	}
 

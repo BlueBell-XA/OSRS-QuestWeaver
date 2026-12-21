@@ -59,7 +59,8 @@ public class ShieldOfArravBlackArmGang extends BasicQuestHelper
 	QuestStep startQuest, searchBookcase, talkToReldoAgain;
 
 	QuestStep talkToCharlie, getWeaponStoreKey, talkToKatrine, goUpToWeaponStore, killWeaponsMaster, pickupTwoCrossbows, goDownFromWeaponStore, returnToKatrine,
-		goUpstairsInBase, getShieldFromCupboard, getShieldFromCupboard1, goDownstairsInBase, talkToHaig, tradeCertificateHalf, combineCertificate, talkToRoald;
+		goUpstairsInBase, getShieldFromCupboard, getShieldFromCupboard1, goDownstairsInBase, talkToHaig, replaceCertificateHalf,
+		tradeCertificateHalf, combineCertificate, talkToRoald;
 
 	//Zones
 	Zone storeRoom, upstairsInBase;
@@ -96,6 +97,7 @@ public class ShieldOfArravBlackArmGang extends BasicQuestHelper
 		completeQuest.addStep(certificateHalf.alsoCheckBank(), tradeCertificateHalf);
 		completeQuest.addStep(new Conditions(shieldHalf.alsoCheckBank(), isUpstairsInBase), goDownstairsInBase);
 		completeQuest.addStep(shieldHalf.alsoCheckBank(), talkToHaig);
+		completeQuest.addStep(new VarbitRequirement(VarbitID.SOA_SHIELD_GIVEN, 1), replaceCertificateHalf);
 		completeQuest.addStep(new Conditions(isUpstairsInBase, cupboardOpen), getShieldFromCupboard1);
 		completeQuest.addStep(isUpstairsInBase, getShieldFromCupboard);
 
@@ -184,6 +186,8 @@ public class ShieldOfArravBlackArmGang extends BasicQuestHelper
 
 		talkToHaig = new NpcStep(this, NpcID.CURATOR, new WorldPoint(3255, 3449, 0), "Talk to Curator Haig in the Varrock Museum.", shieldHalf);
 		talkToHaig.addSubSteps(goDownstairsInBase);
+		replaceCertificateHalf = new NpcStep(this, NpcID.CURATOR, new WorldPoint(3255, 3449, 0),
+			"Ask Curator Haig in the Varrock Museum for additional certificate halves.");
 
 		talkToRoald = new NpcStep(this, NpcID.KING_ROALD, new WorldPoint(3222, 3473, 0), "Talk to King Roald in Varrock Castle to finish the quest.", certificate);
 
@@ -199,7 +203,7 @@ public class ShieldOfArravBlackArmGang extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("500 XP Lamp", ItemID.THOSF_REWARD_LAMP, 1),
+			new ItemReward("500 XP lamp", ItemID.SOA_LAMP, 1),
 			new ItemReward("Coins", ItemID.COINS, 600)
 		);
 	}
@@ -210,7 +214,8 @@ public class ShieldOfArravBlackArmGang extends BasicQuestHelper
 		List<PanelDetails> allSteps = new ArrayList<>();
 		allSteps.add(new PanelDetails("Start quest", Arrays.asList(startQuest, searchBookcase, talkToReldoAgain, talkToCharlie, talkToKatrine)));
 		allSteps.add(new PanelDetails("Get the phoenix crossbows", Arrays.asList(getWeaponStoreKey, goUpToWeaponStore, killWeaponsMaster, pickupTwoCrossbows, returnToKatrine)));
-		allSteps.add(new PanelDetails("Return the shield", Arrays.asList(goUpstairsInBase, getShieldFromCupboard, talkToHaig, tradeCertificateHalf, combineCertificate, talkToRoald)));
+		allSteps.add(new PanelDetails("Return the shield", Arrays.asList(goUpstairsInBase, getShieldFromCupboard, talkToHaig,
+			replaceCertificateHalf, tradeCertificateHalf, combineCertificate, talkToRoald)));
 		return allSteps;
 	}
 

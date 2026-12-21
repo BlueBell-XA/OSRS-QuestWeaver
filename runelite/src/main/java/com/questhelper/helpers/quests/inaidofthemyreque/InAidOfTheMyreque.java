@@ -224,7 +224,7 @@ public class InAidOfTheMyreque extends BasicQuestHelper
 		hammer = new ItemRequirement("Hammer", ItemCollections.HAMMER).isNotConsumed();
 		planks11 = new ItemRequirement("Plank", ItemID.WOODPLANK, 11);
 		nails44 = new ItemRequirement("Any nails", ItemCollections.NAILS, 44);
-		swampPaste = new ItemRequirement("Swamp paste", ItemID.SWAMPPASTE, 2);
+		swampPaste = new ItemRequirement("Swamp paste", ItemID.SWAMPPASTE, 1);
 		snails10 = new ItemRequirement("Raw snail", ItemID.SNAIL_CORPSE1);
 		snails10.addAlternates(ItemID.SNAIL_CORPSE3, ItemID.SNAIL_CORPSE2);
 		mackerel10 = new ItemRequirement("Raw mackerel", ItemID.RAW_MACKEREL, 10);

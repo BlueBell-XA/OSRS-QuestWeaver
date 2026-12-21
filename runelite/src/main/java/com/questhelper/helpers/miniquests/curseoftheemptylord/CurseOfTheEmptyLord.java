@@ -118,10 +118,13 @@ public class CurseOfTheEmptyLord extends BasicQuestHelper
 	protected void setupRequirements()
 	{
 		ringOfVis = new ItemRequirement("Ring of visibility", ItemID.FD_RING_VISIBILITY, 1, true).isNotConsumed();
+		ringOfVis.addAlternates(ItemID.RING_OF_SHADOWS, ItemID.RING_OF_SHADOWS_UNCHARGED);
 		ghostspeak = new ItemRequirement("Ghostspeak amulet", ItemID.AMULET_OF_GHOSTSPEAK, 1, true).isNotConsumed();
+		ghostspeak.addAlternates(ItemID.AMULET_OF_GHOSTSPEAK_ENCHANTED);
 		ghostspeakItems = new ItemRequirement("Ghostspeak amulet or Morytania legs 2 or better", ItemID.AMULET_OF_GHOSTSPEAK,
 			1, true).isNotConsumed();
-		ghostspeakItems.addAlternates(ItemID.MORYTANIA_LEGS_MEDIUM, ItemID.MORYTANIA_LEGS_HARD, ItemID.MORYTANIA_LEGS_ELITE);
+		ghostspeakItems.addAlternates(ItemID.AMULET_OF_GHOSTSPEAK_ENCHANTED,
+			ItemID.MORYTANIA_LEGS_MEDIUM, ItemID.MORYTANIA_LEGS_HARD, ItemID.MORYTANIA_LEGS_ELITE);
 		knife = new ItemRequirement("Knife", ItemID.KNIFE).showConditioned(new VarbitRequirement(VarbitID.SECRET_GHOST_RANDOMISER, 3)).isNotConsumed();
 	}
 
@@ -156,7 +159,7 @@ public class CurseOfTheEmptyLord extends BasicQuestHelper
 
 	public void setupSteps()
 	{
-		int pathID = client.getVarbitValue(VarbitID.SECRET_GHOST_RANDOMISER);
+		currentPath = client.getVarbitValue(VarbitID.SECRET_GHOST_RANDOMISER);
 
 		talkToValdez = new NpcStep(this, NpcID.SECRET_GHOST_EXPLORER, new WorldPoint(2556, 3445, 0), "Talk to the Mysterious Ghost outside Glarial's Tomb.", ghostspeakItems, ringOfVis);
 		talkToValdez.addDialogStep("Tell me your story");
@@ -187,7 +190,7 @@ public class CurseOfTheEmptyLord extends BasicQuestHelper
 
 		goUpstairsPartyRoom = new ObjectStep(this, ObjectID.FAI_FALADOR_PARTY_ROOM_SPIRALSTAIRS_MIRROR, new WorldPoint(3054, 3384, 0), "Talk to the Mysterious Ghost upstairs in the Falador Party Room.");
 
-		updateSteps(pathID);
+		updateSteps(currentPath);
 	}
 
 	public void updateSteps(int pathID)

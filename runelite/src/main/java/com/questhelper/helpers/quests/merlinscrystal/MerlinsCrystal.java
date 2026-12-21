@@ -24,6 +24,8 @@
  */
 package com.questhelper.helpers.quests.merlinscrystal;
 
+import com.questhelper.rewards.ExperienceReward;
+import net.runelite.api.Skill;
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
@@ -38,7 +40,6 @@ import com.questhelper.requirements.util.LogicType;
 import com.questhelper.requirements.widget.WidgetTextRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
-import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.steps.ConditionalStep;
@@ -51,7 +52,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
@@ -78,7 +78,6 @@ public class MerlinsCrystal extends BasicQuestHelper
 	ItemRequirement litBlackCandle;
 	ItemRequirement anyBlackCandle;
 	ItemRequirement excalibur;
-	ItemRequirement excaliburEquipped;
 
 	// Zones
 	Zone fayeGround;
@@ -187,7 +186,6 @@ public class MerlinsCrystal extends BasicQuestHelper
 		litBlackCandle = new ItemRequirement("Lit black candle", ItemID.LIT_BLACK_CANDLE);
 		anyBlackCandle = new ItemRequirement("Black candle", List.of(ItemID.UNLIT_BLACK_CANDLE, ItemID.LIT_BLACK_CANDLE));
 		excalibur = new ItemRequirement("Excalibur", ItemID.EXCALIBUR).isNotConsumed();
-		excaliburEquipped = excalibur.equipped().highlighted();
 
 		inFaye = new ZoneRequirement(faye1, fayeGround, faye2);
 		inFayeGround = new ZoneRequirement(fayeGround);
@@ -277,10 +275,11 @@ public class MerlinsCrystal extends BasicQuestHelper
 		sayWords = new DetailedQuestStep(this, "Say the spell 'Snarthon Candtrick Termanto'. Be careful not to click the wrong option or you'll have to get another Black Candle.", excalibur);
 		sayWords.addDialogStep("Snarthon Candtrick Termanto");
 
-		goUpLadder1Camelot = new ObjectStep(this, ObjectID.KR_CAM_LADDER, new WorldPoint(2769, 3493, 0), "Go up the ladder in the south east of Camelot castle.", excaliburEquipped);
-		goUpLadder2Camelot = new ObjectStep(this, ObjectID.KR_CAM_LADDER, new WorldPoint(2767, 3491, 1), "Go up the next ladder.", excaliburEquipped);
+		goUpLadder1Camelot = new ObjectStep(this, ObjectID.KR_CAM_LADDER, new WorldPoint(2769, 3493, 0), "Go up the ladder in the south east of Camelot castle.", excalibur);
+		goUpLadder2Camelot = new ObjectStep(this, ObjectID.KR_CAM_LADDER, new WorldPoint(2767, 3491, 1), "Go up the next ladder.", excalibur);
 
-		smashCrystal = new ObjectStep(this, ObjectID.MERLINS_CRYSTAL, new WorldPoint(2768, 3494, 2), "Smash the Giant Crystal with Excalibur equipped.", excaliburEquipped);
+		smashCrystal = new ObjectStep(this, ObjectID.MERLINS_CRYSTAL, new WorldPoint(2768, 3494, 2),
+			"Use Excalibur on the crystal from your inventory, or smash the crystal with Excalibur equipped.", excalibur);
 
 		goDownLadder1Camelot = new ObjectStep(this, ObjectID.KR_CAM_LADDERTOP, new WorldPoint(2769, 3493, 1), "Tell King Arthur you've freed Merlin.");
 		goDownLadder2Camelot = new ObjectStep(this, ObjectID.KR_CAM_LADDERTOP, new WorldPoint(2767, 3491, 2), "Tell King Arthur you've freed Merlin.");
@@ -399,9 +398,7 @@ public class MerlinsCrystal extends BasicQuestHelper
 	@Override
 	public List<ExperienceReward> getExperienceRewards()
 	{
-		return List.of(
-			new ExperienceReward(Skill.FIREMAKING, 1000)
-		);
+		return List.of(new ExperienceReward(Skill.FIREMAKING, 1000));
 	}
 
 	@Override

@@ -98,7 +98,7 @@ public class HorrorFromTheDeep extends BasicQuestHelper
 		steps.put(0, talkToLarrissa);
 
 		ConditionalStep repairBridgeAndGetKey = new ConditionalStep(this, usePlankOnBridge);
-		repairBridgeAndGetKey.addStep(new Conditions(repairedBridge1, repairedBridge2, gotKey), openLighthouse);
+		repairBridgeAndGetKey.addStep(new Conditions(repairedBridge1, repairedBridge2, gotKey, lighthouseKey.alsoCheckBank()), openLighthouse);
 		repairBridgeAndGetKey.addStep(new Conditions(repairedBridge1, repairedBridge2), talkToGunnjorn);
 		repairBridgeAndGetKey.addStep(repairedBridge1, useSecondPlank);
 		steps.put(1, repairBridgeAndGetKey);

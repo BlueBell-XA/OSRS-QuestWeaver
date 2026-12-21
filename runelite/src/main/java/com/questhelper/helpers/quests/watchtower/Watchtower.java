@@ -27,6 +27,7 @@ package com.questhelper.helpers.quests.watchtower;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.ChatMessageRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
@@ -43,6 +44,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
@@ -50,11 +52,86 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
 
 import java.util.*;
 
 public class Watchtower extends BasicQuestHelper
 {
+	public enum Milestone
+	{
+		GREW("Grew wants me to give him", "I have <col=800000>one of Gorad's teeth"),
+		TOBAN("Toban wants me to give him", "I have the <col=800000>dragon bones"),
+		SCARED("ar, nod, gor, ig, cur"),
+		SKAVID_1("'Bidith tanath'"),
+		SKAVID_2("'Gor cur'"),
+		SKAVID_3("'Cur bidith'"),
+		SKAVID_4("'Gor nod'");
+
+		private final WidgetTextRequirement journal;
+
+		Milestone(String... text)
+		{
+			journal = new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, text);
+		}
+
+		private String key() { return "watchtower" + name(); }
+
+		private boolean saved(ConfigManager config)
+		{
+			return config != null && config.getRSProfileKey() != null
+				&& "true".equals(config.getRSProfileConfiguration("questweaver", key()));
+		}
+
+		private void save(ConfigManager config)
+		{
+			if (config != null && config.getRSProfileKey() != null && !saved(config))
+				config.setRSProfileConfiguration("questweaver", key(), "true");
+		}
+
+		public boolean confirmed(Client client, ConfigManager config)
+		{
+			if (saved(config)) return true;
+			if (!journal.check(client)) return false;
+			save(config);
+			return true;
+		}
+	}
+
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client) { return checkpoint.equals(tripCheckpoint); }
+
+			@Override
+			public String getDisplayText() { return "Follow the current QuestWeaver checkpoint"; }
+		};
+	}
+
+	private Conditions remember(Milestone milestone, Requirement observation)
+	{
+		return new Conditions(true, LogicType.OR, observation)
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				if (tripCheckpoint != null && milestone.confirmed(client, configManager)) return true;
+				if (!super.check(client) && !milestone.journal.check(client)) return false;
+				if (tripCheckpoint != null) milestone.save(configManager);
+				return true;
+			}
+		};
+	}
+
 	//Items Required
 	ItemRequirement coins20, goldBar, deathRune, pickaxe, dragonBones, rope2, guamUnf, fingernails, rope, tobansKey, goradsTooth, relic3, relic1, relic2, tobansGold,
 		crystal, ogreRelic, rockCake, skavidMap, lightSource, nightshade, nightshade2, crystal2, jangerberries, batBones, groundBatBones, pestleAndMortar, partialPotion, potion,
@@ -75,6 +152,8 @@ public class Watchtower extends BasicQuestHelper
 		goBackUpToFirstFloorAfterEnclave, goBackUpToWizardAfterEnclave, talkToWizardAgainEnclave, useJangerberriesOnGuam, grindBatBones, useBonesOnPotion, goUpToFirstFloorWithPotion,
 		goUpToWizardWithPotion, talkToWizardWithPotion, useNightshadeOnGuardAgain, usePotionOnOgre1, usePotionOnOgre2, usePotionOnOgre3, usePotionOnOgre4, usePotionOnOgre5, usePotionOnOgre6,
 		mineRock, leaveEnclaveWithCrystals, goUpToFirstFloorWithCrystals, goUpToWizardWithCrystals, talkToWizardWithCrystals, useCrystal1, useCrystal2, useCrystal3, useCrystal4, pullLever;
+
+	private QuestStep recoverYellow, recoverCyan, leaveToban;
 
 	//Zones
 	Zone watchtowerFloor1, watchtowerFloor2, grewIsland, tobanIsland, endOfJumpingPath, scaredSkavidRoom, skavidRoom1, skavidRoom2, skavidRoom3, skavidRoom4, insaneSkavidPath1,
@@ -104,6 +183,24 @@ public class Watchtower extends BasicQuestHelper
 		steps.put(1, getBushItem);
 
 		ConditionalStep helpOgres = new ConditionalStep(this, syncStep);
+		helpOgres.addStep(tripChooses("WT_OG"), talkToOg);
+		helpOgres.addStep(new Conditions(tripChooses("WT_GREW"), onGrewIsland, talkedToGrew), leaveGrewIsland);
+		helpOgres.addStep(new Conditions(tripChooses("WT_GREW"), onGrewIsland), talkToGrew);
+		helpOgres.addStep(tripChooses("WT_GREW"), useRopeOnBranch);
+		helpOgres.addStep(new Conditions(tripChooses("WT_TOBAN_ENTER"), onGrewIsland), leaveGrewIsland);
+		helpOgres.addStep(tripChooses("WT_TOBAN_ENTER"), enterHoleSouthOfGuTanoth);
+		helpOgres.addStep(tripChooses("WT_TOOTH"), killGorad);
+		helpOgres.addStep(new Conditions(tripChooses("WT_BONES"), talkedToToban), giveTobanDragonBones);
+		helpOgres.addStep(tripChooses("WT_BONES"), talkToToban);
+		helpOgres.addStep(tripChooses("WT_GOLD"), searchChestForTobansGold);
+		helpOgres.addStep(new Conditions(tripChooses("WT_GREW_RETURN"), onTobanIsland), leaveToban);
+		helpOgres.addStep(new Conditions(tripChooses("WT_GREW_RETURN"), onGrewIsland), talkToGrewAgain);
+		helpOgres.addStep(tripChooses("WT_GREW_RETURN"), useRopeOnBranchAgain);
+		helpOgres.addStep(new Conditions(tripChooses("WT_OG_RETURN"), onGrewIsland), leaveGrewIsland);
+		helpOgres.addStep(new Conditions(tripChooses("WT_OG_RETURN"), onTobanIsland), leaveToban);
+		helpOgres.addStep(tripChooses("WT_OG_RETURN"), talkToOgAgain);
+		helpOgres.addStep(new Conditions(tripChooses("WT_RELIC"), onGrewIsland), leaveGrewIsland);
+		helpOgres.addStep(new Conditions(tripChooses("WT_RELIC"), onTobanIsland), leaveToban);
 		helpOgres.addStep(new Conditions(hasRelic1, hasRelic2, hasRelic3, inWatchtowerFloor2), talkToWizardWithRelic);
 		helpOgres.addStep(new Conditions(hasRelic1, hasRelic2, hasRelic3, inWatchtowerFloor1), bringRelicUpToWizard);
 		helpOgres.addStep(new Conditions(hasRelic1, hasRelic2, hasRelic3), bringRelicUpToFirstFloor);
@@ -125,6 +222,9 @@ public class Watchtower extends BasicQuestHelper
 		steps.put(3, enterGuTanoth);
 
 		ConditionalStep getCrystal1 = new ConditionalStep(this, stealRockCake);
+		getCrystal1.addStep(tripChooses("WT_CAKE"), stealRockCake);
+		getCrystal1.addStep(new Conditions(tripChooses("WT_MAP"), knowsRiddle), talkToCityGuardAgain);
+		getCrystal1.addStep(tripChooses("WT_MAP"), talkToCityGuard);
 		getCrystal1.addStep(new Conditions(knowsRiddle, inEndOfJumpingPath), talkToCityGuardAgain);
 		getCrystal1.addStep(inEndOfJumpingPath, talkToCityGuard);
 		getCrystal1.addStep(gaveCake, jumpGap);
@@ -136,10 +236,10 @@ public class Watchtower extends BasicQuestHelper
 		steps.put(5, getCrystal1);
 
 		ConditionalStep goTalkToScaredSkavid = new ConditionalStep(this, enterScaredSkavidCave);
+		goTalkToScaredSkavid.addStep(new Conditions(talkedToScaredSkavid, talkedToSkavid1, talkedToSkavid2, talkedToSkavid3, talkedToSkavid4, inSkavidRoom4), leaveSkavid4);
 		goTalkToScaredSkavid.addStep(new Conditions(talkedToSkavid1, talkedToSkavid2, talkedToSkavid3, talkedToSkavid4, inInsaneSkavidRoom), talkToInsaneSkavid);
 		goTalkToScaredSkavid.addStep(new Conditions(talkedToSkavid1, talkedToSkavid2, talkedToSkavid3, talkedToSkavid4, inInsaneSkavidPath), enterInsaneSkavidCave);
 		goTalkToScaredSkavid.addStep(new Conditions(talkedToSkavid1, talkedToSkavid2, talkedToSkavid3, talkedToSkavid4), tryToGoThroughToInsaneSkavid);
-		goTalkToScaredSkavid.addStep(new Conditions(talkedToScaredSkavid, talkedToSkavid1, talkedToSkavid2, talkedToSkavid3, talkedToSkavid4, inSkavidRoom4), leaveSkavid4);
 		goTalkToScaredSkavid.addStep(new Conditions(talkedToScaredSkavid, talkedToSkavid1, talkedToSkavid2, talkedToSkavid3, inSkavidRoom4), talkToSkavid4);
 		goTalkToScaredSkavid.addStep(new Conditions(talkedToScaredSkavid, talkedToSkavid1, talkedToSkavid2, talkedToSkavid3, inSkavidRoom3), leaveSkavid3);
 		goTalkToScaredSkavid.addStep(new Conditions(talkedToScaredSkavid, talkedToSkavid1, talkedToSkavid2, inSkavidRoom3), talkToSkavid3);
@@ -203,7 +303,33 @@ public class Watchtower extends BasicQuestHelper
 		steps.put(11, placeCrystals);
 		steps.put(12, placeCrystals);
 
+		// The game keeps the same main phase when a player loses a quest item.
+		// Follow the selected recovery checkpoint before the phase's default guide.
+		steps.replaceAll((phase, step) -> withTripRecovery(phase, step));
 		return steps;
+	}
+
+	private QuestStep withTripRecovery(int phase, QuestStep fallback)
+	{
+		if (phase < 3) return fallback;
+		ConditionalStep recovery = new ConditionalStep(this, fallback);
+		if (phase >= 6)
+		{
+			recovery.addStep(new Conditions(tripChooses("WT_MAP"), knowsRiddle), talkToCityGuardAgain);
+			recovery.addStep(tripChooses("WT_MAP"), talkToCityGuard);
+		}
+		recovery.addStep(new Conditions(tripChooses("WT_YELLOW"), onGrewIsland), recoverYellow);
+		recovery.addStep(tripChooses("WT_YELLOW"), useRopeOnBranchAgain);
+		recovery.addStep(new Conditions(tripChooses("WT_MAGENTA"), inInsaneSkavidRoom), talkToInsaneSkavid);
+		recovery.addStep(new Conditions(tripChooses("WT_MAGENTA"), inInsaneSkavidPath), enterInsaneSkavidCave);
+		recovery.addStep(tripChooses("WT_MAGENTA"), tryToGoThroughToInsaneSkavid);
+		recovery.addStep(new Conditions(tripChooses("WT_CYAN"), inEnclave), recoverCyan);
+		recovery.addStep(new Conditions(tripChooses("WT_MINE"), inEnclave), mineRock);
+		recovery.addStep(new Conditions(tripChooses("WT_ENCHANT"), inWatchtowerFloor2), talkToWizardWithPotion);
+		recovery.addStep(new Conditions(tripChooses("WT_ENCHANT"), inWatchtowerFloor1), goUpToWizardWithPotion);
+		recovery.addStep(tripChooses("WT_ENCHANT"), goUpToFirstFloorWithPotion);
+		recovery.addStep(tripChooses("WT_REENTER"), useNightshadeOnGuardAgain);
+		return recovery;
 	}
 
 	@Override
@@ -350,14 +476,12 @@ public class Watchtower extends BasicQuestHelper
 			new DialogRequirement("In the meantime, I'll throw those fingernails out for you."),
 			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "deal with the tribal ogres."));
 
-		talkedToGrew = new Conditions(true, LogicType.OR, new DialogRequirement("The morsel is back.", "Heheheheh!"),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "Grew wants me to give him", "I have <col=800000>one of Gorad's teeth"));
+		talkedToGrew = remember(Milestone.GREW, new DialogRequirement("The morsel is back.", "Heheheheh!"));
 
 		talkedToOg = new Conditions(true, LogicType.OR, new DialogRequirement("Here is a key to the chest it's in.", "Where my gold from dat dirty Toban?"),
 			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "Og wants me to", "I have Og's <col=800000>stolen gold"), hasTobansKey);
 
-		talkedToToban = new Conditions(true, LogicType.OR, new DialogRequirement("Prove to me your might", "Hahaha! Small t'ing returns."),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "Toban wants me to give him", "I have the <col=800000>dragon bones"));
+		talkedToToban = remember(Milestone.TOBAN, new DialogRequirement("Prove to me your might", "Hahaha! Small t'ing returns."));
 
 		hasRelic1 = new Conditions(true, LogicType.OR, relic1,
 			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "I returned Og's stolen gold."));
@@ -378,17 +502,11 @@ public class Watchtower extends BasicQuestHelper
 		// 3319, 1, tried to enter city
 		knowsRiddle = new VarbitRequirement(VarbitID.WATCHTOWER_PUZZLE_CHAT, 1);
 
-		talkedToScaredSkavid = new Conditions(true, LogicType.OR, new DialogRequirement("Master, how are you doing", "Those will gets you started."),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "ar, nod, gor, ig, cur"));
-
-		talkedToSkavid1 = new Conditions(true, LogicType.OR, new ChatMessageRequirement(inSkavidRoom1, "It seems the skavid understood you.", "You have already talked to this skavid."),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "'Bidith tanath'"));
-		talkedToSkavid2 = new Conditions(true, LogicType.OR, new ChatMessageRequirement(inSkavidRoom2, "It seems the skavid understood you.", "You have already talked to this skavid."),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "'Gor cur'"));
-		talkedToSkavid3 = new Conditions(true, LogicType.OR, new ChatMessageRequirement(inSkavidRoom3, "It seems the skavid understood you.", "You have already talked to this skavid."),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "'Cur bidith'"));
-		talkedToSkavid4 = new Conditions(true, LogicType.OR, new ChatMessageRequirement(inSkavidRoom4, "It seems the skavid understood you.", "You have already talked to this skavid."),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "'Gor nod'"));
+		talkedToScaredSkavid = remember(Milestone.SCARED, new DialogRequirement("Master, how are you doing", "Those will gets you started."));
+		talkedToSkavid1 = remember(Milestone.SKAVID_1, new ChatMessageRequirement(inSkavidRoom1, "It seems the skavid understood you.", "You have already talked to this skavid."));
+		talkedToSkavid2 = remember(Milestone.SKAVID_2, new ChatMessageRequirement(inSkavidRoom2, "It seems the skavid understood you.", "You have already talked to this skavid."));
+		talkedToSkavid3 = remember(Milestone.SKAVID_3, new ChatMessageRequirement(inSkavidRoom3, "It seems the skavid understood you.", "You have already talked to this skavid."));
+		talkedToSkavid4 = remember(Milestone.SKAVID_4, new ChatMessageRequirement(inSkavidRoom4, "It seems the skavid understood you.", "You have already talked to this skavid."));
 
 		seenShamans = new VarbitRequirement(VarbitID.WATCHTOWER_NIGHTSHADE_USED, 1);
 
@@ -461,6 +579,8 @@ public class Watchtower extends BasicQuestHelper
 		useRopeOnBranchAgain = new ObjectStep(this, ObjectID.TREE_ROPESWING4_NOROPE, new WorldPoint(2502, 3087, 0), "Return to Grew with Gorad's teeth on the island west of Yanille.", rope);
 		useRopeOnBranchAgain.addIcon(ItemID.ROPE);
 		talkToGrewAgain = new NpcStep(this, NpcID.GREW, new WorldPoint(2511, 3086, 0), "Return to Grew with Gorad's teeth on the island west of Yanille.", goradsTooth);
+		recoverYellow = new NpcStep(this, NpcID.GREW, new WorldPoint(2511, 3086, 0), "Ask Grew for a replacement yellow crystal.");
+		leaveToban = new DetailedQuestStep(this, "Climb the ladder off Toban's island.");
 
 		bringRelicUpToFirstFloor = new ObjectStep(this, ObjectID.TOWERLADDER, new WorldPoint(2544, 3111, 0), "Return to the Watchtower Wizard with the relic pieces.", relic1, relic2, relic3);
 		bringRelicUpToWizard = new ObjectStep(this, ObjectID.WATCHLADDERUP, new WorldPoint(2549, 3111, 1), "Return to the Watchtower Wizard with the relic pieces.", relic1, relic2, relic3);
@@ -592,6 +712,7 @@ public class Watchtower extends BasicQuestHelper
 		useCrystal1.addSubSteps(useCrystal2, useCrystal3, useCrystal4);
 
 		pullLever = new ObjectStep(this, ObjectID.WATCHLEVERUP, new WorldPoint(2543, 3115, 2), "Pull the lever to finish the quest.");
+		recoverCyan = new DetailedQuestStep(this, new WorldPoint(2608, 9450, 0), "Search the shaman robes on the east side for a replacement cyan crystal.");
 	}
 
 	@Override
@@ -631,8 +752,8 @@ public class Watchtower extends BasicQuestHelper
 	public List<Requirement> getGeneralRequirements()
 	{
 		ArrayList<Requirement> req = new ArrayList<>();
-		req.add(new SkillRequirement(Skill.MAGIC, 15));
-		req.add(new SkillRequirement(Skill.THIEVING, 15));
+		req.add(new SkillRequirement(Skill.MAGIC, 14, true));
+		req.add(new SkillRequirement(Skill.THIEVING, 15, true));
 		req.add(new SkillRequirement(Skill.AGILITY, 25, true));
 		req.add(new SkillRequirement(Skill.HERBLORE, 14, true));
 		req.add(new SkillRequirement(Skill.MINING, 40, true));

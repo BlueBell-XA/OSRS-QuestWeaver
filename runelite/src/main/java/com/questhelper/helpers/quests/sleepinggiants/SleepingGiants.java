@@ -304,7 +304,7 @@ public class SleepingGiants extends BasicQuestHelper
 			"Enter the Giants' Foundry again.");
 
 		fixPolishingStone = new ObjectStep(this, ObjectID.GIANTS_FOUNDRY_POLISHING_WHEEL_QUEST_MULTI /* Broken polishing wheel */, new WorldPoint(3363, 11485, 0),
-			"Fix the Broken polishing wheel.", twoOakLogs, fiveNails, hammer);
+			"Fix the broken polishing wheel.", twoOakLogs, fiveNails, wool, hammer);
 		fixPolishingStone.addDialogStep("Yes.");
 
 		fixGrindstone = new ObjectStep(this, ObjectID.GIANTS_FOUNDRY_GRINDSTONE_QUEST_MULTI /* Broken grindstone */, new WorldPoint(3362, 11492, 0),
@@ -343,7 +343,7 @@ public class SleepingGiants extends BasicQuestHelper
 
 		pourMetal = new ObjectStep(this, ObjectID.GIANTS_FOUNDRY_CRUCIBLE_MULTI /* Crucible (empty */, "Pour the full Crucible into the mould.");
 
-		coolDownSword = new ObjectStep(this, ObjectID.GIANTS_FOUNDRY_MOULD_JIG, "Pick up the sword from the mould with a bucket of water or ice gloves equipped.",
+		coolDownSword = new ObjectStep(this, ObjectID.GIANTS_FOUNDRY_MOULD_JIG, "Clear the weapon and shield slots, then lift the sword from the mould with a bucket of water or equipped ice gloves.",
 			iceGloves.equipped().showConditioned(iceGloves), bucketOfWater.showConditioned(bucketOfWater).highlighted());
 		coolDownSword.addIcon(ItemID.BUCKET_WATER);
 		fillBucketWaterfall = new ObjectStep(this, ObjectID.GIANTS_FOUNDRY_WATERFALL,

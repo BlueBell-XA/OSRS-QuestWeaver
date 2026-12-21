@@ -144,6 +144,7 @@ public class LandOfTheGoblins extends BasicQuestHelper
 		enterTemple.addStep(new Conditions(isAGoblin, blackDyeOrBlackGoblinMail, new Conditions(LogicType.NOR, inGoblinTemple)), talkToGuardAsGoblin);
 		enterTemple.addStep(goblinSelectionActive, confirmGoblin);
 		enterTemple.addStep(new Conditions(inFrontOfGuardsWithGoblinPotion, blackDyeOrBlackGoblinMail), drinkGoblinPotion);
+		enterTemple.addStep(new Conditions(inFrontOfGuardsWithGoblinPotion, blackMushroom), makeBlackDye);
 		enterTemple.addStep(new Conditions(blackDyeOrBlackGoblinMail, new Conditions(LogicType.NOR, isAGoblin)), goToGuards);
 		enterTemple.addStep(inGoblinCaveWithGoblinPotion, pickBlackMushrooms);
 
@@ -200,11 +201,25 @@ public class LandOfTheGoblins extends BasicQuestHelper
 		dyeing.addStep(hemensterWhitefish, talkToAggieWithFish);
 		dyeing.addStep(inHemenster, catchWhitefish);
 
+		ConditionalStep recoverBlackMail = new ConditionalStep(this, enterTemple.copy());
+		recoverBlackMail.addStep(new Conditions(inGoblinTemple, goblinMail, blackDye), dyeGoblinMail);
+		recoverBlackMail.addStep(new Conditions(inGoblinTemple, blackDye), getGoblinMail);
+		recoverBlackMail.addStep(inGoblinTemple, pickBlackMushrooms);
+
+		ConditionalStep prepareWhiteMail = new ConditionalStep(this, goToHemenster);
+		prepareWhiteMail.addStep(new Conditions(new Conditions(LogicType.NOR, blackGoblinMail), hemensterWhitefish), recoverBlackMail);
+		prepareWhiteMail.addStep(hemensterWhitefish, talkToAggieWithFish);
+		prepareWhiteMail.addStep(inHemenster, catchWhitefish);
+
 		ConditionalStep getKeys = new ConditionalStep(this, enterTemple.copy());
+		getKeys.addStep(new Conditions(LogicType.NOR, huzamogaarbKey, blackGoblinMail), recoverBlackMail);
+		getKeys.addStep(new Conditions(new Conditions(LogicType.NOR, huzamogaarbKey), inNorthEastRoom), pickpocketPriest);
+		getKeys.addStep(new Conditions(new Conditions(LogicType.NOR, huzamogaarbKey), inGoblinTemple), enterNorthEastRoomForKey);
+		getKeys.addStep(new Conditions(LogicType.NOR, huzamogaarbKey), enterTemple);
+		getKeys.addStep(new Conditions(huzamogaarbKey, knowsAboutWhitefish,
+			new Conditions(LogicType.NOR, whiteGoblinMail, saragorgakKey)), prepareWhiteMail);
 		getKeys.addStep(knowsAboutWhitefish, dyeing);
 		getKeys.addStep(huzamogaarbKey, talkToAggie);
-		getKeys.addStep(inNorthEastRoom, pickpocketPriest);
-		getKeys.addStep(inGoblinTemple, enterNorthEastRoomForKey);
 
 		steps.put(34, getKeys);
 

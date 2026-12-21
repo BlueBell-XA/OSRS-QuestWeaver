@@ -24,8 +24,6 @@
  */
 package com.questhelper.questinfo;
 
-import com.questhelper.QuestHelperConfig;
-import com.questhelper.helpers.activities.charting.ChartingHelper;
 import com.questhelper.helpers.achievementdiaries.ardougne.ArdougneEasy;
 import com.questhelper.helpers.achievementdiaries.ardougne.ArdougneElite;
 import com.questhelper.helpers.achievementdiaries.ardougne.ArdougneHard;
@@ -76,7 +74,6 @@ import com.questhelper.helpers.miniquests.barbariantraining.BarbarianTraining;
 import com.questhelper.helpers.miniquests.curseoftheemptylord.CurseOfTheEmptyLord;
 import com.questhelper.helpers.miniquests.enchantedkey.EnchantedKey;
 import com.questhelper.helpers.miniquests.familypest.FamilyPest;
-import com.questhelper.helpers.miniquests.hisfaithfulservants.BarrowsHelper;
 import com.questhelper.helpers.miniquests.hisfaithfulservants.HisFaithfulServants;
 import com.questhelper.helpers.miniquests.hopespearswill.HopespearsWill;
 import com.questhelper.helpers.miniquests.lairoftarnrazorlor.LairOfTarnRazorlor;
@@ -84,14 +81,10 @@ import com.questhelper.helpers.miniquests.skippyandthemogres.SkippyAndTheMogres;
 import com.questhelper.helpers.miniquests.thefracturedarchive.TheFracturedArchive;
 import com.questhelper.helpers.miniquests.thegeneralsshadow.TheGeneralsShadow;
 import com.questhelper.helpers.miniquests.themagearenai.TheMageArenaI;
-import com.questhelper.helpers.miniquests.themagearenaii.MA2Locator;
 import com.questhelper.helpers.miniquests.themagearenaii.TheMageArenaII;
 import com.questhelper.helpers.miniquests.valetotems.ValeTotems;
-import com.questhelper.helpers.mischelpers.allneededitems.AllNeededItems;
 import com.questhelper.helpers.mischelpers.knightswaves.KnightWaves;
 import com.questhelper.helpers.mischelpers.strongholdofsecurity.StrongholdOfSecurity;
-import com.questhelper.helpers.mischelpers.farmruns.HerbRun;
-import com.questhelper.helpers.mischelpers.farmruns.TreeRun;
 import com.questhelper.helpers.quests.akingdomdivided.AKingdomDivided;
 import com.questhelper.helpers.quests.anewleaf.ANewLeaf;
 import com.questhelper.helpers.quests.anightatthetheatre.ANightAtTheTheatre;
@@ -171,6 +164,7 @@ import com.questhelper.helpers.quests.inaidofthemyreque.InAidOfTheMyreque;
 import com.questhelper.helpers.quests.insearchofknowledge.InSearchOfKnowledge;
 import com.questhelper.helpers.quests.insearchofthemyreque.InSearchOfTheMyreque;
 import com.questhelper.helpers.quests.junglepotion.JunglePotion;
+import com.questhelper.helpers.quests.learningtheropes.LearningTheRopes;
 import com.questhelper.helpers.quests.kingsransom.KingsRansom;
 import com.questhelper.helpers.quests.landofthegoblins.LandOfTheGoblins;
 import com.questhelper.helpers.quests.legendsquest.LegendsQuest;
@@ -287,18 +281,11 @@ import com.questhelper.helpers.quests.witchshouse.WitchsHouse;
 import com.questhelper.helpers.quests.witchspotion.WitchsPotion;
 import com.questhelper.helpers.quests.xmarksthespot.XMarksTheSpot;
 import com.questhelper.helpers.quests.zogreflesheaters.ZogreFleshEaters;
-import com.questhelper.helpers.skills.agility.Agility;
-import com.questhelper.helpers.skills.mining.Mining;
-import com.questhelper.helpers.skills.woodcutting.Woodcutting;
-import com.questhelper.helpers.skills.woodcutting.WoodcuttingMember;
-import com.questhelper.playerquests.bikeshedder.BikeShedder;
 import com.questhelper.questhelpers.QuestDetails;
 import com.questhelper.questhelpers.QuestHelper;
 import lombok.Getter;
 import net.runelite.api.*;
-import net.runelite.client.config.ConfigManager;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -315,6 +302,8 @@ public enum QuestHelperQuest
 	DORICS_QUEST(new DoricsQuest(), Quest.DORICS_QUEST, QuestVarPlayer.QUEST_DORICS_QUEST, QuestDetails.Type.F2P, QuestDetails.Difficulty.NOVICE),
 	DRAGON_SLAYER_I(new DragonSlayer(), Quest.DRAGON_SLAYER_I, QuestVarPlayer.QUEST_DRAGON_SLAYER_I, QuestDetails.Type.F2P, QuestDetails.Difficulty.EXPERIENCED),
 	ERNEST_THE_CHICKEN(new ErnestTheChicken(), Quest.ERNEST_THE_CHICKEN, QuestVarPlayer.QUEST_ERNEST_THE_CHICKEN, QuestDetails.Type.F2P, QuestDetails.Difficulty.NOVICE),
+	LEARNING_THE_ROPES(new LearningTheRopes(), Quest.LEARNING_THE_ROPES,
+		QuestVarPlayer.QUEST_LEARNING_THE_ROPES, QuestDetails.Type.F2P, QuestDetails.Difficulty.NOVICE),
 	GOBLIN_DIPLOMACY(new GoblinDiplomacy(), Quest.GOBLIN_DIPLOMACY, QuestVarbits.QUEST_GOBLIN_DIPLOMACY, QuestDetails.Type.F2P, QuestDetails.Difficulty.NOVICE),
 	IMP_CATCHER(new ImpCatcher(), Quest.IMP_CATCHER, QuestVarPlayer.QUEST_IMP_CATCHER, QuestDetails.Type.F2P, QuestDetails.Difficulty.NOVICE),
 	THE_IDES_OF_MILK(new TheIdesOfMilk(), Quest.THE_IDES_OF_MILK, QuestVarbits.QUEST_THE_IDES_OF_MILK, QuestDetails.Type.F2P, QuestDetails.Difficulty.NOVICE),
@@ -478,7 +467,7 @@ public enum QuestHelperQuest
 	A_PORCINE_OF_INTEREST(new APorcineOfInterest(), Quest.A_PORCINE_OF_INTEREST, QuestVarbits.QUEST_A_PORCINE_OF_INTEREST, QuestDetails.Type.P2P, QuestDetails.Difficulty.NOVICE),
 	A_KINGDOM_DIVIDED(new AKingdomDivided(), Quest.A_KINGDOM_DIVIDED, QuestVarbits.QUEST_A_KINGDOM_DIVIDED, QuestDetails.Type.P2P, QuestDetails.Difficulty.EXPERIENCED),
 	A_NIGHT_AT_THE_THEATRE(new ANightAtTheTheatre(), Quest.A_NIGHT_AT_THE_THEATRE, QuestVarbits.QUEST_A_NIGHT_AT_THE_THEATRE, QuestDetails.Type.P2P, QuestDetails.Difficulty.MASTER),
-	A_RUFF_SITUATION(new ARuffSituation(), "A Ruff Situation", QuestVarbits.QUEST_A_RUFF_SITUATION, 120, QuestDetails.Type.P2P, QuestDetails.Difficulty.NOVICE),
+	A_RUFF_SITUATION(new ARuffSituation(), Quest.A_RUFF_SITUATION, QuestVarbits.QUEST_A_RUFF_SITUATION, QuestDetails.Type.P2P, QuestDetails.Difficulty.NOVICE),
 	A_SHELL_OF_A_FRIEND(new AShellOfAFriend(), Quest.A_SHELL_OF_A_FRIEND, QuestVarbits.QUEST_A_SHELL_OF_A_FRIEND, QuestDetails.Type.P2P, QuestDetails.Difficulty.INTERMEDIATE),
 	THE_GARDEN_OF_DEATH(new TheGardenOfDeath(), Quest.THE_GARDEN_OF_DEATH, QuestVarbits.QUEST_THE_GARDEN_OF_DEATH, QuestDetails.Type.P2P, QuestDetails.Difficulty.INTERMEDIATE),
 	SECRETS_OF_THE_NORTH(new SecretsOfTheNorth(), Quest.SECRETS_OF_THE_NORTH, QuestVarbits.QUEST_SECRETS_OF_THE_NORTH, QuestDetails.Type.P2P, QuestDetails.Difficulty.MASTER),
@@ -666,27 +655,8 @@ public enum QuestHelperQuest
 
 
 	// Generic
-	CHECK_ITEMS(new AllNeededItems(), "Check all items", QuestVarbits.CUTSCENE, -1, QuestDetails.Type.GENERIC,
-		QuestDetails.Difficulty.GENERIC),
-	MA2_LOCATOR(new MA2Locator(), "Mage Arena II Locator", QuestVarbits.QUEST_THE_MAGE_ARENA_II, -1, QuestDetails.Type.GENERIC,
-		QuestDetails.Difficulty.GENERIC),
-	DAG_ROUTE(new DagRouteHelper(), "Dagannoth Kings Route", QuestVarbits.QUEST_THE_FREMENNIK_ISLES, -1, QuestDetails.Type.GENERIC,
-		QuestDetails.Difficulty.GENERIC),
-	HERB_RUN(new HerbRun(), "Herb run", QuestVarbits.CUTSCENE, -1, QuestDetails.Type.GENERIC, QuestDetails.Difficulty.GENERIC),
-	TREE_RUN(new TreeRun(), "Tree run", QuestVarbits.CUTSCENE, -1, QuestDetails.Type.GENERIC, QuestDetails.Difficulty.GENERIC),
-	BARROWS_HELPER(new BarrowsHelper(), "Barrows helper", QuestVarbits.CUTSCENE, -1, QuestDetails.Type.GENERIC, QuestDetails.Difficulty.GENERIC),
 	STRONGHOLD_OF_SECURITY(new StrongholdOfSecurity(), "Stronghold of Security", QuestVarbits.STRONGHOLD_OF_SECURITY, 1,
-		QuestDetails.Type.GENERIC, QuestDetails.Difficulty.GENERIC),
-	SEA_CHARTING(new ChartingHelper(), "Sea charting", QuestVarbits.CHARTING, 1, QuestDetails.Type.GENERIC, QuestDetails.Difficulty.GENERIC),
-	// Skill
-	AGILITY(new Agility(), "Agility", Skill.AGILITY, 99, QuestDetails.Type.SKILL_P2P, QuestDetails.Difficulty.SKILL),
-	WOODCUTTING_MEMBER(new WoodcuttingMember(), "Woodcutting - Member", Skill.WOODCUTTING, 99, QuestDetails.Type.SKILL_P2P, QuestDetails.Difficulty.SKILL),
-
-	WOODCUTTING(new Woodcutting(), "Woodcutting", Skill.WOODCUTTING, 99, QuestDetails.Type.SKILL_F2P, QuestDetails.Difficulty.SKILL),
-
-	MINING(new Mining(), "Mining", Skill.MINING, 99, QuestDetails.Type.SKILL_F2P, QuestDetails.Difficulty.SKILL),
-	// Player Quests
-	BIKE_SHEDDER(new BikeShedder(), "Bike Shedder", PlayerQuests.BIKE_SHEDDER, 4, true);
+		QuestDetails.Type.GENERIC, QuestDetails.Difficulty.GENERIC);
 
 	@Getter
 	private final int id;
@@ -707,18 +677,8 @@ public enum QuestHelperQuest
 
 	private final QuestVarPlayer varPlayer;
 
-	private Skill skill;
-
-	@Getter
-	private PlayerQuests playerQuests;
 
 	private final int completeValue;
-
-	/**
-	 * developerQuest implies the quest should only be visible to developers (i.e. users running RuneLite with the --developer flag)
-	 */
-	@Getter
-	private final boolean developerQuest;
 
 	@Getter
 	private final QuestHelper questHelper;
@@ -734,7 +694,6 @@ public enum QuestHelperQuest
 		this.questType = questType;
 		this.difficulty = difficulty;
 		this.completeValue = -1;
-		this.developerQuest = false;
 	}
 
 	QuestHelperQuest(QuestHelper questHelper, Quest quest, QuestVarbits varbit, QuestDetails.Type questType, QuestDetails.Difficulty difficulty)
@@ -748,7 +707,6 @@ public enum QuestHelperQuest
 		this.questType = questType;
 		this.difficulty = difficulty;
 		this.completeValue = -1;
-		this.developerQuest = false;
 	}
 
 	QuestHelperQuest(QuestHelper questHelper, Quest quest, QuestVarPlayer varPlayer, QuestDetails.Type questType, QuestDetails.Difficulty difficulty)
@@ -762,7 +720,6 @@ public enum QuestHelperQuest
 		this.questType = questType;
 		this.difficulty = difficulty;
 		this.completeValue = -1;
-		this.developerQuest = false;
 	}
 
 	QuestHelperQuest(QuestHelper questHelper, int id, String name, QuestVarPlayer varPlayer, QuestDetails.Type questType, QuestDetails.Difficulty difficulty)
@@ -776,7 +733,6 @@ public enum QuestHelperQuest
 		this.questType = questType;
 		this.difficulty = difficulty;
 		this.completeValue = -1;
-		this.developerQuest = false;
 	}
 
 	QuestHelperQuest(QuestHelper questHelper, int id, String name, List<String> keywords, QuestVarbits varbit, QuestDetails.Type questType, QuestDetails.Difficulty difficulty)
@@ -790,7 +746,6 @@ public enum QuestHelperQuest
 		this.questType = questType;
 		this.difficulty = difficulty;
 		this.completeValue = -1;
-		this.developerQuest = false;
 	}
 
 	QuestHelperQuest(QuestHelper questHelper, String name, QuestVarbits varbit, int completeValue, QuestDetails.Type questType, QuestDetails.Difficulty difficulty)
@@ -804,7 +759,6 @@ public enum QuestHelperQuest
 		this.questType = questType;
 		this.difficulty = difficulty;
 		this.completeValue = completeValue;
-		this.developerQuest = false;
 	}
 
 	// Used where no Quest exists yet
@@ -819,40 +773,6 @@ public enum QuestHelperQuest
 		this.questType = questType;
 		this.difficulty = difficulty;
 		this.completeValue = -1;
-		this.developerQuest = false;
-	}
-
-	// Can be used for skill based helpers
-	QuestHelperQuest(QuestHelper questHelper, String name, Skill skill, int completeValue, QuestDetails.Type questType, QuestDetails.Difficulty difficulty)
-	{
-		this.questHelper = questHelper;
-		this.id = -1;
-		this.name = name;
-		this.keywords = titleToKeywords(name);
-		this.varbit = null;
-		this.varPlayer = null;
-		this.skill = skill;
-		this.questType = questType;
-		this.difficulty = difficulty;
-		this.completeValue = completeValue;
-		this.developerQuest = false;
-	}
-
-	// User for Player Quests
-	QuestHelperQuest(QuestHelper questHelper, String name, PlayerQuests playerQuests, int completeValue, boolean developerQuest)
-	{
-		this.questHelper = questHelper;
-		this.id = -1;
-		this.name = name;
-		this.keywords = titleToKeywords(name);
-		this.varbit = null;
-		this.varPlayer = null;
-		this.skill = null;
-		this.playerQuests = playerQuests;
-		this.questType = QuestDetails.Type.PLAYER_QUEST;
-		this.difficulty = QuestDetails.Difficulty.PLAYER_QUEST;
-		this.completeValue = completeValue;
-		this.developerQuest = developerQuest;
 	}
 
 	private List<String> titleToKeywords(String title)
@@ -860,27 +780,6 @@ public enum QuestHelperQuest
 		return Arrays.asList(title.toLowerCase().split(" "));
 	}
 
-	public QuestState getState(Client client, ConfigManager configManager)
-	{
-		if (playerQuests != null)
-		{
-			String currentStateString = configManager.getRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, playerQuests.getConfigValue());
-			try
-			{
-				int currentState = Integer.parseInt(currentStateString);
-				if (currentState == 0) return QuestState.NOT_STARTED;
-				if (currentState >= completeValue) return QuestState.FINISHED;
-				return QuestState.IN_PROGRESS;
-
-			}
-			catch (NumberFormatException err)
-			{
-				configManager.setRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, playerQuests.getConfigValue(), "0");
-				return QuestState.NOT_STARTED;
-			}
-		}
-		return getState(client);
-	}
 	private QuestState getQuestState(Client client)
 	{
 		client.runScript(ScriptID.QUEST_STATUS_GET, id);
@@ -900,15 +799,6 @@ public enum QuestHelperQuest
 		if (id != -1)
 		{
 			return getQuestState(client);
-		}
-
-		if (skill != null)
-		{
-			if (client.getRealSkillLevel(skill) >= completeValue)
-			{
-				return QuestState.FINISHED;
-			}
-			return QuestState.IN_PROGRESS;
 		}
 
 		if (getVar(client) == -1)
@@ -958,17 +848,8 @@ public enum QuestHelperQuest
 		return null;
 	}
 
-	public static List<QuestHelper> getQuestHelpers(boolean includeDeveloperQuests)
+	public static List<QuestHelper> getQuestHelpers()
 	{
-		List<QuestHelper> helpers = new ArrayList<>();
-		for (QuestHelperQuest questHelperQuest : QuestHelperQuest.values())
-		{
-			if (questHelperQuest.isDeveloperQuest() && !includeDeveloperQuests) {
-				continue;
-			}
-
-			helpers.add(questHelperQuest.questHelper);
-		}
-		return helpers;
+		return Arrays.stream(values()).map(QuestHelperQuest::getQuestHelper).collect(Collectors.toList());
 	}
 }

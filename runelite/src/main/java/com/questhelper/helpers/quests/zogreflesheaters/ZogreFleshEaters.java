@@ -88,7 +88,8 @@ public class ZogreFleshEaters extends BasicQuestHelper
 		steps.put(2, talkToGuard);
 
 		ConditionalStep explore = new ConditionalStep(this, climbBarricade);
-		explore.addStep(new Conditions(hasOrShownHamBook, hasOrShownNecroBook, hasOrShownSignedPortrait), bringSignedPortraitToZavistic);
+		explore.addStep(new Conditions(hasOrShownHamBook, hasOrShownNecroBook, hasOrShownSignedPortrait,
+			new Conditions(LogicType.OR, tankard, shownTankard)), bringSignedPortraitToZavistic);
 		explore.addStep(new Conditions(hasOrShownHamBook, hasOrShownNecroBook, goodPort, usedTankardOnBartender), usePortraitOnBartender);
 		explore.addStep(new Conditions(tankard, hasOrShownHamBook, hasOrShownNecroBook, goodPort), useTankardOnBartender);
 		explore.addStep(new Conditions(tankard, atSith, hasOrShownHamBook, hasOrShownNecroBook, papyrus), usePapyrusOnSith);
@@ -105,7 +106,7 @@ public class ZogreFleshEaters extends BasicQuestHelper
 		explore.addStep(new Conditions(inTombF2, tankard, tornPage, searchedCoffin), useKnifeOnCoffin);
 		explore.addStep(new Conditions(inTombF2, tankard, tornPage), searchCoffin);
 		explore.addStep(new Conditions(inTombF2, tankard), searchLectern);
-		explore.addStep(new Conditions(inTombF2, backpack), openBackpack);
+		explore.addStep(backpack, openBackpack);
 		explore.addStep(inTombF2, searchSkeleton);
 		explore.addStep(inSurface, goDownStairs);
 		steps.put(3, explore);
@@ -284,7 +285,7 @@ public class ZogreFleshEaters extends BasicQuestHelper
 		usePortraitOnBartender.addIcon(ItemID.ZOGRE_SITHIK_PORTRAIT_GOOD);
 
 		bringSignedPortraitToZavistic = new NpcStep(this, NpcID.ZOGRE_HUMAN_ZAVISTIC_RARVE, new WorldPoint(2598, 3087, 0),
-			"Bring the books and signed portrait to Zavistic Rarve at the Yanille Wizards' Guild. If you don't have 66 Magic, ring the bell outside the guild.", signedPort, hamBook, necroBook);
+			"Show the remaining books, tankard and signed portrait to Zavistic Rarve. If you don't have 66 Magic, ring the bell outside the guild.", signedPort, hamBook, necroBook, tankard);
 		bringSignedPortraitToZavistic.addDialogStep("I'm here about the sicks...err Zogres");
 		bringSignedPortraitToZavistic.addDialogStep("I have some items that I'd like you to look at.");
 

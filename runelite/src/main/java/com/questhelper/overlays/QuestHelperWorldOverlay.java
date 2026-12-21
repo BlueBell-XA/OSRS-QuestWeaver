@@ -81,13 +81,6 @@ public class QuestHelperWorldOverlay extends Overlay
 			}
 		}
 
-		if (!plugin.isInCutscene())
-		{
-			plugin.getBackgroundHelpers().forEach((name, questHelper) -> questHelper.getCurrentStep().makeWorldOverlayHint(graphics, plugin));
-
-			plugin.getRuneliteObjectManager().makeWorldOverlayHint(graphics);
-		}
-
 		return null;
 	}
 }

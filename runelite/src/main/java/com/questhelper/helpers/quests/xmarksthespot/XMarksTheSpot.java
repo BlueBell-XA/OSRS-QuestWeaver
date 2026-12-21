@@ -169,7 +169,7 @@ public class XMarksTheSpot extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("300 Exp. Lamp (Any Skill)", ItemID.THOSF_REWARD_LAMP, 1),
+			new ItemReward("300 Exp. Lamp (Any Skill)", ItemID.CLUEQUEST_LAMP, 1),
 			new ItemReward("Coins", ItemID.COINS, 200),
 			new ItemReward("A Beginner Clue Scroll", ItemID.TRAIL_CLUE_BEGINNER, 1)
 		);

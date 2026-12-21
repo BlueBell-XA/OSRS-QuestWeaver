@@ -28,10 +28,13 @@ import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.AbstractRequirement;
+import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.NpcCondition;
 import com.questhelper.requirements.item.ItemRequirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
 import static com.questhelper.requirements.util.LogicHelper.or;
+import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
@@ -54,6 +57,23 @@ import net.runelite.api.gameval.VarbitID;
 
 public class DemonSlayer extends BasicQuestHelper
 {
+	public enum KeyRoute { ROVIN, PRYSIN, TRAIBORN }
+
+	private KeyRoute preferredKey;
+
+	public void setPreferredKey(KeyRoute key)
+	{
+		preferredKey = key;
+	}
+
+	private Requirement prefers(KeyRoute key)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return preferredKey == key; }
+			@Override public String getDisplayText() { return "Selected Silverlight key"; }
+		};
+	}
 	// Required items
 	ItemRequirement bucketOfWaterOptional;
 	ItemRequirement bones;
@@ -146,7 +166,8 @@ public class DemonSlayer extends BasicQuestHelper
 	{
 		bucket = new ItemRequirement("Bucket", ItemID.BUCKET_EMPTY).isNotConsumed();
 		bucket.setHighlightInInventory(true);
-		bucketOfWater = new ItemRequirement("Bucket of water", ItemID.BUCKET_WATER);
+		bucketOfWater = new ItemRequirement("Container of water", ItemID.BUCKET_WATER);
+		bucketOfWater.addAlternates(ItemID.JUG_WATER, ItemID.BOWL_WATER, ItemID.VIAL_WATER);
 		bucketOfWater.setHighlightInInventory(true);
 		key1 = new ItemRequirement("Silverlight key", ItemID.SILVERLIGHT_KEY_2);
 		key2 = new ItemRequirement("Silverlight key", ItemID.SILVERLIGHT_KEY_3);
@@ -171,7 +192,7 @@ public class DemonSlayer extends BasicQuestHelper
 		inVarrockSewer = new ZoneRequirement(varrockSewer);
 		inTowerFloor1 = new ZoneRequirement(towerFloor1);
 		// 2568 going to 2 means you've taken the key, thus the key won't be there to be picked up should the key be deleted
-		hasPouredWaterIntoDrain = new VarbitRequirement(VarbitID.DELRITH_DRAIN_KEY, 1);
+		hasPouredWaterIntoDrain = new VarbitRequirement(VarbitID.DELRITH_DRAIN_KEY, 1, Operation.GREATER_EQUAL);
 		obtainedSilverlight = new VarbitRequirement(VarbitID.DELRITH_SILVERLIGHT_CASE, 1);
 		delrithNearby = new NpcCondition(NpcID.DELRITH);
 		delrithWeakenedNearby = new NpcCondition(NpcID.DELRITH_WEAKENED);
@@ -283,6 +304,9 @@ public class DemonSlayer extends BasicQuestHelper
 
 		var getKeys = new ConditionalStep(this, getFirstKey);
 		getKeys.addStep(obtainedSilverlight, goAndKillDelrith);
+		getKeys.addStep(prefers(KeyRoute.ROVIN), getFirstKey);
+		getKeys.addStep(prefers(KeyRoute.PRYSIN), getSecondKey);
+		getKeys.addStep(prefers(KeyRoute.TRAIBORN), getThirdKey);
 		getKeys.addStep(and(key1, key2, key3), returnToPrysin);
 		getKeys.addStep(and(key1, key2), getThirdKey);
 		getKeys.addStep(key1, getSecondKey);
@@ -331,7 +355,7 @@ public class DemonSlayer extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("1,000 XP Combat Lamp claimable from Aris", ItemID.THOSF_REWARD_LAMP, 2),
+			new ItemReward("1,000 XP combat lamp claimable from Aris", ItemID.DEMON_SLAYER_LAMP, 2),
 			new ItemReward("Silverlight", ItemID.SILVERLIGHT, 1)
 		);
 	}

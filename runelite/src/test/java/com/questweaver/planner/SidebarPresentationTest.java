@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import net.runelite.api.Client;
@@ -38,6 +39,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
+import net.runelite.client.util.Filepath;
 import org.junit.jupiter.api.Test;
 
 class SidebarPresentationTest
@@ -45,13 +47,41 @@ class SidebarPresentationTest
 	@Test
 	void routeDistinguishesLiveProgressFromPlayerSkips()
 	{
-		var live = LumbridgeTrip.remaining(QuestState.IN_PROGRESS, QuestState.NOT_STARTED, 0);
-		var filtered = LumbridgeTrip.remaining(QuestState.IN_PROGRESS, QuestState.NOT_STARTED, HELP_FRED.skipBit());
-		var route = TripPresentation.route(live, filtered, HELP_FRED.skipBit());
-		assertEquals(RouteState.DONE, route.get(0).getState());
+		var live = LumbridgeTrip.chains(QuestState.IN_PROGRESS, QuestState.NOT_STARTED, QuestState.FINISHED, 0, false, false, Set.of());
+		var filtered = List.of(FINISH_COOK);
+		String missingKourend = "Finish Client of Kourend.";
+		var gated = new TreeMap<>(Map.of(TALE_START, missingKourend, TALE_REPORT, missingKourend));
+		var route = TripPresentation.route(live, filtered, Set.of(HELP_FRED), gated);
+		assertEquals(3, route.size());
+		assertEquals(RouteState.CURRENT, route.get(0).getState());
+		assertTrue(route.stream().noneMatch(stop -> stop.getQuest() == RUNE_MYSTERIES));
 		assertEquals(RouteState.SKIPPED, route.get(1).getState());
-		assertEquals(RouteState.CURRENT, route.get(2).getState());
+		assertEquals(new RouteStop(TALE_OF_THE_RIGHTEOUS, TALE_START.title + " · " + missingKourend, RouteState.LOCKED),
+			route.get(2));
+		assertEquals(RouteState.CURRENT, route.stream().filter(stop -> stop.getTitle().equals(FINISH_COOK.title))
+			.findFirst().orElseThrow().getState());
 		assertEquals("Lumbridge mill · floor 2", TripPresentation.location(FINISH_COOK, new WorldPoint(3166, 3305, 2)));
+	}
+
+	@Test
+	void tutorialCurrentStepRendersWithoutPackingAndUsesObservedQuestPoints() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			var fixture = new SidebarFixture();
+			var lesson = new CurrentAction(LEARNING_THE_ROPES, "Finish the Magic lesson.", "Tutorial Island");
+			var remaining = List.of(new RouteStop(LEARNING_THE_ROPES, "Finish the Magic lesson", RouteState.CURRENT));
+			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "", lesson, remaining, null, null,
+				true, false, false, false, false, false, List.of(), new QuestPointProgress(0, 357), Set.of()));
+			fixture.layout(225, 630);
+			assertTrue(activeText(fixture.sidebar).contains("Finish the Magic lesson"));
+			assertTrue(activeText(fixture.sidebar).contains("0 / 357 quest points"));
+			assertFalse(activeText(fixture.sidebar).contains("Pack for this trip"));
+
+			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "", lesson, remaining, null, null,
+				true, false, false, false, false, false, List.of(), new QuestPointProgress(1, 357), Set.of()));
+			assertTrue(activeText(fixture.sidebar).contains("1 / 357 quest points"));
+			fixture.capture("tutorial", 225, 400);
+		});
 	}
 
 	@Test
@@ -119,7 +149,7 @@ class SidebarPresentationTest
 			fixture.layout(190, 730);
 			fixture.assertLayout();
 			var text = activeText(fixture.sidebar);
-			assertTrue(text.indexOf("Pack for Lumbridge") < text.indexOf("TRIP PAUSED"));
+			assertTrue(text.indexOf("Pack for this trip") < text.indexOf("TRIP PAUSED"));
 			assertTrue(text.contains("Free ") && text.contains("Bank data is loading"));
 			fixture.capture("paused-bank", 190, 835);
 
@@ -127,14 +157,14 @@ class SidebarPresentationTest
 				new RouteStop(THE_HEART_OF_DARKNESS, "The Heart of Darkness · Return with the supplies", RouteState.UPCOMING)));
 			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "",
 				new CurrentAction(THE_PATH_OF_GLOUPHRIE, "Return to the highlighted target.", "Tree Gnome Stronghold"),
-				largeRoute, new Packing(null, BankState.STALE, false, 0, null), forecast(), true, false, false, false, false));
+				largeRoute, new Packing(null, BankState.STALE, false, 0, null), forecast(), true, false, false, false, false, false));
 			fixture.layout(190, 640);
 			fixture.assertLayout();
 			assertTrue(scroll.getVerticalScrollBar().getMaximum() > 1_000);
 			assertTrue(activeText(fixture.sidebar).contains("Waiting for inventory data."));
 
 			fixture.trip.update(new TripPresentation("fixture", Phase.COMPLETE, "", null,
-				TripPresentation.route(List.of(), List.of(), 0), null, null, true, false, false, false, false));
+				TripPresentation.route(List.of(), List.of(), Set.of()), null, null, true, false, false, false, false, false));
 			fixture.layout(190, 420);
 			fixture.assertLayout();
 			assertTrue(activeText(fixture.sidebar).contains("TRIP COMPLETE"));
@@ -179,10 +209,10 @@ class SidebarPresentationTest
 		var remaining = List.of(HELP_FRED, FINISH_COOK);
 		return new TripPresentation("fixture", phase, "",
 			new CurrentAction(SHEEP_SHEARER, "Talk to Fred the Farmer to start Sheep Shearer.", "Lumbridge farm"),
-			TripPresentation.route(remaining, remaining, 0),
+			TripPresentation.route(List.of(remaining), remaining, Set.of()),
 			new Packing(pack, overfull ? BankState.LOADING : bankOpen ? BankState.LIVE : BankState.STALE,
 				bankOpen, inventory.size(), 0),
-			forecast(), phase == Phase.GUIDING, false, false, false, false);
+			forecast(), phase == Phase.GUIDING, false, false, false, false, false, List.of(), new QuestPointProgress(18, 357), Set.of());
 	}
 
 	private static void mountExampleGuide(SidebarFixture fixture)
@@ -225,7 +255,7 @@ class SidebarPresentationTest
 			when(plugin.getConfigManager()).thenReturn(config);
 			when(client.getWorldType()).thenReturn(EnumSet.noneOf(WorldType.class));
 			sidebar = new QuestHelperPanel(plugin, manager, config);
-			trip = new TripController(client, mock(ClientThread.class), config, manager).panel();
+			trip = new TripController(client, mock(ClientThread.class), config, manager, mock(Filepath.class)).panel();
 			trip.useGameIcons(null, plugin.skillIconManager, null, sidebar::repaint);
 			sidebar.setTripPanel(trip);
 			sidebar.refresh(List.of(guide(COOKS_ASSISTANT), guide(SHEEP_SHEARER), guide(THE_HEART_OF_DARKNESS),

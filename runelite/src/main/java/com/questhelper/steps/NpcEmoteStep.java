@@ -29,7 +29,6 @@ import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.steps.emote.QuestEmote;
 import com.questhelper.steps.overlay.IconOverlay;
-import net.runelite.api.ScriptID;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
@@ -39,7 +38,6 @@ import java.awt.image.BufferedImage;
 
 public class NpcEmoteStep extends NpcStep
 {
-	private boolean hasScrolled;
 	private final QuestEmote emote;
 
 	public NpcEmoteStep(QuestHelper questHelper, int npcID, QuestEmote emote, WorldPoint worldPoint, String text, Requirement... requirements)
@@ -81,13 +79,10 @@ public class NpcEmoteStep extends NpcStep
 			return;
 		}
 
-		Widget finalEmoteWidget = null;
-
 		for (Widget emoteWidget : emoteContainer.getDynamicChildren())
 		{
 			if (emoteWidget.getSpriteId() == emote.getSpriteId())
 			{
-				finalEmoteWidget = emoteWidget;
 
 				graphics.setColor(new Color(questHelper.getConfig().targetOverlayColor().getRed(),
 					questHelper.getConfig().targetOverlayColor().getGreen(),
@@ -97,30 +92,5 @@ public class NpcEmoteStep extends NpcStep
 				graphics.draw(emoteWidget.getBounds());
 			}
 		}
-		if (!hasScrolled)
-		{
-			hasScrolled = true;
-			scrollToWidget(finalEmoteWidget);
-		}
-	}
-
-	void scrollToWidget(Widget widget)
-	{
-		final Widget parent = client.getWidget(InterfaceID.Emote.CONTENTS);
-
-		if (widget == null || parent == null)
-		{
-			return;
-		}
-
-		final int newScroll = Math.max(0, Math.min(parent.getScrollHeight(),
-			(widget.getRelativeY() + widget.getHeight() / 2) - parent.getHeight() / 2));
-
-		client.runScript(
-			ScriptID.UPDATE_SCROLLBAR,
-			InterfaceID.Emote.SCROLLBAR,
-			InterfaceID.Emote.CONTENTS,
-			newScroll
-		);
 	}
 }

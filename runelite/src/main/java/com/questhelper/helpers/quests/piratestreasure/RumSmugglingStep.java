@@ -52,6 +52,27 @@ import net.runelite.api.gameval.ObjectID;
 
 public class RumSmugglingStep extends ConditionalStep
 {
+	public enum PlanningProgress
+	{
+		UNKNOWN, SAIL, BUY, JOB, STASH, FILL, REPORT, RETURN, APRON, SHOP, DELIVER
+	}
+
+	public PlanningProgress planningProgress()
+	{
+		QuestStep active = getActiveStep();
+		if (active == goToKaramja) return PlanningProgress.SAIL;
+		if (active == talkToZambo) return PlanningProgress.BUY;
+		if (active == talkToLuthas) return PlanningProgress.JOB;
+		if (active == addRumToCrate) return PlanningProgress.STASH;
+		if (active == addBananasToCrate) return PlanningProgress.FILL;
+		if (active == talkToLuthasAgain) return PlanningProgress.REPORT;
+		if (active == talkToCustomsOfficer) return PlanningProgress.RETURN;
+		if (active == getWhiteApron) return PlanningProgress.APRON;
+		if (active == getRumFromCrate) return PlanningProgress.SHOP;
+		if (active == bringRumToRedbeard) return PlanningProgress.DELIVER;
+		return PlanningProgress.UNKNOWN;
+	}
+
 	private final PiratesTreasure pt;
 
 	// Zones

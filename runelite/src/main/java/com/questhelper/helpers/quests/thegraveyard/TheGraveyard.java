@@ -29,9 +29,11 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
+import com.questhelper.requirements.item.ItemOnTileRequirement;
 import com.questhelper.requirements.npc.NpcRequirement;
 import com.questhelper.requirements.player.InInstanceRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
@@ -50,6 +52,7 @@ import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.ConditionalStep;
 import com.questhelper.steps.DetailedQuestStep;
 import com.questhelper.steps.DigStep;
+import com.questhelper.steps.ItemStep;
 import com.questhelper.steps.NpcStep;
 import com.questhelper.steps.ObjectStep;
 import com.questhelper.steps.QuestStep;
@@ -58,6 +61,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -254,6 +259,31 @@ public class TheGraveyard extends BasicQuestHelper
 	private ItemRequirement food;
 	private ItemRequirement prayerPotions;
 	private ItemRequirement escapeTeleport;
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String... checkpoints)
+	{
+		var choices = Set.of(checkpoints);
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return tripCheckpoint != null && choices.contains(tripCheckpoint);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Follow the current QuestWeaver checkpoint";
+			}
+		};
+	}
 
 	@Override
 	protected void setupZones()
@@ -434,11 +464,22 @@ public class TheGraveyard extends BasicQuestHelper
 		var digNextToWindsweptTree = DigStep.withCustomSpadeRequirement(this, new WorldPoint(2748, 3732, 0), "Dig next to the windswept tree near the entrance to Keldagrim and enter the Brine Rat Cavern.", spade);
 		digNextToWindsweptTree.setWhenToHighlight(DigStep.WhenToHighlight.OnTile);
 		var searchPainting = new ObjectStep(this, ObjectID.OLAF2_SKULL_PUZZLE_WALL, new WorldPoint(2707, 10147, 0), "Search the picture wall in the north room.");
-		var openGate = new ObjectStep(this, ObjectID.OLAF2_RUSTY_GATE_PUZZLE, new WorldPoint(2725, 10168, 0), "Open the gate on the walkway.");
+		var key = new ItemRequirement("Shaped gate key", ItemID.OLAF2_GATE_KEY_1);
+		key.addAlternates(ItemID.OLAF2_GATE_KEY_2, ItemID.OLAF2_GATE_KEY_3, ItemID.OLAF2_GATE_KEY_4, ItemID.OLAF2_GATE_KEY_5);
+		var openGate = new ObjectStep(this, ObjectID.OLAF2_RUSTY_GATE_PUZZLE, new WorldPoint(2725, 10168, 0),
+			"Open the gate on the walkway and select the keyhole that matches the shape of your key.", key);
+		var killSkeletonForKey = new NpcStep(this, new int[]{NpcID.OLAF2_UNDEAD_VIKING_LVL40, NpcID.OLAF2_UNDEAD_VIKING_LVL40_B,
+			NpcID.OLAF2_UNDEAD_VIKING_LVL40_C, NpcID.OLAF2_UNDEAD_VIKING_LVL50, NpcID.OLAF2_UNDEAD_VIKING_LVL50_B,
+			NpcID.OLAF2_UNDEAD_VIKING_LVL50_C, NpcID.OLAF2_UNDEAD_VIKING_LVL60, NpcID.OLAF2_UNDEAD_VIKING_LVL60_B,
+			NpcID.OLAF2_UNDEAD_VIKING_LVL60_C}, new WorldPoint(2727, 10141, 0), "Defeat a skeleton Fremennik for a shaped key.", true);
+		var pickUpKey = new ItemStep(this, "Pick up the shaped key.", key);
+		digNextToWindsweptTree.addSubSteps(killSkeletonForKey, pickUpKey);
 		var searchChest = new ObjectStep(this, ObjectID.OLAF2_CHEST_CLOSED, new WorldPoint(2740, 10164, 0), "Search the chest in the wreck for the parchment.");
 		searchChest.addAlternateObjects(ObjectID.OLAF2_CHEST_OPEN);
 		cGetParchment = new ConditionalStep(this, digNextToWindsweptTree, "Re-obtain Olaf's parchment from the brine rat cavern.");
 		cGetParchment.addStep(inThirdArea, searchChest);
+		cGetParchment.addStep(and(or(inFirstArea, inSecondArea), not(key), new ItemOnTileRequirement(key)), pickUpKey);
+		cGetParchment.addStep(and(or(inFirstArea, inSecondArea), not(key), tripChooses("GY_KEY", "GY_COAST_KEY")), killSkeletonForKey);
 		cGetParchment.addStep(inSecondArea, openGate);
 		cGetParchment.addStep(inFirstArea, searchPainting);
 
@@ -707,6 +748,7 @@ public class TheGraveyard extends BasicQuestHelper
 		// [2026-11-28T14:03:53Z 1010] varbit GRAVEYARD_RETRIEVE_PARCHMENT (16960) 0 -> 1
 
 		var cTalkToVolf = new ConditionalStep(this, cGetParchment);
+		cTalkToVolf.addStep(tripChooses("GY_OLAF"), talkToOlafToStartQuest);
 		cTalkToVolf.addStep(olafsParchment, talkToVolf);
 		steps.put(6, cTalkToVolf);
 
@@ -776,7 +818,11 @@ public class TheGraveyard extends BasicQuestHelper
 		// 20 -> 21 -> 22 after finishing dialogue with the skeletons, before the actual combat
 		steps.put(21, cWeissmere4);
 		steps.put(22, cWeissmere4);
-		steps.put(23, cWeissmere4);
+		var waitForReturn = new DetailedQuestStep(this, "Finish the scene with Volf to return to Rellekka.");
+		killSkeletonFremenniks.addSubSteps(waitForReturn);
+		steps.put(23, waitForReturn);
+		steps.put(24, waitForReturn);
+		steps.put(25, waitForReturn);
 
 		// 22 -> 23 after killing enough skeletons
 		// TODO: can you break this cutscene?
@@ -785,22 +831,32 @@ public class TheGraveyard extends BasicQuestHelper
 		steps.put(26, talkToBrundtAfterFirstWeissmereVisit);
 
 		// 26 -> 28 after talking to Brundt and getting the logbook back
-		steps.put(28, readTheCaptainsLog);
+		steps.put(28, supplyRecovery(readTheCaptainsLog));
 
 		// 28 -> 30 after reading the captain's log
-		steps.put(30, talkToBrundtAfterReadingTheCaptainsLog);
+		steps.put(30, supplyRecovery(talkToBrundtAfterReadingTheCaptainsLog));
 
 		// 30 -> 32: talked to brundt, he told us to talk to Fossegrimen.
-		steps.put(32, talkToFossegrimen);
+		steps.put(32, supplyRecovery(talkToFossegrimen));
 
 		// 32 -> 34 after talking to fossegrimen and being told to subdue the spirit again
-		steps.put(34, talkToFossegrimen);
+		steps.put(34, supplyRecovery(talkToFossegrimen));
 		// 34 -> 36 after asking fossegrimen how to stop raeun and being informed about how to make the stakes
 
 		var cMakeStakes = new ConditionalStep(this, talkToBrundtForANewCaptainsLog);
 		// NOTE: If a user makes one, infuses it, it can be spaghetti. Assume user makes all stakes first. If a user deposits some stakes, it will be messed up. It should recover once the user has everything they need though
 
 		cMakeStakes.addStep(inCutscene, talkToFossegrimenInCutscene);
+		cMakeStakes.addStep(tripChooses("GY_ENCHANT_LOG"), talkToFossegrimenEnchantLog);
+		cMakeStakes.addStep(tripChooses("GY_CARVE"), makeStakes);
+		cMakeStakes.addStep(tripChooses("GY_ESSENCE"), makeSoulEssence);
+		var astralInfuse = new ObjectStep(this, ObjectID.ASTRAL_ALTAR, new WorldPoint(2158, 3864, 0),
+			"Combine the soul essence and basic stakes at the Astral Altar.");
+		infuseStakesEnterFireAltar.addSubSteps(astralInfuse);
+		cMakeStakes.addStep(tripChooses("GY_ASTRAL"), astralInfuse);
+		cMakeStakes.addStep(and(tripChooses("GY_FIRE"), inFireAltarRegion), infuseStakes2_06);
+		cMakeStakes.addStep(tripChooses("GY_FIRE"), infuseStakesEnterFireAltar);
+		cMakeStakes.addStep(tripChooses("GY_ENCHANT"), enchantStakes_06);
 
 		// 5. Return to Brundt!
 		cMakeStakes.addStep(arcticPineStakeEnchanted, talkToBrundtWithEnchantedStakes);
@@ -831,15 +887,15 @@ public class TheGraveyard extends BasicQuestHelper
 		cMakeStakes.addStep(and(captainsLogEnchanted, not(soulEssence)), makeSoulEssence);
 		cMakeStakes.addStep(captainsLog, talkToFossegrimenEnchantLog);
 
-		steps.put(36, cMakeStakes);
-		steps.put(38, cMakeStakes);
-		steps.put(40, cMakeStakes);
-		steps.put(42, cMakeStakes);
+		steps.put(36, supplyRecovery(cMakeStakes));
+		steps.put(38, supplyRecovery(cMakeStakes));
+		steps.put(40, supplyRecovery(cMakeStakes));
+		steps.put(42, supplyRecovery(cMakeStakes));
 
 		// 42 -> 43: shown Brundt the enchanted stakes. time to sail across the seas and die
 		// TODO: New section, require combat equipment & food, and a teleport to scape
 
-		steps.put(43, talkToWarriorInRellekkaToSailToWeissmere);
+		steps.put(43, resupplyStakes(talkToWarriorInRellekkaToSailToWeissmere, cMakeStakes));
 
 		// 43 -> 47: arrived in weissmere
 
@@ -904,19 +960,27 @@ public class TheGraveyard extends BasicQuestHelper
 		cPlantStakes.addStep(and(or(needToStake6), atStake6), stake6Plant);
 		cPlantStakes.addStep(and(or(needToStake6), inWeissmereCave), stake6Hop4);
 
-		steps.put(47, cPlantStakes);
+		steps.put(47, resupplyStakes(cPlantStakes, cMakeStakes));
 
 		// lol
 		// [2026-12-08T22:11:25Z 10515] varbit GRAVEYARD (16952) 47 -> 56
 
-		steps.put(56, cPlantLastStake);
+		steps.put(56, resupplyStakes(cPlantLastStake, cMakeStakes));
 
 		steps.put(58, cFightRaeun);
 
 		// After killing the boss:
 		// [2026-12-09T18:32:06Z 1829] varbit GRAVEYARD_VOLF_TREASURE (16961) 0 -> 1
 		// [2026-12-09T18:32:06Z 1829] varbit GRAVEYARD (16952) 58 -> 60
-		steps.put(60, returnToBrundt);
+		var returnAfterRaeun = new ConditionalStep(this, returnToBrundt);
+		var leavePrison = new DetailedQuestStep(this, "Return to the Weissmere dock or use a teleport to leave the Prison of Ræun.");
+		var returnBoat = new NpcStep(this, NpcID.GRAVEYARD_WARBAND_DOCK_NPC_POST,
+			new WorldPoint(2754, 3968, 0), "Ask the Fremennik warrior to sail back to Rellekka.");
+		returnBoat.addAlternateNpcs(NpcID.GRAVEYARD_WARBAND_DOCK_NPC);
+		returnToBrundt.addSubSteps(leavePrison, returnBoat);
+		returnAfterRaeun.addStep(and(tripChooses("GY_RETURN"), inWeissmereCave), leavePrison);
+		returnAfterRaeun.addStep(inWeissmereTopLevel, returnBoat);
+		steps.put(60, returnAfterRaeun);
 
 		// 60 -> 62: after talking to Brundt about Ræun's "subduing"
 		steps.put(62, talkToOlafTheBard);
@@ -931,6 +995,21 @@ public class TheGraveyard extends BasicQuestHelper
 		steps.put(66, talkToBrundtAfterVision);
 
 		return steps;
+	}
+
+	private QuestStep supplyRecovery(QuestStep fallback)
+	{
+		var recovery = new ConditionalStep(this, fallback);
+		recovery.addStep(tripChooses("GY_LOG_REPLACE"), talkToBrundtForANewCaptainsLog);
+		return recovery;
+	}
+
+	private QuestStep resupplyStakes(QuestStep fallback, QuestStep makeStakesStep)
+	{
+		var recovery = new ConditionalStep(this, fallback);
+		recovery.addStep(tripChooses("GY_LOG_REPLACE"), talkToBrundtForANewCaptainsLog);
+		recovery.addStep(tripChooses("GY_ENCHANT_LOG", "GY_CARVE", "GY_ESSENCE", "GY_FIRE", "GY_ASTRAL", "GY_ENCHANT"), makeStakesStep);
+		return recovery;
 	}
 
 	@Override

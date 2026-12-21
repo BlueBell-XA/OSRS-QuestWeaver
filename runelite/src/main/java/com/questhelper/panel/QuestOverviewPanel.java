@@ -45,7 +45,6 @@ import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import com.questweaver.planner.JusticiarTheme;
-import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.SwingUtil;
 import org.apache.commons.lang3.StringUtils;
@@ -106,7 +105,7 @@ public class QuestOverviewPanel extends JPanel
 
 	static
 	{
-		HCW_RESET_ICON = Icon.HCW_RESET.getIcon(img -> ImageUtil.resizeImage(img, 16, 16));
+		HCW_RESET_ICON = Icon.HCW_RESET.getIcon();
 	}
 
 	public QuestOverviewPanel(QuestWeaverPlugin questHelperPlugin, QuestManager questManager)

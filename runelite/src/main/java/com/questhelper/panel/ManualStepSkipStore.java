@@ -1,11 +1,10 @@
 package com.questhelper.panel;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.JsonObject;
 import com.questhelper.QuestHelperConfig;
 import net.runelite.client.config.ConfigManager;
 
-import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -15,10 +14,6 @@ import java.util.Map;
  */
 public final class ManualStepSkipStore
 {
-	private static final Type MAP_TYPE = new TypeToken<Map<String, Boolean>>()
-	{
-	}.getType();
-
 	private ManualStepSkipStore()
 	{
 	}
@@ -49,25 +44,37 @@ public final class ManualStepSkipStore
 			return new HashMap<>();
 		}
 		String ck = configKeyForQuest(displayedQuestName);
+		// A legacy guide skip without a profile cannot be attributed to the signed-in player.
 		String raw = cm.getRSProfileConfiguration(QuestHelperConfig.QUEST_HELPER_GROUP, ck);
-		if ((raw == null || raw.isBlank()) && cm.getRSProfileKey() != null)
-		{
-			String legacy = cm.getConfiguration(QuestHelperConfig.QUEST_HELPER_GROUP, ck);
-			if (legacy != null && !legacy.isBlank())
-			{
-				cm.setRSProfileConfiguration(QuestHelperConfig.QUEST_HELPER_GROUP, ck, legacy);
-				cm.unsetConfiguration(QuestHelperConfig.QUEST_HELPER_GROUP, ck);
-				raw = legacy;
-			}
-		}
 		if (raw == null || raw.isBlank())
 		{
 			return new HashMap<>();
 		}
 		try
 		{
-			Map<String, Boolean> m = gson.fromJson(raw, MAP_TYPE);
-			return m != null ? new HashMap<>(m) : new HashMap<>();
+			JsonObject stored = gson.fromJson(raw, JsonObject.class);
+			Map<String, Boolean> skips = new HashMap<>();
+			if (stored == null)
+			{
+				return skips;
+			}
+			for (var entry : stored.entrySet())
+			{
+				var value = entry.getValue();
+				if (value.isJsonNull())
+				{
+					skips.put(entry.getKey(), null);
+					continue;
+				}
+				// Older Gson saves use the same object shape and may contain string booleans.
+				var flag = value.getAsJsonPrimitive();
+				if (!flag.isBoolean() && !flag.isString())
+				{
+					return new HashMap<>();
+				}
+				skips.put(entry.getKey(), flag.getAsBoolean());
+			}
+			return skips;
 		}
 		catch (RuntimeException e)
 		{
@@ -97,7 +104,9 @@ public final class ManualStepSkipStore
 		}
 		else
 		{
-			cm.setRSProfileConfiguration(QuestHelperConfig.QUEST_HELPER_GROUP, ck, gson.toJson(map));
+			var stored = new JsonObject();
+			map.forEach(stored::addProperty);
+			cm.setRSProfileConfiguration(QuestHelperConfig.QUEST_HELPER_GROUP, ck, gson.toJson(stored));
 		}
 	}
 

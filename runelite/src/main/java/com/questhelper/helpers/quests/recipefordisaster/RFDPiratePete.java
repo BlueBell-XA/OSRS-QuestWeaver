@@ -65,7 +65,7 @@ public class RFDPiratePete extends BasicQuestHelper
 
 	WeightRequirement canSwim;
 
-	Requirement inDiningRoom, askedCookOptions, inUnderWater, hasEnoughRocks, hasCrabMeat, hasKelp, walkingUnderwater;
+	Requirement inDiningRoom, askedCookOptions, inUnderWater, hasEnoughRocks, hasCrabMeat, hasKelp, walkingUnderwater, divingGear;
 
 	QuestStep enterDiningRoom, inspectPete, enterKitchen, usePestleOnCod, useKnifeOnBread, talkToMurphy, talkToMurphyAgain, goDiving,
 		pickKelp, talkToNung, pickUpRocks, enterCave, killMudksippers5, returnToNung, talkToNungAgain, giveNungWire, killCrab, grindKelp, grindCrab, climbAnchor,
@@ -93,7 +93,9 @@ public class RFDPiratePete extends BasicQuestHelper
 		steps.put(10, goTalkToCook);
 		steps.put(20, goTalkToCook);
 
-		steps.put(30, talkToMurphyAgain);
+		ConditionalStep getDivingGear = new ConditionalStep(this, talkToMurphyAgain);
+		getDivingGear.addStep(divingGear, goDiving);
+		steps.put(30, getDivingGear);
 
 		ConditionalStep goTalkToNung = new ConditionalStep(this, goDiving);
 		goTalkToNung.addStep(new Conditions(hasKelp, inUnderWater), talkToNung);
@@ -125,6 +127,8 @@ public class RFDPiratePete extends BasicQuestHelper
 		goLearnHowToMakeFishCake.addStep(new Conditions(hasKelp, hasCrabMeat, inUnderWater), climbAnchor);
 		goLearnHowToMakeFishCake.addStep(new Conditions(hasKelp, inUnderWater, hasEnoughRocks), killCrab);
 		goLearnHowToMakeFishCake.addStep(new Conditions(hasKelp, inUnderWater), pickUpRocksAgain);
+		goLearnHowToMakeFishCake.addStep(new Conditions(groundKelpHighlighted, groundCrabMeatHighlighted, groundCod, breadcrumbs,
+			new VarbitRequirement(VarbitID._100_PIRATE_QUEST_VAR, Operation.GREATER_EQUAL, 100, "Learn the fishcake recipe")), useCrabOnKelp);
 		goLearnHowToMakeFishCake.addStep(new Conditions(groundKelpHighlighted, groundCrabMeatHighlighted, groundCod, breadcrumbs), talkToCookAgain);
 		goLearnHowToMakeFishCake.addStep(new Conditions(groundKelpHighlighted, groundCrabMeatHighlighted, groundCod), useKnifeOnBread);
 		goLearnHowToMakeFishCake.addStep(new Conditions(groundKelpHighlighted, groundCrabMeatHighlighted), usePestleOnCod);
@@ -134,11 +138,7 @@ public class RFDPiratePete extends BasicQuestHelper
 		steps.put(80, goLearnHowToMakeFishCake);
 		steps.put(90, goLearnHowToMakeFishCake);
 
-		ConditionalStep savePete = new ConditionalStep(this, useCrabOnKelp);
-		savePete.addStep(new Conditions(fishCake, inDiningRoom), useCakeOnPete);
-		savePete.addStep(new Conditions(fishCake.alsoCheckBank()), enterDiningRoomAgain);
-		savePete.addStep(new Conditions(rawFishCake), cookCake);
-		steps.put(100, savePete);
+		steps.put(100, goLearnHowToMakeFishCake);
 
 		return steps;
 	}
@@ -146,7 +146,7 @@ public class RFDPiratePete extends BasicQuestHelper
 	@Override
 	protected void setupRequirements()
 	{
-		canSwim = new WeightRequirement("Weight less than 27kg", 26, Operation.LESS_EQUAL);
+		canSwim = new WeightRequirement("Weight below 28 kg", 27, Operation.LESS_EQUAL);
 
 		pestleHighlighted = new ItemRequirement("Pestle and mortar", ItemID.PESTLE_AND_MORTAR).isNotConsumed();
 		pestleHighlighted.setHighlightInInventory(true);
@@ -159,6 +159,8 @@ public class RFDPiratePete extends BasicQuestHelper
 		breadHighlighted.setHighlightInInventory(true);
 		divingAparatus = new ItemRequirement("Diving apparatus", ItemID.HUNDRED_PIRATE_DIVING_BACKPACK, 1, true).isNotConsumed();
 		divingHelmet = new ItemRequirement("Fishbowl helmet", ItemID.HUNDRED_PIRATE_DIVING_HELMET, 1, true).isNotConsumed();
+		var medallion = new ItemRequirement("Medallion of the deep", ItemID.MEDALLION_OF_THE_DEEP).equipped();
+		divingGear = new Conditions(LogicType.OR, new Conditions(divingAparatus, divingHelmet), medallion);
 		fishBowl = new ItemRequirement("Empty fishbowl", ItemID.FISHBOWL_EMPTY);
 		bronzeWire3 = new ItemRequirement("Bronze wire", ItemID.BRONZECRAFTWIRE, 3);
 		needle = new ItemRequirement("Needle", ItemID.NEEDLE).isNotConsumed();
@@ -240,7 +242,8 @@ public class RFDPiratePete extends BasicQuestHelper
 		talkToMurphy.addDialogStep("Talk about Recipe for Disaster.");
 		talkToMurphyAgain = new NpcStep(this, NpcID.MURPHY, new WorldPoint(2664, 3160, 0), "Talk to Murphy again.", fishBowl);
 		talkToMurphyAgain.addDialogStep("Talk about Recipe for Disaster.");
-		goDiving = new NpcStep(this, NpcID.MURPHY, new WorldPoint(2664, 3160, 0), "Talk to Murphy again to go diving.", divingAparatus, divingHelmet, bronzeWire3, needle, canSwim);
+		goDiving = new NpcStep(this, NpcID.MURPHY, new WorldPoint(2664, 3160, 0),
+			"Equip the helmet and apparatus or a medallion of the deep, then talk to Murphy to go diving.", divingGear, bronzeWire3, needle, canSwim);
 		goDiving.addDialogSteps("Talk about Recipe for Disaster.", "Yes, Let's go diving.");
 		pickKelp = new ObjectStep(this, ObjectID.KELP_PICKINGPOINT, new WorldPoint(2966, 9490, 1), "Pick some kelp. Get 3 or so in case you burn a fishcake or two.");
 		talkToNung = new NpcStep(this, NpcID._100_PIRATE_MOGRE_NUNG, new WorldPoint(2971, 9513, 1), "Talk to Nung in the north of the area.");
@@ -253,7 +256,8 @@ public class RFDPiratePete extends BasicQuestHelper
 		returnToNung.addSubSteps(talkToNungAgain);
 
 		giveNungWire = new NpcStep(this, NpcID._100_PIRATE_MOGRE_NUNG, new WorldPoint(2971, 9513, 1), "Bring bronze wire and a needle to Nung.", bronzeWire3, needle);
-		goDivingAgain = new NpcStep(this, NpcID.MURPHY, new WorldPoint(2664, 3160, 0), "Talk to Murphy again to go diving.", divingAparatus, divingHelmet, canSwim);
+		goDivingAgain = new NpcStep(this, NpcID.MURPHY, new WorldPoint(2664, 3160, 0),
+			"Equip the helmet and apparatus or a medallion of the deep, then talk to Murphy to go diving again.", divingGear, canSwim);
 		goDiving.addDialogSteps("Talk about Recipe for Disaster.", "Yes, Let's go diving.");
 		pickUpRocksAgain = new DetailedQuestStep(this, new WorldPoint(2950, 9511, 1), "Pick up 5 rocks so you can kill the crabs.", rocks5);
 		killCrab = new NpcStep(this, NpcID.HUNDRED_PIRATE_GIANT_CRAB_2, new WorldPoint(2977, 9518, 1), "Kill the crabs for some crab meat. Get 2-3 to be safe.", true, crabMeat);
@@ -299,7 +303,7 @@ public class RFDPiratePete extends BasicQuestHelper
 	public List<Requirement> getGeneralRequirements()
 	{
 		ArrayList<Requirement> generalReqs = new ArrayList<>();
-		generalReqs.add(new SkillRequirement(Skill.COOKING, 31));
+		generalReqs.add(new SkillRequirement(Skill.COOKING, 31, true));
 		if (questHelperPlugin.getPlayerStateManager().getAccountType().isAnyIronman())
 		{
 			generalReqs.add(new ComplexRequirement(LogicType.OR, "42 Crafting or started Rum Deal for a fishbowl",

@@ -94,7 +94,7 @@ public class TheBirdsAndTheWasps extends BasicQuestHelper
 
 		waspStings = new ItemRequirement("Wasp sting", ItemID.BAW_WASP_STING, 50);
 
-		birdSnare = new ItemRequirement("Bird snare", ItemID.HUNTING_OJIBWAY_BIRD_SNARE, 2);
+		birdSnare = new ItemRequirement("Bird snare", ItemID.HUNTING_OJIBWAY_BIRD_SNARE);
 		birdSnare.canBeObtainedDuringQuest();
 
 		anyBrownFeathers = new ItemRequirement("Brown feather", ItemID.BAW_BROWN_FEATHER);
@@ -114,7 +114,8 @@ public class TheBirdsAndTheWasps extends BasicQuestHelper
 			)
 		);
 
-		receivedBirdSnares = new Conditions(true, LogicType.OR, birdSnare, anyBrownFeathers);
+		receivedBirdSnares = new Conditions(true, LogicType.OR, birdSnare, anyBrownFeathers,
+			new VarbitRequirement(VarbitID.BAW_SPOKEN_ABOUT_BIRDS, 1));
 		caughtFiveBirds = new VarbitRequirement(VarbitID.BAW_BIRDS_CAUGHT, Operation.GREATER_EQUAL, 5, "Caught 5 Honey Buzzards");
 	}
 
@@ -183,7 +184,7 @@ public class TheBirdsAndTheWasps extends BasicQuestHelper
 		steps.put(30, speakToBeaAfterCutsceneAgain);
 
 		var cCatchBirds = new ConditionalStep(this, speakToBeaAfterCutsceneAgain);
-		cCatchBirds.addStep(caughtFiveBirds, returnFeathersToBea);
+		cCatchBirds.addStep(and(caughtFiveBirds, brownFeathers), returnFeathersToBea);
 		cCatchBirds.addStep(receivedBirdSnares, catchBirds);
 		steps.put(35, cCatchBirds);
 

@@ -65,7 +65,7 @@ import static com.questhelper.requirements.util.LogicHelper.*;
 /**
  * The quest guide for the "Meat and Greet" OSRS quest
  * <p>
- * <a href="https://oldschool.runescape.wiki/w/Death_on_the_Isle">The OSRS wiki guide</a> was referenced for this guide
+ * <a href="https://oldschool.runescape.wiki/w/Meat_and_Greet">The OSRS wiki guide</a> was referenced for this guide
  */
 public class MeatAndGreet extends BasicQuestHelper
 {
@@ -104,7 +104,7 @@ public class MeatAndGreet extends BasicQuestHelper
 	private ConditionalStep solveSupplyChainIssues;
 	private NpcStep talkToLelia;
 	private ConditionalStep giveKebabToLelia;
-	private NpcStep talkToLeliaAfterGivingHerTheKebab;
+	private ConditionalStep talkToLeliaAfterGivingHerTheKebab;
 	private ConditionalStep fightMinotaurWithKebab;
 	private NpcStep enterArenaWithKebab;
 	private NpcStep fightMinotaur;
@@ -332,8 +332,10 @@ public class MeatAndGreet extends BasicQuestHelper
 
 		/// 16
 		//14 -> 16 after giving kebab to Lelia
-		// TECHNICALLY the player could leave, and we won't guide the player into the colosseum here
-		talkToLeliaAfterGivingHerTheKebab = new NpcStep(this, NpcID.MAG_LELIA, new WorldPoint(1819, 9484, 0), "Talk to Lelia after letting her taste your test kebab.", combatGear, food, goodTestKebab);
+		var reEnterColosseumWithKebab = new ObjectStep(this, ObjectID.COLOSSEUM_ENTRANCE_OUTSIDE, new WorldPoint(1796, 3106, 0), "Head into the Fortis Colosseum to talk to Lelia.", combatGear, food, goodTestKebab);
+		var discussTheKebab = new NpcStep(this, NpcID.MAG_LELIA, new WorldPoint(1819, 9484, 0), "Talk to Lelia after letting her taste your test kebab.", combatGear, food, goodTestKebab);
+		talkToLeliaAfterGivingHerTheKebab = new ConditionalStep(this, reEnterColosseumWithKebab);
+		talkToLeliaAfterGivingHerTheKebab.addStep(inFortisColosseum, discussTheKebab);
 
 		/// 18
 		var headIntoColosseum2 = new ObjectStep(this, ObjectID.COLOSSEUM_ENTRANCE_OUTSIDE, new WorldPoint(1796, 3106, 0), "Head into the Fortis Colosseum, ready to fight the Minotaur.", combatGear, food, goodTestKebab);
@@ -368,7 +370,7 @@ public class MeatAndGreet extends BasicQuestHelper
 		talkToLeliaAfterBeatingTheMinotaur = new NpcStep(this, NpcID.MAG_LELIA, new WorldPoint(1818, 9484, 0), "Talk to Lelia in the southern room of the Fortis Colosseum after defeating the Minotaur.");
 		var headIntoColosseumAfterDefeatingTheMinotaur = new ObjectStep(this, ObjectID.COLOSSEUM_ENTRANCE_OUTSIDE, new WorldPoint(1796, 3106, 0), "Head into the Fortis Colosseum and talk to Lelia.");
 		talkToLeliaAfterBeatingTheMinotaurStep = new ConditionalStep(this, talkToLeliaAfterBeatingTheMinotaur);
-		fightMinotaurWithKebabAfterEnteringAtLeastOnce.addStep(not(inFortisColosseum), headIntoColosseumAfterDefeatingTheMinotaur);
+		talkToLeliaAfterBeatingTheMinotaurStep.addStep(not(inFortisColosseum), headIntoColosseumAfterDefeatingTheMinotaur);
 
 		/// 24
 		var leaveColosseumToReturnToEmelio = new ObjectStep(this, ObjectID.COLOSSEUM_EXIT_LOBBY, new WorldPoint(1798, 9506, 0), "Exit the colosseum, then return to Emelio in Outer Fortis at the south-eastern entrance of Civitas illa Fortis and tell him about your success.");

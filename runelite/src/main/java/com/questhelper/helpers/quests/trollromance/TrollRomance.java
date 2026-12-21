@@ -272,7 +272,7 @@ public class TrollRomance extends BasicQuestHelper
 	{
 		ArrayList<Requirement> req = new ArrayList<>();
 		req.add(new QuestRequirement(QuestHelperQuest.TROLL_STRONGHOLD, QuestState.FINISHED));
-		req.add(new SkillRequirement(Skill.AGILITY, 28));
+		req.add(new SkillRequirement(Skill.AGILITY, 28, true));
 		return req;
 	}
 

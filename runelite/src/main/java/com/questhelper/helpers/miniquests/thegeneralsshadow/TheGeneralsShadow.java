@@ -29,6 +29,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -36,6 +37,7 @@ import com.questhelper.requirements.item.ItemRequirements;
 import com.questhelper.requirements.item.TeleportItemRequirement;
 import com.questhelper.requirements.player.FreeInventorySlotRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
+import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
@@ -55,8 +57,30 @@ import net.runelite.api.gameval.VarbitID;
 
 import java.util.*;
 
+import static com.questhelper.requirements.util.LogicHelper.not;
+
 public class TheGeneralsShadow extends BasicQuestHelper
 {
+	public enum Scout { GNOME, FALADOR, SHANTAY, KARAMJA }
+
+	public static final WorldPoint BOUNCER_LAIR = new WorldPoint(1762, 4705, 0);
+
+	private Scout preferredScout;
+
+	public void setPreferredScout(Scout scout)
+	{
+		preferredScout = scout;
+	}
+
+	private Requirement selectedScout(Scout scout)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return preferredScout == scout; }
+			@Override public String getDisplayText() { return "Selected scout"; }
+		};
+	}
+
 	// Required
 	ItemRequirement ghostlyHood, ghostlyBody, ghostlyLegs, ghostlyGloves, ghostlyBoots, ghostlyCloak,
 	ringOfVisibility, ghostspeak, combatGear, coins40, sinSeersNote, ghostlyRobes, serveredLeg;
@@ -72,7 +96,7 @@ public class TheGeneralsShadow extends BasicQuestHelper
 
 	QuestStep talkToKhazard, goUpToSeer, talkToSeer, talkToKhazardAfterSeer, talkToKhazardAfterNote,
 		talkToKaramjaScout, talkToGnomeScout, talkToFaladorScout, talkToShantayScout, talkToKhazardAfterScouts,
-		enterCave, enterCrack, killBouncer;
+		enterCave, enterCrack, killBouncer, recoverLeg;
 
 	Zone goblinCave, bouncerCave, sinRoom;
 
@@ -93,17 +117,22 @@ public class TheGeneralsShadow extends BasicQuestHelper
 		steps.put(5, goGetSin);
 		steps.put(10, talkToKhazardAfterNote);
 
-		ConditionalStep goTalkToScouts = new ConditionalStep(this, talkToGnomeScout);
-		goTalkToScouts.addStep(new Conditions(talkedToGnomeScout, talkedToFaladorScout, talkedToShantayScout),
-			talkToKaramjaScout);
-		goTalkToScouts.addStep(new Conditions(talkedToGnomeScout, talkedToFaladorScout), talkToShantayScout);
-		goTalkToScouts.addStep(talkedToGnomeScout, talkToFaladorScout);
+		ConditionalStep goTalkToScouts = new ConditionalStep(this, talkToKhazardAfterScouts);
+		goTalkToScouts.addStep(new Conditions(selectedScout(Scout.GNOME), not(talkedToGnomeScout)), talkToGnomeScout);
+		goTalkToScouts.addStep(new Conditions(selectedScout(Scout.FALADOR), not(talkedToFaladorScout)), talkToFaladorScout);
+		goTalkToScouts.addStep(new Conditions(selectedScout(Scout.SHANTAY), not(talkedToShantayScout)), talkToShantayScout);
+		goTalkToScouts.addStep(new Conditions(selectedScout(Scout.KARAMJA), not(talkedToKaramjaScout)), talkToKaramjaScout);
+		goTalkToScouts.addStep(not(talkedToGnomeScout), talkToGnomeScout);
+		goTalkToScouts.addStep(not(talkedToFaladorScout), talkToFaladorScout);
+		goTalkToScouts.addStep(not(talkedToShantayScout), talkToShantayScout);
+		goTalkToScouts.addStep(not(talkedToKaramjaScout), talkToKaramjaScout);
 		steps.put(15, goTalkToScouts);
 
 		steps.put(20, talkToKhazardAfterScouts);
 
 		ConditionalStep goDefeatBouncer = new ConditionalStep(this, enterCave);
 		goDefeatBouncer.addStep(inBouncerCave, killBouncer);
+		goDefeatBouncer.addStep(not(serveredLeg.alsoCheckBank()), recoverLeg);
 		goDefeatBouncer.addStep(inGoblinCave, enterCrack);
 		steps.put(25, goDefeatBouncer);
 
@@ -124,11 +153,13 @@ public class TheGeneralsShadow extends BasicQuestHelper
 		ghostlyRobes.setTooltip("You can buy these back from Perdu for 131,500 coins or get them back yourself.");
 
 		ringOfVisibility = new ItemRequirement("Ring of visibility", ItemID.FD_RING_VISIBILITY, 1, true).isNotConsumed();
+		ringOfVisibility.addAlternates(ItemID.RING_OF_SHADOWS, ItemID.RING_OF_SHADOWS_UNCHARGED);
 		ghostspeak = new ItemRequirement("Ghostspeak amulet", ItemID.AMULET_OF_GHOSTSPEAK, 1, true).isNotConsumed();
 		ghostspeak.addAlternates(ItemID.AMULET_OF_GHOSTSPEAK_ENCHANTED);
 		ghostspeak.setTooltip("Can be obtained from Father Urhney in the Lumbridge Swamp house to the west.");
 
 		coins40 = new ItemRequirement("Coins", ItemCollections.COINS, 40);
+		coins40.showConditioned(new VarbitRequirement(VarbitID.SHADOW_MAJ_SEER, 0));
 		inventorySlot = new FreeInventorySlotRequirement(1);
 
 		kharidTeleport = new TeleportItemRequirement("Teleport to Al Kharid", ItemCollections.AMULET_OF_GLORIES);
@@ -164,8 +195,8 @@ public class TheGeneralsShadow extends BasicQuestHelper
 		inGoblinCave = new ZoneRequirement(goblinCave);
 		inBouncerCave = new ZoneRequirement(bouncerCave);
 
-		hasNote = sinSeersNote;
-		givenNote = new VarbitRequirement(VarbitID.SHADOW_MAJ_SEER, 2);
+		hasNote = sinSeersNote.alsoCheckBank();
+		givenNote = new VarbitRequirement(VarbitID.SHADOW_MAJ_SEER, 2, Operation.GREATER_EQUAL);
 		talkedToGnomeScout = new VarbitRequirement(VarbitID.SHADOW_MAJ_SCOUT2, 1);
 		talkedToFaladorScout = new VarbitRequirement(VarbitID.SHADOW_MAJ_SCOUT3, 1);
 		talkedToShantayScout = new VarbitRequirement(VarbitID.SHADOW_MAJ_SCOUT4, 1);
@@ -209,6 +240,8 @@ public class TheGeneralsShadow extends BasicQuestHelper
 
 		talkToKhazardAfterScouts = new NpcStep(this, NpcID.SHADOW_MAJ_KHAZARD, new WorldPoint(2718, 3628, 0),
 			"Return to General Khazard south east of Rellekka.", ghostlyRobes, ringOfVisibility, ghostspeak);
+		recoverLeg = new NpcStep(this, NpcID.SHADOW_MAJ_KHAZARD, new WorldPoint(2718, 3628, 0),
+			"Ask General Khazard for a replacement severed leg.", ghostlyRobes, ringOfVisibility, ghostspeak);
 
 		enterCave = new ObjectStep(this, ObjectID.MCANNONCAVE, new WorldPoint(2624, 3393, 0),
 			"Enter the cave south east of the Fishing Guild. Be prepared to fight Bouncer (level 160).", combatGear, serveredLeg);
@@ -217,7 +250,7 @@ public class TheGeneralsShadow extends BasicQuestHelper
 			"the north east of the caves.", combatGear, serveredLeg);
 		enterCrack.addDialogStep("Yes");
 
-		killBouncer = new NpcStep(this, NpcID.SHADOW_MAJ_BOUNCER, new WorldPoint(8969, 2184, 0), "Kill Bouncer. You cannot " +
+		killBouncer = new NpcStep(this, NpcID.SHADOW_MAJ_BOUNCER, BOUNCER_LAIR, "Kill Bouncer. You cannot " +
 			"use prayers.", combatGear, serveredLeg);
 	}
 
@@ -276,7 +309,7 @@ public class TheGeneralsShadow extends BasicQuestHelper
 				talkToKhazardAfterScouts), ghostlyRobes, ringOfVisibility, ghostspeak));
 
 		allSteps.add(new PanelDetails("Defeat Bouncer",
-			Arrays.asList(enterCave, enterCrack, killBouncer), combatGear, serveredLeg));
+			Arrays.asList(recoverLeg, enterCave, enterCrack, killBouncer), combatGear, serveredLeg));
 
 		return allSteps;
 	}

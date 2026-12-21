@@ -78,7 +78,7 @@ public class RoyalTrouble extends BasicQuestHelper
 		pickUpEngine, putCoalIntoEngine, putCoalIntoEngine2, putCoalIntoEngine3, putCoalIntoEngine4, putCoalIntoEngine5, takePulley, usePulleyOnScaffold, takePulley2, takeBeam, useBeamOnPulley,
 		takeBeam2, useBeamOnLongPulley, useLongerPulleyOnScaffold, takePulley3, usePulleyOnScaffold2, takeRope, useRopeOnScaffold, takeBeam3, useBeamOnPlatform, useEngineOnPlatform, putCoalIntoEnginePlaced, putCoalIntoEnginePlaced2,
 		putCoalIntoEnginePlaced3, putCoalIntoEnginePlaced4, putCoalIntoEnginePlaced5, takeRope2, useLift, takePlank, enterTunnelFromPlankRoom, attachRope, swingOverRope, goBackToPlank, plankRock1, plankRock2, plankRock3,
-		plankRock4, searchFire1, searchFire2, searchFire3, searchFire4, searchFire5, enterSnakesRoom, enterBossRoom, readDiary, talkToArmod, killBoss, pickUpBox, leaveBossRoom, goUpRope, goUpToSigridToFinish, talkToSigridToFinish,
+		plankRock4, searchFire1, searchFire2, searchFire3, searchFire4, searchFire5, enterSnakesRoom, enterBossRoom, readDiary, talkToArmod, killBoss, pickUpBox, leaveBossRoom, goUpRope, recoverBox, goUpToSigridToFinish, talkToSigridToFinish,
 		goDownFromSigridToFinish, goUpToVargasToFinish, talkToVargasToFinish;
 
 	//Zones
@@ -104,6 +104,8 @@ public class RoyalTrouble extends BasicQuestHelper
 		steps.put(10, talkWithPartner);
 
 		ConditionalStep investigateForSigrid = new ConditionalStep(this, goUpToSigrid);
+		investigateForSigrid.addStep(new Conditions(talkedToEtcSubject, inEtcFloor1), talkToSigridAfterMatilda);
+		investigateForSigrid.addStep(talkedToEtcSubject, goBackUpToSigrid);
 		investigateForSigrid.addStep(new Conditions(talkedToMiscSubject, talkedToSigrid, inEtcFloor1), goDownFromSigridToMatilda);
 		investigateForSigrid.addStep(new Conditions(talkedToMiscSubject, talkedToSigrid), talkToMatilda);
 		investigateForSigrid.addStep(new Conditions(talkedToMiscSubject, inEtcFloor1), talkToSigrid);
@@ -181,6 +183,7 @@ public class RoyalTrouble extends BasicQuestHelper
 		dungeonExplore.addStep(talkedToDonal, usePropOnCrevice);
 
 		ConditionalStep reportBackToSigrid = new ConditionalStep(this, travelToMisc);
+		reportBackToSigrid.addStep(new Conditions(onIslands, new Conditions(LogicType.NOR, box)), recoverBox);
 		reportBackToSigrid.addStep(inEtcFloor1, talkToSigridToFinish);
 		reportBackToSigrid.addStep(onIslands, goUpToSigridToFinish);
 		reportBackToSigrid.addStep(inPath4, goUpRope);
@@ -196,6 +199,8 @@ public class RoyalTrouble extends BasicQuestHelper
 		doQuest.addStep(finishedFinalConvoWithSigrid, finishingOffVargas);
 		doQuest.addStep(killedBoss, reportBackToSigrid);
 		doQuest.addStep(new Conditions(inDungeon), dungeonExplore);
+		doQuest.addStep(new Conditions(onIslands, talkedToEtcSubject, new Conditions(LogicType.NOR, reportedToSigrid, reportedToVargas)),
+			investigateForSigrid);
 		doQuest.addStep(new Conditions(onIslands, talkedToMiscSubject, talkedToEtcSubject), continueInvestigationForVargas);
 		doQuest.addStep(new Conditions(onIslands, talkedToMiscSubject), investigateForSigrid);
 		doQuest.addStep(new Conditions(startedInvestigation, inMiscFloor1), goDownFromVargas);
@@ -323,14 +328,8 @@ public class RoyalTrouble extends BasicQuestHelper
 		onJumpIsland3 = new ZoneRequirement(jumpIsland3);
 		inBossRoom = new ZoneRequirement(bossRoom);
 
-		if (client.getRealSkillLevel(Skill.MINING) >= 30)
-		{
-			hasCoalOrPickaxe = new Conditions(LogicType.OR, pickaxe, coal5);
-		}
-		else
-		{
-			hasCoalOrPickaxe = coal5;
-		}
+		// A bronze pickaxe is available downstairs, so a miner can enter without carrying one.
+		hasCoalOrPickaxe = new Conditions(LogicType.OR, new SkillRequirement(Skill.MINING, 30, true), coal5);
 
 		astridIsHeir = new VarbitRequirement(VarbitID.MISC_PARTNER_MULTIVAR, 0); // Goes to 1 for Brand
 		isMarryingNotFriend = new VarbitRequirement(VarbitID.MISC_NO_ROMANCE_MULTIVAR, 0); // Goes to 1 for friend
@@ -378,8 +377,7 @@ public class RoyalTrouble extends BasicQuestHelper
 		searchedFire4 = new VarbitRequirement(VarbitID.ROYAL_MISC_NUMBEROFCHAPTERS, 4, Operation.GREATER_EQUAL);
 		searchedFire5 = new VarbitRequirement(VarbitID.ROYAL_MISC_NUMBEROFCHAPTERS, 5, Operation.GREATER_EQUAL);
 
-		// TODO: hasReadDiary probably wrong varbit, need to verify
-		hasReadDiary = new VarbitRequirement(VarbitID.ROYAL_MISC_DIARYCHAPTER1READ, 1);
+		hasReadDiary = new VarbitRequirement(VarbitID.ROYAL_MISC_DIARYCHAPTER5READ, 1);
 		enteredSnakeRoom = new VarbitRequirement(VarbitID.ROYAL_MEDDLINGKIDS_CUTSCENE, 1);
 	}
 
@@ -558,8 +556,11 @@ public class RoyalTrouble extends BasicQuestHelper
 		goUpRope = new ObjectStep(this, ObjectID.ROYAL_LIGHT_EXIT_MULTILOC, new WorldPoint(2618, 10265, 0), "Go up the rope that's appeared.");
 
 		goUpToSigridToFinish = new ObjectStep(this, ObjectID.SPIRALSTAIRS, new WorldPoint(2614, 3868, 0), "Talk to Queen Sigrid in Etceteria Castle.", box);
+		recoverBox = new NpcStep(this, NpcID.ROYAL_ETC_GUARD, new WorldPoint(2612, 3868, 0),
+			"Ask the guard outside the Etceteria dungeon for the heavy box.");
 		talkToSigridToFinish = new NpcStep(this, NpcID.MISC_QUEEN_SIGRID, new WorldPoint(2612, 3875, 1), "Talk to Queen Sigrid in Etceteria Castle.", box);
 		talkToSigridToFinish.addSubSteps(goUpToSigridToFinish);
+		talkToSigridToFinish.addSubSteps(recoverBox);
 
 		goDownFromSigridToFinish = new ObjectStep(this, ObjectID.SPIRALSTAIRSTOP, new WorldPoint(2614, 3867, 1), "Return to King Vargas to finish the quest.", letter);
 		goUpToVargasToFinish = new ObjectStep(this, ObjectID.SPIRALSTAIRS_WOODEN, new WorldPoint(2506, 3849, 0), "Return to King Vargas to finish the quest.", letter);
@@ -638,7 +639,7 @@ public class RoyalTrouble extends BasicQuestHelper
 	{
 		List<PanelDetails> allSteps = new ArrayList<>();
 		allSteps.add(new PanelDetails("Starting off", Arrays.asList(travelToMisc, talkToGhrim)));
-		allSteps.add(new PanelDetails("Investigating", Arrays.asList(talkToPartner, talkToVargas, talkToGunnhild, talkToSigrid, talkToMatilda)));
+		allSteps.add(new PanelDetails("Investigating", Arrays.asList(talkToPartner, talkToVargas, talkToGunnhild, talkToSigrid, talkToMatilda, talkToSigridAfterMatilda)));
 		if (client.getRealSkillLevel(Skill.MINING) >= 30)
 		{
 			allSteps.add(new PanelDetails("Digging deeper", Arrays.asList(getCoalOrPickaxe, talkToVargasAfterSigrid, talkToGhrim2, talkToSailor, talkToVargasAfterSailor, goDownLadderToDungeon), coalOrPickaxe, combatGear, antipoison));

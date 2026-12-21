@@ -29,6 +29,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemOnTileRequirement;
@@ -43,6 +44,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -55,6 +57,48 @@ import java.util.*;
 
 public class Contact extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+	private QuestStep buyLight, climbFromPit, climbFromChasm, leaveMaze, leaveBank;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String... checkpoints)
+	{
+		var choices = Set.of(checkpoints);
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return tripCheckpoint != null && choices.contains(tripCheckpoint);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Follow the current QuestWeaver checkpoint";
+			}
+		};
+	}
+
+	private void addResupply(ConditionalStep step)
+	{
+		step.addStep(tripChooses("CT_LIGHT"), buyLight);
+		step.addStep(tripChooses("CT_PIT"), climbFromPit);
+		step.addStep(tripChooses("CT_RESUPPLY"), leaveMaze);
+	}
+
+	private void addExit(ConditionalStep step)
+	{
+		step.addStep(tripChooses("CT_PIT"), climbFromPit);
+		step.addStep(inChasm, climbFromChasm);
+		step.addStep(inDungeon, leaveMaze);
+		step.addStep(inBank, leaveBank);
+	}
+
 	//Items Required
 	ItemRequirement lightSource, tinderbox, combatGear, parchment, keris, food, prayerPotions;
 
@@ -83,6 +127,8 @@ public class Contact extends BasicQuestHelper
 		steps.put(30, talkToJex);
 
 		ConditionalStep goInvestigate = new ConditionalStep(this, goDownToBank);
+		addResupply(goInvestigate);
+		goInvestigate.addStep(tripChooses("CT_READ"), readParchment);
 		goInvestigate.addStep(new Conditions(inChasm, hasReadParchment), talkToMaisa);
 		goInvestigate.addStep(parchment, readParchment);
 		goInvestigate.addStep(inChasm, searchKaleef);
@@ -93,11 +139,14 @@ public class Contact extends BasicQuestHelper
 
 		steps.put(50, goInvestigate);
 
-		steps.put(60, talkToOsman);
+		ConditionalStep returnToOsman = new ConditionalStep(this, talkToOsman);
+		addExit(returnToOsman);
+		steps.put(60, returnToOsman);
 
 		steps.put(70, talkToOsmanOutsideSoph);
 
 		ConditionalStep scarabBattle = new ConditionalStep(this, goDownToBankAgain);
+		addResupply(scarabBattle);
 		scarabBattle.addStep(inChasm, killGiantScarab);
 		scarabBattle.addStep(inDungeon, goDownToChasmAgain);
 		scarabBattle.addStep(inBank, goDownToDungeonAgain);
@@ -107,6 +156,7 @@ public class Contact extends BasicQuestHelper
 		steps.put(100, scarabBattle);
 
 		ConditionalStep talkToOsmanInCrevice = new ConditionalStep(this, goDownToBankAgain);
+		addResupply(talkToOsmanInCrevice);
 		talkToOsmanInCrevice.addStep(kerisNearby, pickUpKeris);
 		talkToOsmanInCrevice.addStep(inChasm, talkToOsmanChasm);
 		talkToOsmanInCrevice.addStep(inDungeon, goDownToChasmAgain);
@@ -116,6 +166,7 @@ public class Contact extends BasicQuestHelper
 
 		ConditionalStep finishOff = new ConditionalStep(this, returnToHighPriest);
 		finishOff.addStep(kerisNearby, pickUpKeris);
+		addExit(finishOff);
 
 		steps.put(120, finishOff);
 
@@ -170,7 +221,7 @@ public class Contact extends BasicQuestHelper
 		talkToHighPriest.addDialogStep("Is there any way into Menaphos from below?");
 		talkToJex = new NpcStep(this, NpcID.CONTACT_JEX, new WorldPoint(3312, 2799, 0), "Talk to Jex in the building in north east Sophanem.");
 
-		goDownToBank = new ObjectStep(this, ObjectID.CONTACT_TEMPLE_TRAPDOOR_OPEN, new WorldPoint(3315, 2797, 0), "Go down the ladder east of Jex.", lightSource);
+		goDownToBank = new ObjectStep(this, ObjectID.CONTACT_TEMPLE_TRAPDOOR_OPEN, new WorldPoint(3315, 2797, 0), "Go down the ladder east of Jex. The guard below sells a torch and tinderbox.");
 		goDownToDungeon = new ObjectStep(this, ObjectID.CONTACT_LADDER_BARRICADED, new WorldPoint(2766, 5130, 0), "Go down the trapdoor.", lightSource);
 		goDownToChasm = new ObjectStep(this, ObjectID.CONTACT_UG_BOSS_LADDER, new WorldPoint(2116, 4365, 2),
 			"Be careful of traps, and follow the path to the south west ladder. Disarm traps where the path breaks, " +
@@ -237,6 +288,24 @@ public class Contact extends BasicQuestHelper
 
 		((DetailedQuestStep) goDownToChasm).setLinePoints(path);
 
+		buyLight = new NpcStep(this, new int[]{NpcID.CONTACT_SOPHANEM_GUARD_FEMALE_01, NpcID.CONTACT_SOPHANEM_GUARD_FEMALE_02,
+			NpcID.CONTACT_SOPHANEM_GUARD_MALE_01, NpcID.CONTACT_SOPHANEM_GUARD_MALE_02, NpcID.CONTACT_GUARD_FEMALE_01_MULTI,
+			NpcID.CONTACT_GUARD_FEMALE_02_MULTI, NpcID.CONTACT_GUARD_MALE_01_MULTI, NpcID.CONTACT_GUARD_MALE_02_MULTI},
+			"Ask the guard in the ruined bank for the light supplies you still need.");
+		climbFromPit = new ObjectStep(this, ObjectID.CONTACT_UG_LADDER_TWOFLOORS,
+			"Climb the nearest ladder out of the lower cavern.", true)
+			.addAlternateObjects(ObjectID.CONTACT_LADDER_TWOFLOORS);
+		climbFromChasm = new ObjectStep(this, ObjectID.CONTACT_BOSS_UG_LADDER,
+			"Retrace your steps to the ladder and climb up into the maze.");
+		var returnPath = new ArrayList<>(path);
+		Collections.reverse(returnPath);
+		var entranceLadder = new ObjectStep(this, ObjectID.CONTACT_UG_ENTRANCE_LADDER,
+			"Retrace the marked route to the entrance ladder, then climb up.");
+		entranceLadder.setLinePoints(returnPath);
+		leaveMaze = entranceLadder;
+		leaveBank = new ObjectStep(this, ObjectID.CONTACT_BANK_BROKE_LADDER, "Climb up to the temple.")
+			.addAlternateObjects(ObjectID.CONTACT_BANK_FIXED_LADDER);
+
 		searchKaleef = new ObjectStep(this, ObjectID.CONTACT_DEAD_BODY_KALEEF, new WorldPoint(2284, 4315, 0),
 			"Follow the path along, and search Kaleef's corpse there.");
 
@@ -251,7 +320,7 @@ public class Contact extends BasicQuestHelper
 		talkToOsmanOutsideSoph = new NpcStep(this, NpcID.CONTACT_OSMAN_DESERT_MULTI, new WorldPoint(3285, 2812, 0), "Talk to Osman north of Sophanem.");
 		talkToOsmanOutsideSoph.addDialogStep("I know of a secret entrance to the north.");
 
-		goDownToBankAgain = new ObjectStep(this, ObjectID.CONTACT_TEMPLE_TRAPDOOR_OPEN, new WorldPoint(3315, 2797, 0), "Prepare to fight a level 191 Giant Scarab. Go down the ladder east of Jex.", lightSource, combatGear);
+		goDownToBankAgain = new ObjectStep(this, ObjectID.CONTACT_TEMPLE_TRAPDOOR_OPEN, new WorldPoint(3315, 2797, 0), "Prepare for the Giant Scarab if it is still alive. Go down the ladder east of Jex.");
 		goDownToDungeonAgain = new ObjectStep(this, ObjectID.CONTACT_LADDER_BARRICADED, new WorldPoint(2766, 5130, 0), "Go down the trapdoor.", lightSource);
 		goDownToChasmAgain = new ObjectStep(this, ObjectID.CONTACT_UG_BOSS_LADDER, new WorldPoint(2116, 4365, 2), "Be careful of traps, and follow the path to the south west ladder. Disarm traps where the path breaks, " +
 				"and use protection prayers against the monsters.");
@@ -262,7 +331,7 @@ public class Contact extends BasicQuestHelper
 
 		pickUpKeris = new ItemStep(this, "Pick up the Keris.", keris);
 
-		talkToOsmanChasm = new NpcStep(this, NpcID.CONTACT_OSMAN_CAVE_INSTANCE, new WorldPoint(2272, 4323, 0), "Talk to Osman in the chasm.");
+		talkToOsmanChasm = new NpcStep(this, NpcID.CONTACT_OSMAN_CAVE_INSTANCE, new WorldPoint(2272, 4323, 0), "Talk to Osman in the chasm.").addAlternateNpcs(NpcID.CONTACT_OSMAN_CAVE);
 
 		returnToHighPriest = new NpcStep(this, NpcID.ICS_LITTLE_HIPRIEST_VIS, new WorldPoint(3281, 2772, 0), "Report back to the High Priest in Sophanem.");
 	}
@@ -314,7 +383,7 @@ public class Contact extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return Arrays.asList(
-				new ItemReward("7,000 Experience Lamps (Combat Skills)", ItemID.THOSF_REWARD_LAMP, 2),
+				new ItemReward("Combat lamp (two 7,000 XP wishes)", ItemID.CONTACT_LANTERN, 1),
 				new ItemReward("Keris", ItemID.CONTACT_KERIS, 1)
 		);
 	}
@@ -334,7 +403,7 @@ public class Contact extends BasicQuestHelper
 
 		allSteps.add(new PanelDetails("Explore the dungeon",
 			Arrays.asList(goDownToBank, goDownToDungeon, goDownToChasm, searchKaleef, readParchment,
-				talkToMaisa, talkToOsman), lightSource, tinderbox, antipoison));
+				talkToMaisa, climbFromChasm, leaveMaze, leaveBank, talkToOsman, buyLight, climbFromPit), lightSource, tinderbox, antipoison));
 
 		allSteps.add(new PanelDetails("Help Osman",
 			Arrays.asList(talkToOsmanOutsideSoph, goDownToBankAgain, goDownToDungeonAgain,

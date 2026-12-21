@@ -356,8 +356,8 @@ public class TroubledTortugans extends BasicQuestHelper
 			new SkillRequirement(Skill.SLAYER, 51, false),
 			new SkillRequirement(Skill.HUNTER, 45, false),
 			new SkillRequirement(Skill.CONSTRUCTION, 48, false),
-			new SkillRequirement(Skill.WOODCUTTING, 40, true),
-			new SkillRequirement(Skill.CRAFTING, 34, true)
+			new SkillRequirement(Skill.WOODCUTTING, 40, false),
+			new SkillRequirement(Skill.CRAFTING, 34, false)
 		);
 	}
 

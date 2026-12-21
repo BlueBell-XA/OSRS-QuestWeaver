@@ -70,9 +70,9 @@ public class ItemRequirementTest extends MockedTest
 
 	private void setupContainers(Item[] inventory, Item[] equipment, Item[] bank)
 	{
-		QuestContainerManager.getInventoryData().update(-1, inventory);
-		QuestContainerManager.getEquippedData().update(-1, equipment);
-		QuestContainerManager.getBankData().update(-1, bank);
+		QuestContainerManager.getInventoryData().update(inventory);
+		QuestContainerManager.getEquippedData().update(equipment);
+		QuestContainerManager.getBankData().update(bank);
 	}
 
 	/// This test sets up a scenario where the player has the item in their bank

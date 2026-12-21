@@ -66,7 +66,7 @@ public class BoneVoyage extends BasicQuestHelper
 
 	ItemRequirement sawmillAgreement, boneCharm, potionOfSealegs, sawmillProposal;
 
-	Requirement canEnterGuild, onBoat, gottenCharm, givenCharm, talkedToApoth, gottenPotion, givenPotion;
+	Requirement canEnterGuild, onBoat, givenCharm, talkedToApoth, givenPotion;
 
 	QuestStep talkToHaig, talkToForeman, talkToSawmillOperator, talkToOperatorInGuild, talkToOperatorInGuildFromGate,
 		talkToOperatorInGuildGeneric, returnWithAgreement;
@@ -109,13 +109,16 @@ public class BoneVoyage extends BasicQuestHelper
 		steps.put(23, goReturnToLead);
 
 		ConditionalStep goGetItems = new ConditionalStep(this, talkToOddOldMan);
-		goGetItems.addStep(new Conditions(onBoat, givenCharm, gottenPotion), giveLeadPotion);
-		goGetItems.addStep(new Conditions(onBoat, gottenCharm, gottenPotion), giveJuniorBone);
-		goGetItems.addStep(new Conditions(gottenCharm, givenPotion), boardBargeWithCharm);
-		goGetItems.addStep(new Conditions(givenCharm, gottenPotion), boardBargeWithPotion);
-		goGetItems.addStep(new Conditions(gottenCharm, gottenPotion), boardBargeWithPotionAndCharm);
-		goGetItems.addStep(new Conditions(gottenCharm, talkedToApoth), talkToApothAgain);
-		goGetItems.addStep(gottenCharm, talkToApoth);
+		goGetItems.addStep(new Conditions(onBoat, givenCharm, potionOfSealegs), giveLeadPotion);
+		goGetItems.addStep(new Conditions(onBoat, boneCharm, potionOfSealegs), giveJuniorBone);
+		goGetItems.addStep(new Conditions(onBoat, boneCharm, givenPotion), giveJuniorBone);
+		goGetItems.addStep(new Conditions(boneCharm, givenPotion), boardBargeWithCharm);
+		goGetItems.addStep(new Conditions(givenCharm, potionOfSealegs), boardBargeWithPotion);
+		goGetItems.addStep(new Conditions(boneCharm, potionOfSealegs), boardBargeWithPotionAndCharm);
+		goGetItems.addStep(new Conditions(givenCharm, talkedToApoth), talkToApothAgain);
+		goGetItems.addStep(new Conditions(boneCharm, talkedToApoth), talkToApothAgain);
+		goGetItems.addStep(givenCharm, talkToApoth);
+		goGetItems.addStep(boneCharm, talkToApoth);
 		steps.put(25, goGetItems);
 
 		ConditionalStep goSail = new ConditionalStep(this, boardBargeToSail);
@@ -135,11 +138,9 @@ public class BoneVoyage extends BasicQuestHelper
 
 		onBoat = new ZoneRequirement(boat, boatSailing);
 
-		gottenCharm = new VarbitRequirement(VarbitID.FOSSILQUEST_LUCKY_CHARM, 1, Operation.GREATER_EQUAL);
 		givenCharm = new VarbitRequirement(VarbitID.FOSSILQUEST_LUCKY_CHARM, 2, Operation.GREATER_EQUAL);
 
 		talkedToApoth = new VarbitRequirement(VarbitID.FOSSILQUEST_POTION, 1, Operation.GREATER_EQUAL);
-		gottenPotion = new VarbitRequirement(VarbitID.FOSSILQUEST_POTION, 2, Operation.GREATER_EQUAL);
 		givenPotion = new VarbitRequirement(VarbitID.FOSSILQUEST_POTION, 3, Operation.GREATER_EQUAL);
 
 		vodka2 = new ItemRequirement("Vodka", ItemID.VODKA, 2);

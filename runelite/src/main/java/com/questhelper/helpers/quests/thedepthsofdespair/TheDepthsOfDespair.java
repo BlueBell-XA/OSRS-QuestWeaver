@@ -24,6 +24,8 @@
  */
 package com.questhelper.helpers.quests.thedepthsofdespair;
 
+import static com.questhelper.requirements.util.LogicHelper.not;
+
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
@@ -106,7 +108,9 @@ public class TheDepthsOfDespair extends BasicQuestHelper
 		stepSearchChest.addStep(downstairsInCaves, searchChest);
 		steps.put(9, stepSearchChest);
 
-		steps.put(10, talkToLordKandurAgain);
+		ConditionalStep deliverAccord = new ConditionalStep(this, talkToLordKandurAgain);
+		deliverAccord.addStep(not(royalAccordOfTwill), stepSearchChest);
+		steps.put(10, deliverAccord);
 
 		return steps;
 	}

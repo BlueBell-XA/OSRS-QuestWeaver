@@ -27,6 +27,7 @@ package com.questhelper.helpers.quests.elementalworkshopii;
 
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.collections.KeyringCollection;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
@@ -50,6 +51,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -62,6 +64,25 @@ import java.util.*;
 
 public class ElementalWorkshopII extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String... checkpoints)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client) { return Arrays.asList(checkpoints).contains(tripCheckpoint); }
+
+			@Override
+			public String getDisplayText() { return "Follow the current QuestWeaver checkpoint"; }
+		};
+	}
+
 	ItemRequirement pickaxe, hammer, coal, batteredKey;
 
 	ItemRequirement camelotTeleport, digsiteTeleport;
@@ -141,6 +162,7 @@ public class ElementalWorkshopII extends BasicQuestHelper
 
 		goMakeClaw = new ConditionalStep(this, goToWorkshopTopFloor,
 			"Make a claw from an elemental bar.");
+		goMakeClaw.addStep(new Conditions(inWorkshop, tripChooses("EW2_CLAW"), elementalBar), makeClaw);
 		goMakeClaw.addStep(new Conditions(inWorkshop, has2Bars), makeClaw);
 		goMakeClaw.addStep(new Conditions(inWorkshop, has2Ores), forgeBars);
 		goMakeClaw.addStep(new Conditions(inWorkshop, elementalOreNearby), pickUpOre);
@@ -247,7 +269,39 @@ public class ElementalWorkshopII extends BasicQuestHelper
 		steps.put(9, makingAHelm);
 		steps.put(10, makingAHelm);
 
+		steps.replaceAll((phase, step) -> withWorkshopTrip(step));
 		return steps;
+	}
+
+	private QuestStep withWorkshopTrip(QuestStep fallback)
+	{
+		var oddWall = new ObjectStep(this, ObjectID.ELEMENTAL_WORKSHOP_ODDWALL_L, new WorldPoint(2709, 3495, 0),
+			"Open the odd wall with the battered key.", batteredKey);
+		oddWall.addAlternateObjects(ObjectID.ELEMENTAL_WORKSHOP_ODDWALL_L_OPEN, ObjectID.ELEMENTAL_WORKSHOP_ODDWALL_R_OPEN);
+		var wallStairs = new ZoneRequirement(new Zone(new WorldPoint(2709, 3496, 0), new WorldPoint(2711, 3498, 0)));
+		var enter = new ConditionalStep(this, oddWall);
+		enter.addStep(wallStairs, enterWorkshop);
+		var exit = new ConditionalStep(this, goToWorkshopTopFloor);
+		exit.addStep(inWorkshop, new ObjectStep(this, ObjectID.ELEMENTAL_WORKSHOP_SPIRALSTAIRS,
+			"Climb to Seers' Village to retrieve the book."));
+		var keyBookcase = new ObjectStep(this, ObjectID.ELEMENTAL_WORKSHOP_BOOKCASE, new WorldPoint(2716, 3482, 0),
+			"Search the first workshop bookcase for a replacement battered key.");
+		var recovery = new ConditionalStep(this, fallback);
+		var leave = tripChooses("EW2_KEY", "EW2_BOOK");
+		recovery.addStep(new Conditions(leave, new Conditions(LogicType.OR, inWorkshop, inMindWorkshop, onCatwalk, inBasement)), exit);
+		recovery.addStep(tripChooses("EW2_KEY"), keyBookcase);
+		recovery.addStep(tripChooses("EW2_BOOK"), searchBookcase);
+		recovery.addStep(tripChooses("EW2_READ"), readBook);
+		recovery.addStep(tripChooses("EW2_ENTER"), enter);
+		recovery.addStep(tripChooses("EW2_HATCH_KEY"), getKey);
+		recovery.addStep(tripChooses("EW2_HATCH"), unlockHatch);
+		recovery.addStep(new Conditions(tripChooses("EW2_ORE"), inWorkshop, elementalOreNearby), pickUpOre);
+		recovery.addStep(new Conditions(tripChooses("EW2_ORE"), inWorkshop, earthNearby), killRock);
+		recovery.addStep(new Conditions(tripChooses("EW2_ORE"), inWorkshop), mineRock);
+		recovery.addStep(new Conditions(tripChooses("EW2_SMELT"), inWorkshop), forgeBars);
+		recovery.addStep(tripChooses("EW2_ORE", "EW2_SMELT"), goToWorkshopTopFloor);
+		recovery.addStep(tripChooses("EW2_CLAW"), goMakeClaw);
+		return recovery;
 	}
 
 	@Override

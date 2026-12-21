@@ -30,6 +30,7 @@ import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.steps.ConditionalStep;
+import com.questhelper.steps.DetailedQuestStep;
 import com.questhelper.steps.NpcStep;
 import com.questhelper.steps.ObjectStep;
 import com.questhelper.steps.QuestStep;
@@ -43,6 +44,8 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 
+import static com.questhelper.requirements.util.LogicHelper.not;
+
 public class WitchsPotion extends BasicQuestHelper
 {
 	// Required items
@@ -54,6 +57,9 @@ public class WitchsPotion extends BasicQuestHelper
 	// Steps
 	QuestStep talkToWitch;
 	QuestStep killRat;
+	QuestStep burnMeat;
+	QuestStep buyNewt;
+	QuestStep pickOnion;
 	QuestStep returnToWitch;
 	QuestStep drinkPotion;
 
@@ -77,6 +83,10 @@ public class WitchsPotion extends BasicQuestHelper
 		talkToWitch.addDialogStep("Yes.");
 
 		killRat = new NpcStep(this, NpcID.RAT_INDOORS, new WorldPoint(2956, 3203, 0), "Kill a rat in the house to the west for a rat tail.", ratTail);
+		burnMeat = new ObjectStep(this, ObjectID.RIMMINGTON_POOR_RANGE, new WorldPoint(2970, 3209, 0),
+			"Cook some beef, rat meat or bear meat. If it cooks normally, use the cooked meat on the range to burn it.");
+		buyNewt = new DetailedQuestStep(this, new WorldPoint(3013, 3259, 0), "Buy an eye of newt from Betty in Port Sarim.");
+		pickOnion = new DetailedQuestStep(this, new WorldPoint(2960, 3254, 0), "Pick an onion from the field north of Rimmington.");
 		returnToWitch = new NpcStep(this, NpcID.HETTY, new WorldPoint(2968, 3205, 0),
 			"Bring the ingredients to Hetty.", onion, eyeOfNewt, burntMeat, ratTail);
 
@@ -93,8 +103,11 @@ public class WitchsPotion extends BasicQuestHelper
 
 		steps.put(0, talkToWitch);
 
-		var getIngredients = new ConditionalStep(this, killRat);
-		getIngredients.addStep(ratTail.alsoCheckBank(), returnToWitch);
+		var getIngredients = new ConditionalStep(this, returnToWitch);
+		getIngredients.addStep(not(ratTail.alsoCheckBank()), killRat);
+		getIngredients.addStep(not(burntMeat.alsoCheckBank()), burnMeat);
+		getIngredients.addStep(not(eyeOfNewt.alsoCheckBank()), buyNewt);
+		getIngredients.addStep(not(onion.alsoCheckBank()), pickOnion);
 
 		steps.put(1, getIngredients);
 
@@ -144,8 +157,8 @@ public class WitchsPotion extends BasicQuestHelper
 			talkToWitch
 		)));
 
-		steps.add(new PanelDetails("Getting a rat's tail", List.of(
-			killRat
+		steps.add(new PanelDetails("Gathering ingredients", List.of(
+			killRat, burnMeat, buyNewt, pickOnion
 		)));
 
 		steps.add(new PanelDetails("Make the potion", List.of(

@@ -121,9 +121,13 @@ public class IcthlarinsLittleHelper extends BasicQuestHelper
 		takeTheJar.addStep(new Conditions(inNorthPyramid, jar), returnOverPit);
 		takeTheJar.addStep(new Conditions(inNorthPyramid, hasHetJar, killedGuardian), pickUpHetJarAgain);
 		takeTheJar.addStep(new Conditions(inNorthPyramid, hasCrondisJar, killedGuardian), pickUpCrondisJarAgain);
+		takeTheJar.addStep(new Conditions(inNorthPyramid, hasApmekenJar, killedGuardian), pickUpApmekenJarAgain);
+		takeTheJar.addStep(new Conditions(inNorthPyramid, hasScarabasJar, killedGuardian), pickUpScarabasJarAgain);
 		takeTheJar.addStep(new Conditions(inNorthPyramid, killedGuardian), pickUpAnyJarAgain);
 		takeTheJar.addStep(new Conditions(inNorthPyramid, hasHetJar), pickUpHetJar);
 		takeTheJar.addStep(new Conditions(inNorthPyramid, hasCrondisJar), pickUpCrondisJar);
+		takeTheJar.addStep(new Conditions(inNorthPyramid, hasApmekenJar), pickUpApmekenJar);
+		takeTheJar.addStep(new Conditions(inNorthPyramid, hasScarabasJar), pickUpScarabasJar);
 		takeTheJar.addStep(inNorthPyramid, pickUpAnyJar);
 		takeTheJar.addStep(inPyramid, jumpPitAgain);
 		takeTheJar.addStep(inSoph, openPyramidDoor);
@@ -138,6 +142,8 @@ public class IcthlarinsLittleHelper extends BasicQuestHelper
 		returnTheJar.addStep(puzzleOpen, solvePuzzleAgain);
 		returnTheJar.addStep(new Conditions(inNorthPyramid, hasHetJar), dropHetJar);
 		returnTheJar.addStep(new Conditions(inNorthPyramid, hasCrondisJar), dropCrondisJar);
+		returnTheJar.addStep(new Conditions(inNorthPyramid, hasApmekenJar), dropApmekenJar);
+		returnTheJar.addStep(new Conditions(inNorthPyramid, hasScarabasJar), dropScarabasJar);
 		returnTheJar.addStep(inNorthPyramid, dropJar);
 		returnTheJar.addStep(inPyramid, jumpOverPitAgain);
 		returnTheJar.addStep(inSoph, openPyramidDoor);

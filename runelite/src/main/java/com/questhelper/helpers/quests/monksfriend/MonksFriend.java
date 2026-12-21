@@ -90,7 +90,8 @@ public class MonksFriend extends BasicQuestHelper
 	{
 		inDungeon = new ZoneRequirement(dungeon);
 
-		log = new ItemRequirement("Logs", ItemID.LOGS);
+		log = new ItemRequirement("Logs or plank", ItemID.LOGS);
+		log.addAlternates(ItemID.WOODPLANK);
 		jugOfWater = new ItemRequirement("Jug of Water", ItemID.JUG_WATER);
 		jugOfWater.setTooltip("You can find one in the Yanille cooking shop");
 		blanket = new ItemRequirement("Child's blanket", ItemID.CHILDS_BLANKET);
@@ -121,7 +122,7 @@ public class MonksFriend extends BasicQuestHelper
 		continueTalkingToCedric.addDialogStep("Yes, I'd be happy to!");
 		talkToCedricWithJug.addSubSteps(continueTalkingToCedric);
 
-		talkToCedricWithLog = new NpcStep(this, NpcID.BROTHER_CEDRIC, new WorldPoint(2614, 3258, 0), "Talk to Brother Cedric once again with logs.", log);
+		talkToCedricWithLog = new NpcStep(this, NpcID.BROTHER_CEDRIC, new WorldPoint(2614, 3258, 0), "Bring regular logs or a plank to Brother Cedric.", log);
 
 		finishQuest = new NpcStep(this, NpcID.BROTHER_OMAD, new WorldPoint(2607, 3211, 0), "Return to Brother Omad to finish the quest.");
 	}

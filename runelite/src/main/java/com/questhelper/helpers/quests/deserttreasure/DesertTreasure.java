@@ -30,6 +30,7 @@ import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.ComplexRequirement;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
@@ -68,6 +69,31 @@ import static com.questhelper.requirements.util.LogicHelper.or;
  */
 public class DesertTreasure extends BasicQuestHelper
 {
+	public enum Route { SMOKE, SHADOW, BLOOD, ICE }
+
+	private Route tripRoute;
+	private boolean tripPlacement;
+
+	public void setTripRoute(Route route, boolean placement)
+	{
+		tripRoute = route;
+		tripPlacement = placement;
+	}
+
+	private Requirement tripPreference(Route route, boolean placement)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return tripRoute == route && tripPlacement == placement; }
+			@Override public String getDisplayText() { return "Selected diamond checkpoint"; }
+		};
+	}
+
+	private Requirement outstanding(Requirement requirement)
+	{
+		return new Conditions(LogicType.NOR, requirement);
+	}
+
 	//Items Recommended
 	ItemRequirement combatGear, magicCombatGear, rangedCombatGear, food, prayerPotions, restorePotions, energyOrStaminas, digTele,
 		canifisTeleport, bedabinTeleport, pollnivneachTeleport, waterfallTeleport, banditCampTeleport,
@@ -79,8 +105,9 @@ public class DesertTreasure extends BasicQuestHelper
 		waterSpellOrMelee, cross, ringOfVisibility, antipoison, silverPot, silverPot2, potOfBlood, potWithGarlic, potWithSpice, potComplete, fireSpells,
 		spikedBootsEquipped, iceDiamondHighlighted, bloodDiamondHighlighted, smokeDiamondHighlighted, shadowDiamondHighlighted;
 
-	Requirement gotBloodDiamond, hadSmokeDiamond, gotIceDiamond, killedDamis, inSmokeDungeon, inFareedRoom, litTorch1, litTorch2, litTorch3, inDraynorSewer,
-		litTorch4, unlockedFareedDoor, killedFareed, talkedToRasolo, unlockedCrossChest, gotRing, inShadowDungeon, damis1Nearby, damis2Nearby, talkedToMalak,
+	Requirement killedDamis, inSmokeDungeon, inFareedRoom, litTorch1, litTorch2, litTorch3, inDraynorSewer,
+		litTorch4, openedSmokeChest, unlockedFareedDoor, killedFareed, talkedToRasolo, gotRing, openedBanditChest, inShadowDungeon,
+		damis1Nearby, damis2Nearby, talkedToMalak,
 		askedAboutKillingDessous, dessousNearby, killedDessous, gaveSweetTreat, talkedToTrollChild, killedTrolls, inTrollArea, inPath, killedKamil, onIcePath,
 		onIceBridge, smashedIce1, freedTrolls, placedBlood, placedIce, placedSmoke, placedShadow, inFloor1, inFloor2, inFloor3, inFloor4, inAzzRoom;
 
@@ -97,6 +124,7 @@ public class DesertTreasure extends BasicQuestHelper
 	NpcStep killIceTrolls;
 
 	ConditionalStep getSmokeDiamond, getBloodDiamond, getIceDiamond, getShadowDiamond, getDiamonds;
+	DetailedQuestStep recoverSmoke, recoverShadowRing, searchOpenedBanditChest;
 
 	//Zones
 	Zone smokeDungeon, fareedRoom, shadowDungeon, draynorSewer, trollArea, path1, path2, icePath, iceBridge, floor1, floor2, floor3, floor4, azzRoom;
@@ -122,25 +150,33 @@ public class DesertTreasure extends BasicQuestHelper
 		steps.put(10, talkToEblisAtMirrors);
 
 		getSmokeDiamond = new ConditionalStep(this, enterSmokeDungeon);
+		getSmokeDiamond.addStep(new Conditions(inFareedRoom, killedFareed), recoverSmoke);
 		getSmokeDiamond.addStep(new Conditions(inFareedRoom), killFareed);
 		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, unlockedFareedDoor), enterFareedRoom);
 		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, warmKey), useWarmKey);
+		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, openedSmokeChest), openChest);
 		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, litTorch1, litTorch2, litTorch3, litTorch4), openChest);
-		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, litTorch1, litTorch2, litTorch3), lightTorch4);
-		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, litTorch1, litTorch2), lightTorch3);
-		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, litTorch1), lightTorch2);
-		getSmokeDiamond.addStep(inSmokeDungeon, lightTorch1);
+		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, outstanding(litTorch1)), lightTorch1);
+		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, outstanding(litTorch2)), lightTorch2);
+		getSmokeDiamond.addStep(new Conditions(inSmokeDungeon, outstanding(litTorch3)), lightTorch3);
+		getSmokeDiamond.addStep(inSmokeDungeon, lightTorch4);
 
-		getSmokeDiamond.setLockingCondition(killedFareed);
+		var smokeAvailable = or(smokeDiamond.alsoCheckBank(), placedSmoke);
+		getSmokeDiamond.setLockingCondition(smokeAvailable);
 
 		getShadowDiamond = new ConditionalStep(this, talkToRasolo);
+		getShadowDiamond.addStep(new Conditions(inShadowDungeon, killedDamis), pickUpShadowDiamond);
 		getShadowDiamond.addStep(damis2Nearby, killDamis2);
 		getShadowDiamond.addStep(damis1Nearby, killDamis1);
 		getShadowDiamond.addStep(inShadowDungeon, waitForDamis);
+		var ringAvailable = or(ringOfVisibility, new ItemRequirement("Ring of visibility", ItemID.FD_RING_VISIBILITY).alsoCheckBank());
+		getShadowDiamond.addStep(new Conditions(gotRing, outstanding(ringAvailable)), recoverShadowRing);
 		getShadowDiamond.addStep(gotRing, enterShadowDungeon);
-		getShadowDiamond.addStep(unlockedCrossChest, returnCross);
+		getShadowDiamond.addStep(cross.alsoCheckBank(), returnCross);
+		getShadowDiamond.addStep(new Conditions(talkedToRasolo, openedBanditChest), searchOpenedBanditChest);
 		getShadowDiamond.addStep(talkedToRasolo, getCross);
-		getShadowDiamond.setLockingCondition(killedDamis);
+		var shadowAvailable = or(shadowDiamond.alsoCheckBank(), placedShadow);
+		getShadowDiamond.setLockingCondition(shadowAvailable);
 
 		getBloodDiamond = new ConditionalStep(this, talkToMalak);
 		getBloodDiamond.addStep(killedDessous, talkToMalakForDiamond);
@@ -154,7 +190,8 @@ public class DesertTreasure extends BasicQuestHelper
 		getBloodDiamond.addStep(new Conditions(askedAboutKillingDessous, inDraynorSewer), talkToRuantun);
 		getBloodDiamond.addStep(askedAboutKillingDessous, enterSewer);
 		getBloodDiamond.addStep(talkedToMalak, askAboutKillingDessous);
-		getBloodDiamond.setLockingCondition(gotBloodDiamond);
+		var bloodAvailable = or(bloodDiamond.alsoCheckBank(), placedBlood);
+		getBloodDiamond.setLockingCondition(bloodAvailable);
 
 		getIceDiamond = new ConditionalStep(this, giveSweetTreatToTroll);
 		getIceDiamond.addStep(new Conditions(onIceBridge, freedTrolls), talkToTrolls);
@@ -168,25 +205,34 @@ public class DesertTreasure extends BasicQuestHelper
 		getIceDiamond.addStep(inTrollArea, killIceTrolls);
 		getIceDiamond.addStep(talkedToTrollChild, enterIceGate);
 		getIceDiamond.addStep(gaveSweetTreat, talkToChildTroll);
-		getIceDiamond.setLockingCondition(gotIceDiamond);
+		var iceAvailable = or(iceDiamond.alsoCheckBank(), placedIce);
+		getIceDiamond.setLockingCondition(iceAvailable);
 
-		ConditionalStep pickUpDiamonds = new ConditionalStep(this, pickUpShadowDiamond);
-		Conditions diamondNearby = or(new ItemOnTileRequirement(shadowDiamond));
+		ConditionalStep placeDiamonds = new ConditionalStep(this, enterPyramid);
+		placeDiamonds.addStep(new Conditions(tripPreference(Route.BLOOD, true), outstanding(placedBlood)), placeBlood);
+		placeDiamonds.addStep(new Conditions(tripPreference(Route.SMOKE, true), outstanding(placedSmoke)), placeSmoke);
+		placeDiamonds.addStep(new Conditions(tripPreference(Route.ICE, true), outstanding(placedIce)), placeIce);
+		placeDiamonds.addStep(new Conditions(tripPreference(Route.SHADOW, true), outstanding(placedShadow)), placeShadow);
+		placeDiamonds.addStep(outstanding(placedBlood), placeBlood);
+		placeDiamonds.addStep(outstanding(placedSmoke), placeSmoke);
+		placeDiamonds.addStep(outstanding(placedIce), placeIce);
+		placeDiamonds.addStep(outstanding(placedShadow), placeShadow);
 
-		getDiamonds = new ConditionalStep(this, getSmokeDiamond);
-		getDiamonds.addStep(diamondNearby, pickUpDiamonds);
-		getDiamonds.addStep(new Conditions(hadSmokeDiamond, killedDamis, gotBloodDiamond), getIceDiamond);
-		getDiamonds.addStep(new Conditions(hadSmokeDiamond, killedDamis), getBloodDiamond);
-		getDiamonds.addStep(killedFareed, getShadowDiamond);
+		getDiamonds = new ConditionalStep(this, placeDiamonds);
+		getDiamonds.addStep(or(tripPreference(Route.SMOKE, true), tripPreference(Route.SHADOW, true),
+			tripPreference(Route.BLOOD, true), tripPreference(Route.ICE, true)), placeDiamonds);
+		getDiamonds.addStep(tripPreference(Route.SMOKE, false), getSmokeDiamond);
+		getDiamonds.addStep(tripPreference(Route.SHADOW, false), getShadowDiamond);
+		getDiamonds.addStep(tripPreference(Route.BLOOD, false), getBloodDiamond);
+		getDiamonds.addStep(tripPreference(Route.ICE, false), getIceDiamond);
+		getDiamonds.addStep(new ItemOnTileRequirement(shadowDiamond), pickUpShadowDiamond);
+		getDiamonds.addStep(outstanding(smokeAvailable), getSmokeDiamond);
+		getDiamonds.addStep(outstanding(shadowAvailable), getShadowDiamond);
+		getDiamonds.addStep(outstanding(bloodAvailable), getBloodDiamond);
+		getDiamonds.addStep(outstanding(iceAvailable), getIceDiamond);
 
 		steps.put(11, getDiamonds);
-
-		ConditionalStep placeDiamonds = new ConditionalStep(this, placeBlood);
-		placeDiamonds.addStep(new Conditions(placedBlood, placedSmoke, placedIce), placeShadow);
-		placeDiamonds.addStep(new Conditions(placedBlood, placedSmoke), placeIce);
-		placeDiamonds.addStep(placedBlood, placeSmoke);
-
-		steps.put(12, placeDiamonds);
+		steps.put(12, getDiamonds);
 
 		ConditionalStep finishQuest = new ConditionalStep(this, enterPyramid);
 		finishQuest.addStep(inAzzRoom, talkToAzz);
@@ -374,21 +420,19 @@ public class DesertTreasure extends BasicQuestHelper
 	{
 		// Given all items, 392 = 1;
 		killedDamis = new VarbitRequirement(VarbitID.FD_SHADOWWARRIOR_QUEST, 5);
-		hadSmokeDiamond = new Conditions(true, smokeDiamond);
-		gotIceDiamond = new Conditions(true, iceDiamond);
-		gotBloodDiamond = new VarbitRequirement(VarbitID.FDVW_SUBQUEST, 4);
 		inSmokeDungeon = new ZoneRequirement(smokeDungeon);
 		inFareedRoom = new ZoneRequirement(fareedRoom);
 		litTorch1 = new VarbitRequirement(VarbitID.FD_TORCH_COUNT1, 1);
 		litTorch2 = new VarbitRequirement(VarbitID.FD_TORCH_COUNT2, 1);
 		litTorch3 = new VarbitRequirement(VarbitID.FD_TORCH_COUNT4, 1);
 		litTorch4 = new VarbitRequirement(VarbitID.FD_TORCH_COUNT3, 1);
+		openedSmokeChest = new VarbitRequirement(VarbitID.FD_FIRECHEST, 1, Operation.GREATER_EQUAL);
 		unlockedFareedDoor = new VarbitRequirement(VarbitID.FD_FIREWARGATE, 1);
 		killedFareed = new VarbitRequirement(VarbitID.FD_KILLED_FIREWARRIOR, 1);
 		talkedToRasolo = new VarbitRequirement(VarbitID.FD_SHADOWWARRIOR_QUEST, 2);
 		gotRing = new VarbitRequirement(VarbitID.FD_SHADOWWARRIOR_QUEST, 3, Operation.GREATER_EQUAL);
+		openedBanditChest = new VarbitRequirement(VarbitID.FD_BANDITCHEST_DISARMED, 1, Operation.GREATER_EQUAL);
 
-		unlockedCrossChest = new VarbitRequirement(VarbitID.FD_BANDITCHEST_DISARMED, 1);
 
 		inShadowDungeon = new ZoneRequirement(shadowDungeon);
 
@@ -403,14 +447,13 @@ public class DesertTreasure extends BasicQuestHelper
 
 		dessousNearby = new NpcCondition(NpcID.BLOODDIAMOND_VAMPIREWARRIOR);
 
-		killedDessous = new VarbitRequirement(VarbitID.FDVW_SUBQUEST, 3);
+		killedDessous = new VarbitRequirement(VarbitID.FDVW_SUBQUEST, 3, Operation.GREATER_EQUAL);
 
 		gaveSweetTreat = new VarbitRequirement(VarbitID.FD_ICEWARRIOR_SUBQUEST, 1);
 		talkedToTrollChild = new VarbitRequirement(VarbitID.FD_ICEWARRIOR_SUBQUEST, 2, Operation.GREATER_EQUAL);
 		// Killed kamil also results in 377 0->1
 		killedKamil = new VarbitRequirement(VarbitID.FD_ICEWARRIOR_SUBQUEST, 3, Operation.GREATER_EQUAL);
-		freedTrolls = new VarbitRequirement(VarbitID.FD_ICEWARRIOR_SUBQUEST, 4);
-		gotIceDiamond = new VarbitRequirement(VarbitID.FD_ICEWARRIOR_SUBQUEST, 5);
+		freedTrolls = new VarbitRequirement(VarbitID.FD_ICEWARRIOR_SUBQUEST, 4, Operation.GREATER_EQUAL);
 
 		killedTrolls = new VarbitRequirement(VarbitID.FD_ICEWARRIOR_TROLLSKILLED, 5);
 
@@ -499,7 +542,10 @@ public class DesertTreasure extends BasicQuestHelper
 
 		lightTorch1.addSubSteps(lightTorch2, lightTorch3, lightTorch4);
 
-		openChest = new ObjectStep(this, ObjectID.FD_FIREDUNGEON_SHUTCHEST, new WorldPoint(3248, 9364, 0), "Open the chest in the middle of the dungeon.");
+		var smokeChest = new ObjectStep(this, ObjectID.FD_FIREDUNGEON_SHUTCHEST, new WorldPoint(3248, 9364, 0),
+			"Search the chest in the middle of the dungeon for the warm key.");
+		smokeChest.addAlternateObjects(ObjectID.FD_FIREDUNGEON_OPENCHEST);
+		openChest = smokeChest;
 		openChest.setLinePoints(DesertTreasurePaths.pathSmokeDungeonChest.getPoints());
 
 		useWarmKey = new ObjectStep(this, ObjectID.FD_FW_METALGATECLOSED_R, new WorldPoint(3305, 9376, 0),
@@ -515,14 +561,25 @@ public class DesertTreasure extends BasicQuestHelper
 		killFareed = new NpcStep(this, NpcID.FIREDIAMOND_FIREWARRIOR, new WorldPoint(3315, 9375, 0), "Kill Fareed. Either use melee with ice gloves, or water spells. Recall that the mysterious stranger can appear and attack you whilst you're holding the diamond.", iceGloves, waterSpellOrMelee);
 		killFareed.addText("Fareed is weakest to water spells and Protection from Melee prayers should be used if he is in melee distance.");
 		killFareed.addText("Fareed has a magic attack that is only used in melee distance, so Magic defence is recommended in addition to Protection from Melee.");
+		recoverSmoke = new DetailedQuestStep(this, new WorldPoint(3315, 9375, 0),
+			"Enter Fareed’s chamber and pick up the replacement smoke diamond.");
+		killFareed.addSubSteps(recoverSmoke);
 
 		talkToRasolo = new NpcStep(this, NpcID.SHADOW_WARRIOR_RASOOL, new WorldPoint(2531, 3420, 0), "Talk to Rasolo south of Baxtorian Falls.");
 		talkToRasolo.addDialogStepWithExclusion("Yes", "Ask about the Diamonds of Azzanadra");
 		talkToRasolo.addDialogStep("Ask about the Diamonds of Azzanadra");
 		talkToRasolo.addTeleport(waterfallTeleport);
+		recoverShadowRing = new NpcStep(this, NpcID.SHADOW_WARRIOR_RASOOL, new WorldPoint(2531, 3420, 0),
+			"Ask Rasolo for a replacement ring of visibility.");
+		talkToRasolo.addSubSteps(recoverShadowRing);
 
 		getCross = new ObjectStep(this, ObjectID.FD_BANDIT_SHUTCHEST, new WorldPoint(3169, 2967, 0), "Bring antipoison, food, and as many lockpicks as you can to the Bandit Camp, and try opening the chest in the south of the Bandit Camp. Keep trying until you succeed.", manyLockpicks, antipoison);
 		getCross.addTeleport(banditCampTeleport);
+		var banditChest = new ObjectStep(this, ObjectID.FD_BANDIT_OPENCHEST, new WorldPoint(3169, 2967, 0),
+			"Search the already unlocked chest for the gilded cross.");
+		banditChest.addAlternateObjects(ObjectID.FD_BANDIT_SHUTCHEST);
+		searchOpenedBanditChest = banditChest;
+		getCross.addSubSteps(searchOpenedBanditChest);
 
 		talkToMalak = new NpcStep(this, NpcID.FOURDIAMONDS_VAMPIRE_LORD, new WorldPoint(3496, 3479, 0), "Talk to Malak in the pub in Canifis.");
 		talkToMalak.addDialogStep("I am looking for a special Diamond...");
@@ -644,7 +701,7 @@ public class DesertTreasure extends BasicQuestHelper
 
 		goDownFromFirstFloor = new ObjectStep(this, ObjectID.DESERT_LADDERTOP3_2, new WorldPoint(2909, 4964, 3), "Go down to the bottom of the pyramid.");
 		goDownFromFirstFloor.addText("You may randomly fall out of the pyramid as you traverse it and need to start again.");
-		goDownFromFirstFloor.addText("It is recommended to open the house option interface as you run to the ladder to stall the traps, reopening it whenever it closes.");
+		goDownFromFirstFloor.addText("Keep run energy and food for another attempt if a trap ejects you.");
 		goDownFromFirstFloor.setLinePoints(DesertTreasurePaths.pathAncientPyramidFloor1.getPoints());
 
 		goDownFromSecondFloor = new ObjectStep(this, ObjectID.DESERT_LADDERTOP2_1, new WorldPoint(2846, 4973, 2), "Go down to the bottom of the pyramid.");
@@ -699,7 +756,7 @@ public class DesertTreasure extends BasicQuestHelper
 	@Override
 	public List<ExperienceReward> getExperienceRewards()
 	{
-		return Collections.singletonList(new ExperienceReward(Skill.MAGIC, 20000));
+		return Collections.singletonList(new ExperienceReward(Skill.MAGIC, 20006));
 	}
 
 	@Override
@@ -776,8 +833,8 @@ public class DesertTreasure extends BasicQuestHelper
 		req.add(new QuestRequirement(QuestHelperQuest.TROLL_STRONGHOLD, QuestState.FINISHED));
 		req.add(new QuestRequirement(QuestHelperQuest.PRIEST_IN_PERIL, QuestState.FINISHED));
 		req.add(new QuestRequirement(QuestHelperQuest.WATERFALL_QUEST, QuestState.FINISHED));
-		req.add(new SkillRequirement(Skill.THIEVING, 53));
-		req.add(new SkillRequirement(Skill.MAGIC, 50));
+		req.add(new SkillRequirement(Skill.THIEVING, 53, false));
+		req.add(new SkillRequirement(Skill.MAGIC, 50, false));
 		req.add(new SkillRequirement(Skill.FIREMAKING, 50, true));
 		req.add(new ComplexRequirement(LogicType.OR, "10 Slayer for face mask, or started Plague City for" +
 			" Gas mask", new SkillRequirement(Skill.SLAYER, 10, false),

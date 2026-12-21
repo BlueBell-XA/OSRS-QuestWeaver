@@ -87,10 +87,12 @@ public class RFDLumbridgeGuide extends BasicQuestHelper
 		steps.put(1, goTalkToTrailborn);
 		steps.put(2, goTalkToTrailborn);
 
-		ConditionalStep saveGuide = new ConditionalStep(this, mixIngredients);
+		ConditionalStep saveGuide = new ConditionalStep(this, goTalkToTrailborn);
 		saveGuide.addStep(new Conditions(guidanceCake, inDiningRoom), useCakeOnLumbridgeGuide);
 		saveGuide.addStep(guidanceCake.alsoCheckBank(), enterDiningRoomAgain);
-		saveGuide.addStep(rawGuidanceCake, cookCake);
+		saveGuide.addStep(rawGuidanceCake.alsoCheckBank(), cookCake);
+		saveGuide.addStep(new Conditions(enchantedEgg.alsoCheckBank(), enchantedMilk.alsoCheckBank(), enchantedFlour.alsoCheckBank()),
+			mixIngredients);
 		steps.put(3, saveGuide);
 		steps.put(4, saveGuide);
 		return steps;

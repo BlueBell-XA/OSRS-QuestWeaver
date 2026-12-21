@@ -29,6 +29,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
@@ -47,6 +48,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -56,6 +58,7 @@ import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 import static com.questhelper.requirements.util.LogicHelper.and;
 
@@ -68,7 +71,7 @@ public class OlafsQuest extends BasicQuestHelper
 	//Items Recommended
 	ItemRequirement prayerPotions, food, combatGear;
 
-	Requirement givenIngridCarving, inFirstArea, inSecondArea, inThirdArea, keyNearby, puzzleOpen, has2Barrels6Ropes, hasBarrel3Ropes, placedBarrel1, placedBarrel2,
+	Requirement givenIngridCarving, givenVolfCarving, inFirstArea, inSecondArea, inThirdArea, keyNearby, puzzleOpen, hasBarrel3Ropes, placedBarrel1, placedBarrel2,
 		keyInterfaceOpen, ulfricNearby, killedUlfric, tenFreeSlots;
 
 	QuestStep talkToOlaf, chopTree, giveLogToOlaf, talkToIngrid, talkToVolf, returnToOlaf, useDampPlanks, talkToOlafAfterPlanks, digHole, pickUpKey, searchPainting, doPuzzle, pickUpItems,
@@ -80,6 +83,34 @@ public class OlafsQuest extends BasicQuestHelper
 
 	//Zones
 	Zone firstArea, firstArea2, secondArea, secondArea2, thirdArea;
+	private boolean reclaimCarvings;
+	private boolean reclaimPlanks;
+	private boolean reclaimMap;
+
+	public void setTripRecovery(boolean carvings, boolean planks, boolean map)
+	{
+		reclaimCarvings = carvings;
+		reclaimPlanks = planks;
+		reclaimMap = map;
+	}
+
+	private static Requirement recovery(BooleanSupplier requested, String description)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return requested.getAsBoolean();
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return description;
+			}
+		};
+	}
 
 	@Override
 	public Map<Integer, QuestStep> loadSteps()
@@ -97,17 +128,23 @@ public class OlafsQuest extends BasicQuestHelper
 		steps.put(10, getLogs);
 
 		ConditionalStep bringCarvings = new ConditionalStep(this, talkToIngrid);
+		bringCarvings.addStep(recovery(() -> reclaimCarvings, "Recover the missing carvings"),
+			new NpcStep(this, NpcID.OLAF, new WorldPoint(2722, 3727, 0), "Ask Olaf for replacements for the missing carvings."));
+		bringCarvings.addStep(new Conditions(givenIngridCarving, givenVolfCarving), returnToOlaf);
 		bringCarvings.addStep(givenIngridCarving, talkToVolf);
 
 		steps.put(20, bringCarvings);
 
 		steps.put(30, returnToOlaf);
 
-		steps.put(40, useDampPlanks);
+		var warmOlaf = new ConditionalStep(this, useDampPlanks);
+		warmOlaf.addStep(recovery(() -> reclaimPlanks, "Recover the damp planks"), returnToOlaf);
+		steps.put(40, warmOlaf);
 
 		steps.put(50, talkToOlafAfterPlanks);
 
 		ConditionalStep solvePuzzleSteps = new ConditionalStep(this, digHole);
+		solvePuzzleSteps.addStep(recovery(() -> reclaimMap, "Recover Sven's map"), talkToOlafAfterPlanks);
 		solvePuzzleSteps.addStep(new Conditions(inThirdArea, killedUlfric), searchChestAgain);
 		solvePuzzleSteps.addStep(new Conditions(ulfricNearby, inThirdArea), killUlfric);
 		solvePuzzleSteps.addStep(inThirdArea, searchChest);
@@ -119,8 +156,10 @@ public class OlafsQuest extends BasicQuestHelper
 		solvePuzzleSteps.addStep(new Conditions(key, inSecondArea, placedBarrel2), openGate);
 		solvePuzzleSteps.addStep(new Conditions(key, placedBarrel1, inSecondArea, hasBarrel3Ropes), useBarrel2);
 		solvePuzzleSteps.addStep(new Conditions(placedBarrel1, inSecondArea, key), pickUpItems2);
-		solvePuzzleSteps.addStep(new Conditions(has2Barrels6Ropes, inSecondArea, key), useBarrel);
+		solvePuzzleSteps.addStep(new Conditions(hasBarrel3Ropes, inSecondArea, key), useBarrel);
 		solvePuzzleSteps.addStep(new Conditions(inSecondArea, key), pickUpItems);
+		solvePuzzleSteps.addStep(new Conditions(inSecondArea, keyNearby), pickUpKey);
+		solvePuzzleSteps.addStep(inSecondArea, killSkeleton);
 		solvePuzzleSteps.addStep(puzzleOpen, doPuzzle);
 		solvePuzzleSteps.addStep(and(inFirstArea, key), searchPainting);
 		solvePuzzleSteps.addStep(and(inFirstArea, keyNearby), pickUpKey);
@@ -181,13 +220,13 @@ public class OlafsQuest extends BasicQuestHelper
 	public void setupConditions()
 	{
 		givenIngridCarving = new VarbitRequirement(VarbitID.OLAF_INGRID_QUEST, 1, Operation.GREATER_EQUAL);
+		givenVolfCarving = new VarbitRequirement(VarbitID.OLAF_VOLF_QUEST, 1, Operation.GREATER_EQUAL);
 		inFirstArea = new ZoneRequirement(firstArea, firstArea2);
 		inSecondArea = new ZoneRequirement(secondArea, secondArea2);
 		inThirdArea = new ZoneRequirement(thirdArea);
 		keyNearby = new ItemOnTileRequirement(key);
 		puzzleOpen = new WidgetModelRequirement(253, 0, 24126);
 		hasBarrel3Ropes = new Conditions(rottenBarrel, ropes3);
-		has2Barrels6Ropes = new Conditions(rottenBarrels2, ropes6);
 		placedBarrel1 = new VarbitRequirement(VarbitID.OLAF2_WALKWAY_1, 1);
 		placedBarrel2 = new VarbitRequirement(VarbitID.OLAF2_WALKWAY_2, 1);
 		keyInterfaceOpen = new WidgetModelRequirement(252, 0, 24124);
@@ -217,10 +256,12 @@ public class OlafsQuest extends BasicQuestHelper
 		talkToVolf = new NpcStep(this, NpcID.OLAF_VOLF, new WorldPoint(2662, 3700, 0), "Talk to Volf Olafson north of the longhall in Rellekka.", cruderCarving);
 
 		returnToOlaf = new NpcStep(this, NpcID.OLAF, new WorldPoint(2722, 3727, 0), "Return to Olaf Hradson north east of Rellekka.");
-		useDampPlanks = new ObjectStep(this, ObjectID.OLAF_MULTI_FIRE, new WorldPoint(2724, 3728, 0), "Use the damp planks on Olaf's embers.", dampPlanks);
-		talkToOlafAfterPlanks = new NpcStep(this, NpcID.OLAF, new WorldPoint(2722, 3727, 0), "Talk to Olaf again, and give him some food.", food);
-		talkToOlafAfterPlanks.addDialogStep("Alright, here, have some food. Now give me the map.");
+		useDampPlanks = new ObjectStep(this, ObjectID.OLAF_MULTI_FIRE, new WorldPoint(2724, 3728, 0),
+			"Use the damp planks on Olaf's embers with a tinderbox.", dampPlanks, tinderbox);
+		talkToOlafAfterPlanks = new NpcStep(this, NpcID.OLAF, new WorldPoint(2722, 3727, 0),
+			"Talk to Olaf for Sven's map. You can refuse the request for food.");
 		digHole = new DigStep(this, new WorldPoint(2748, 3732, 0), "Dig next to the Windswept Tree.");
+		digHole.addText("Read Sven's map first if you just received it. Keep your spade for re-entry.");
 
 		pickUpKey = new ItemStep(this, "Pick up the dropped key.", key);
 
@@ -233,8 +274,8 @@ public class OlafsQuest extends BasicQuestHelper
 
 		doPuzzle = new PaintingWall(this);
 
-		pickUpItems = new DetailedQuestStep(this, "Pick up 2 rotten barrels and 6 ropes from around the room.", rottenBarrels2, ropes6);
-		pickUpItems2 = new DetailedQuestStep(this, "Pick up 1 rotten barrels and 3 ropes from around the room.", rottenBarrel, ropes3);
+		pickUpItems = new DetailedQuestStep(this, "Pick up the repair supplies. Each gap needs one rotten barrel and three ropes.", rottenBarrels2, ropes6);
+		pickUpItems2 = new DetailedQuestStep(this, "Pick up one rotten barrel and three ropes for the remaining gap.", rottenBarrel, ropes3);
 		pickUpItems.addSubSteps(pickUpItems2);
 
 		useBarrel = new ObjectStep(this, ObjectID.OLAF2_INVIS_HOTSPOT_BARREL1, new WorldPoint(2722, 10168, 0), "WALK onto the walkway to the east, and use a barrel on it to repair it.", rottenBarrel.highlighted(), ropes3);
@@ -303,7 +344,9 @@ public class OlafsQuest extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Collections.singletonList(new ItemReward("Rubies", ItemID.RUBY, 4));
+		return List.of(new ItemReward("Rubies", ItemID.RUBY, 4),
+			new ItemReward("Coins", ItemID.COINS, 20000),
+			new ItemReward("Parchment for The Graveyard", ItemID.OLAF2_ULFRIC_NOTE, 1));
 	}
 
 	@Override

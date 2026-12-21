@@ -26,85 +26,71 @@ package com.questhelper.managers;
 
 import com.questhelper.requirements.item.TrackedContainers;
 import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Item;
 
-import javax.annotation.Nonnull;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicLong;
 
-@Slf4j
+/** Publishes a container observation and its cache revision together. */
 public class ItemAndLastUpdated
 {
-    @Getter
-    private TrackedContainers containerType;
+	private static final AtomicLong NEXT_REVISION = new AtomicLong();
+	private static final Item[] EMPTY = new Item[0];
 
-    // last game tick item container was changed
-    @Getter
-    private int lastUpdated = -1;
-    private Item[] items = new Item[0];
+	@Getter
+	private final TrackedContainers containerType;
 
-    @Setter
-    private Callable<Item[]> specialMethodToObtainItems;
+	@Getter
+	private volatile Snapshot snapshot = new Snapshot(EMPTY);
 
-    public ItemAndLastUpdated(TrackedContainers containerType)
-    {
-        this.containerType = containerType;
-    }
-
-	/// Updates the full list of items in this container
-    public void update(int updateTick, Item[] items)
-    {
-        this.lastUpdated = updateTick;
-        this.items = items;
-    }
-
-	/// Helper function to add a single item into the container.
-	///
-	/// Prefer using the update method if possible.
-	public void add(int updateTick, int itemID, int itemQuantity)
+	public ItemAndLastUpdated(TrackedContainers containerType)
 	{
-		this.lastUpdated = updateTick;
-
-		var newItems = new ArrayList<>(List.of(this.items));
-		newItems.add(new Item(itemID, itemQuantity));
-
-		this.items = newItems.toArray(new Item[0]);
+		this.containerType = containerType;
 	}
 
-	/// Helper function to remove items with a given item ID from the container.
-	///
-	/// Prefer using the update method if possible.
-	public void removeByItemID(int updateTick, int itemID)
+	public void update(Item[] items)
 	{
-		this.lastUpdated = updateTick;
-
-		this.items = Arrays.stream(this.items).filter((item) -> item.getId() != itemID).toArray(Item[]::new);
+		snapshot = new Snapshot(items == null ? EMPTY : items.clone());
 	}
 
-    /**
-     * Get the Items contained within the Tracked Container.
-     * If this instance of ItemAndLastUpdated has a method in specialMethodToObtainItems to obtain the current state of the Container other than
-     * from the {@link Item}[] items variable, it will use that and return the value.
-     *
-     * @return an {@link Item}[] of items currently thought to be in the container.
-     */
-    public @Nonnull Item[] getItems()
-    {
-        if (specialMethodToObtainItems != null)
-        {
-            try
-            {
-                return specialMethodToObtainItems.call();
-            } catch (Exception e)
-            {
-                log.warn("Failed to load container from method");
-            }
-        }
+	public void clear()
+	{
+		snapshot = new Snapshot(EMPTY);
+	}
 
-        return items;
-    }
+	public void add(int itemId, int itemQuantity)
+	{
+		Item[] existing = snapshot.items;
+		Item[] items = Arrays.copyOf(existing, existing.length + 1);
+		items[existing.length] = new Item(itemId, itemQuantity);
+		snapshot = new Snapshot(items);
+	}
+
+	public void removeByItemID(int itemId)
+	{
+		Item[] items = Arrays.stream(snapshot.items).filter(item -> item.getId() != itemId).toArray(Item[]::new);
+		snapshot = new Snapshot(items);
+	}
+
+	public Item[] getItems()
+	{
+		return snapshot.getItems();
+	}
+
+	public static final class Snapshot
+	{
+		@Getter
+		private final long revision = NEXT_REVISION.incrementAndGet();
+		private final Item[] items;
+
+		private Snapshot(Item[] items)
+		{
+			this.items = items;
+		}
+
+		public Item[] getItems()
+		{
+			return items.clone();
+		}
+	}
 }

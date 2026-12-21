@@ -30,6 +30,8 @@ import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.requirements.item.ItemRequirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
+import static com.questhelper.requirements.util.LogicHelper.not;
+import static com.questhelper.requirements.util.LogicHelper.or;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
@@ -171,6 +173,9 @@ public class RuneMysteries extends BasicQuestHelper
 
 		var goTalkToSedridor = new ConditionalStep(this, goDownToSedridor);
 		goTalkToSedridor.addStep(and(airTalisman, inUpstairsLumbridge), goF1ToF0LumbridgeCastle);
+		// Direct a player who lost the quest item to its source before sending them out of Lumbridge.
+		goTalkToSedridor.addStep(and(not(airTalisman), inUpstairsLumbridge), talkToHoracio);
+		goTalkToSedridor.addStep(not(airTalisman), goUpToHoracio);
 		goTalkToSedridor.addStep(inWizardBasement, bringTalismanToSedridor);
 
 		steps.put(1, goTalkToSedridor);
@@ -180,15 +185,16 @@ public class RuneMysteries extends BasicQuestHelper
 		steps.put(2, getPackageFromSedridor);
 
 		var cDeliverPackageToAbury = new ConditionalStep(this, deliverPackageToAubury);
-		cDeliverPackageToAbury.addStep(and(inWizardBasement, needsToGrabPackage), getResearchPackageFromSedridor);
-		cDeliverPackageToAbury.addStep(needsToGrabPackage, goDownToSedridorAfterHandingInAirTalisman);
+		cDeliverPackageToAbury.addStep(and(inWizardBasement, or(needsToGrabPackage, not(researchPackage))), getResearchPackageFromSedridor);
+		cDeliverPackageToAbury.addStep(or(needsToGrabPackage, not(researchPackage)), goDownToSedridorAfterHandingInAirTalisman);
 		steps.put(3, cDeliverPackageToAbury);
 
 		steps.put(4, talkToAudburyAgain);
 
 		var cDeliverResearchNotesToSedridor = new ConditionalStep(this, goDownToSedridor2);
-		cDeliverResearchNotesToSedridor.addStep(needsToGrabResearchNotes, talkToAudburyAgain);
 		cDeliverResearchNotesToSedridor.addStep(and(inWizardBasement, hasGivenSedridorTheNotes), talkToSedridorAfterGivingHimTheNotes);
+		cDeliverResearchNotesToSedridor.addStep(and(not(hasGivenSedridorTheNotes),
+			or(needsToGrabResearchNotes, not(notes))), talkToAudburyAgain);
 		cDeliverResearchNotesToSedridor.addStep(inWizardBasement, deliverResearchNotesToSedridor);
 		steps.put(5, cDeliverResearchNotesToSedridor);
 

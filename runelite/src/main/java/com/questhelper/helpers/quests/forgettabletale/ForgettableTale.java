@@ -172,11 +172,11 @@ public class ForgettableTale extends BasicQuestHelper
 		brewing.addStep(new Conditions(keldaBrewed), goTurnValve);
 		brewing.addStep(new Conditions(addedYeast), waitBrewing);
 		brewing.addStep(new Conditions(inPubUpstairs, yeast, addedHop), addYeast);
-		brewing.addStep(new Conditions(inPubUpstairs, yeast, addedMalt), addKelda);
-		brewing.addStep(new Conditions(inPubUpstairs, yeast, addedWater), addMalts);
-		brewing.addStep(new Conditions(inPubUpstairs, yeast), addWater);
-		brewing.addStep(new Conditions(inPubUpstairs, pot), buyYeast);
-		brewing.addStep(inPubUpstairs, pickupPot);
+		brewing.addStep(new Conditions(inPubUpstairs, pot, addedHop), buyYeast);
+		brewing.addStep(new Conditions(inPubUpstairs, addedHop), pickupPot);
+		brewing.addStep(new Conditions(inPubUpstairs, addedMalt), addKelda);
+		brewing.addStep(new Conditions(inPubUpstairs, addedWater), addMalts);
+		brewing.addStep(inPubUpstairs, addWater);
 		steps.put(50, brewing);
 
 		steps.put(60, goGiveDrunkenDwarfKelda);
@@ -558,7 +558,7 @@ public class ForgettableTale extends BasicQuestHelper
 			"Get a ticket and travel back to Keldagrim.");
 		getKeldaTicket.addDialogSteps("I'd like to buy a ticket.", "Buy.");
 		takeCartFromWWMToKelda = new ObjectStep(this, ObjectID.WHITEWOLFMOUNTAIN_TRAIN_CART, new WorldPoint(2875, 9868, 0),
-			"Take the cart back to White Wolf Mountain.");
+			"Take the cart back to Keldagrim.");
 		talkToGauss = new NpcStep(this, NpcID.DWARF_CITY_DWARF_MAN6, new WorldPoint(2839, 10196, 0),
 			"");
 		talkToRind = new NpcStep(this, NpcID.DWARF_CITY_GARDENER_DWARF, new WorldPoint(2854, 10196, 0),

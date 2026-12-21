@@ -24,9 +24,11 @@
  */
 package com.questhelper.helpers.quests.princealirescue;
 
+import com.questhelper.QuestHelperConfig;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -40,17 +42,69 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
+import net.runelite.client.config.ConfigManager;
 
 import java.util.*;
 
 public class PrinceAliRescue extends BasicQuestHelper
 {
+	private static final String KEY_MADE = "princealikeymouldhandedin";
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	public static boolean observeKeyMade(Client client, ConfigManager config, int stage, boolean hasKey)
+	{
+		if (stage < 20 || stage >= 100 || config == null || config.getRSProfileKey() == null) return hasKey;
+		if ("true".equals(config.getRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, KEY_MADE))) return true;
+		// An observed key or a journal entry survives losing the item and identifies Leela's recovery route.
+		boolean observed = hasKey || keyJournal().check(client);
+		if (observed) config.setRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, KEY_MADE, "true");
+		return observed;
+	}
+
+	private static WidgetTextRequirement keyJournal()
+	{
+		return new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "made a copy of the key to his cell");
+	}
+
+	private Requirement tripChooses(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return checkpoint.equals(tripCheckpoint);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Follow the current QuestWeaver checkpoint";
+			}
+		};
+	}
+
+	private void addTripPreparations(ConditionalStep step)
+	{
+		step.addStep(tripChooses("ALI_WIG"), talkToNed);
+		step.addStep(tripChooses("ALI_PASTE"), talkToAggie);
+		step.addStep(tripChooses("ALI_PRINT"), talkToKeli);
+		step.addStep(tripChooses("ALI_KEY_LUM"), makeKey);
+		step.addStep(tripChooses("ALI_REPLACE"), reobtainKey);
+	}
+
 	//Items Required
 	ItemRequirement softClay, ballsOfWool3, yellowDye, redberries, ashes, bucketOfWater, potOfFlour, bronzeBar, pinkSkirt, beers3, rope, coins100, wig, dyedWig, paste, keyPrint, key,
 		ropeReqs, yellowDyeReqs, ropeHighlighted, keyHighlighted;
@@ -92,6 +146,8 @@ public class PrinceAliRescue extends BasicQuestHelper
 		getKey = new ConditionalStep(this, makeKey);
 
 		ConditionalStep prepareToSaveAli = new ConditionalStep(this, makeDyedWig);
+		addTripPreparations(prepareToSaveAli);
+		prepareToSaveAli.addStep(tripChooses("ALI_LEELA"), talkToLeela);
 		prepareToSaveAli.addStep(new Conditions(dyedWig.alsoCheckBank(), paste.alsoCheckBank(), madeKey), talkToLeela);
 		prepareToSaveAli.addStep(new Conditions(dyedWig.alsoCheckBank(), paste.alsoCheckBank(), hasOrUsedKeyPrint), getKey);
 		prepareToSaveAli.addStep(new Conditions(dyedWig.alsoCheckBank(), paste.alsoCheckBank()), makeKeyPrint);
@@ -104,6 +160,7 @@ public class PrinceAliRescue extends BasicQuestHelper
 		reprepareToSaveAli.addStep(dyedWig.alsoCheckBank(), makePaste);
 
 		ConditionalStep getJoeDrunk = new ConditionalStep(this, reprepareToSaveAli);
+		addTripPreparations(getJoeDrunk);
 		getJoeDrunk.addStep(hasWigPasteAndKey, talkToJoe);
 
 		steps.put(30, getJoeDrunk);
@@ -112,11 +169,14 @@ public class PrinceAliRescue extends BasicQuestHelper
 		steps.put(33, getJoeDrunk);
 
 		ConditionalStep tieUpKeli = new ConditionalStep(this, reprepareToSaveAli);
+		addTripPreparations(tieUpKeli);
 		tieUpKeli.addStep(hasWigPasteAndKey, useRopeOnKeli);
 		steps.put(40, tieUpKeli);
 
 		ConditionalStep freeAli = new ConditionalStep(this, reprepareToSaveAli);
-		freeAli.addStep(new Conditions(hasWigPasteAndKey, inCell), talkToAli);
+		addTripPreparations(freeAli);
+		freeAli.addStep(tripChooses("ALI_TIE"), useRopeOnKeli);
+		freeAli.addStep(new Conditions(inCell, dyedWig, paste, pinkSkirt), talkToAli);
 		freeAli.addStep(hasWigPasteAndKey, useKeyOnDoor);
 		steps.put(50, freeAli);
 
@@ -134,7 +194,8 @@ public class PrinceAliRescue extends BasicQuestHelper
 		yellowDye.setHighlightInInventory(true);
 		redberries = new ItemRequirement("Redberries", ItemID.REDBERRIES);
 		ashes = new ItemRequirement("Ashes", ItemID.ASHES);
-		bucketOfWater = new ItemRequirement("Bucket of water", ItemID.BUCKET_WATER);
+		bucketOfWater = new ItemRequirement("Bucket or jug of water", ItemID.BUCKET_WATER);
+		bucketOfWater.addAlternates(ItemID.JUG_WATER);
 		potOfFlour = new ItemRequirement("Pot of flour", ItemID.POT_FLOUR);
 		bronzeBar = new ItemRequirement("Bronze bar", ItemID.BRONZE_BAR);
 		pinkSkirt = new ItemRequirement("Pink skirt", ItemID.PINK_SKIRT);
@@ -165,10 +226,9 @@ public class PrinceAliRescue extends BasicQuestHelper
 		hasWigPasteAndKey = new Conditions(dyedWig.alsoCheckBank(), paste.alsoCheckBank(), key.alsoCheckBank());
 
 		var usedKeyPrint = new Conditions(true, LogicType.OR,
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "made a copy of the key to his cell"),
-			key.alsoCheckBank());
+			keyJournal(), key.alsoCheckBank());
 
-		madeKey = new RuneliteRequirement(getConfigManager(), "princealikeymouldhandedin", "true", usedKeyPrint);
+		madeKey = new RuneliteRequirement(getConfigManager(), KEY_MADE, "true", usedKeyPrint);
 		madeKey.initWithValue("false");
 
 		hasOrUsedKeyPrint = new Conditions(LogicType.OR, keyPrint, madeKey);
@@ -238,13 +298,13 @@ public class PrinceAliRescue extends BasicQuestHelper
 		reobtainKey = new NpcStep(this, NpcID.LEELA, new WorldPoint(3113, 3262, 0), "Talk to Leela east of Draynor Village for another key. It'll cost 15gp.", coins100.quantity(15));
 		talkToLeela.addSubSteps(reobtainKey);
 
-		talkToJoe = new NpcStep(this, NpcID.JOE_VIS, new WorldPoint(3124, 3245, 0), "Bring everything to the jail and give Joe there three beers.", beers3, key, dyedWig, paste, rope, pinkSkirt);
+		talkToJoe = new NpcStep(this, NpcID.JOE_VIS, new WorldPoint(3124, 3245, 0), "Continue offering Joe beer until he is drunk. He accepts three beers in total.", beers3.quantity(1));
 		talkToJoe.addDialogStep("I have some beer here. Fancy one?");
 		useRopeOnKeli = new NpcStep(this, NpcID.LADY_KELI_VIS, new WorldPoint(3127, 3244, 0), "Use rope on Keli.", ropeHighlighted);
 		useRopeOnKeli.addIcon(ItemID.ROPE);
 		useKeyOnDoor = new ObjectStep(this, ObjectID.ALIDOOR, new WorldPoint(3123, 3243, 0), "Use the key on the prison door. If Lady Keli respawned you'll need to tie her up again.", keyHighlighted, dyedWig, paste, pinkSkirt);
 		useKeyOnDoor.addIcon(ItemID.PRINCESKEY);
-		talkToAli = new NpcStep(this, NpcID.PRINCE_ALI_VIS_BLACKEYE, new WorldPoint(3123, 3240, 0), "Talk to Prince Ali and free him.", key, dyedWig, paste, pinkSkirt);
+		talkToAli = new NpcStep(this, NpcID.PRINCE_ALI_VIS_BLACKEYE, new WorldPoint(3123, 3240, 0), "Talk to Prince Ali and free him.", dyedWig, paste, pinkSkirt);
 
 		returnToHassan = new NpcStep(this, NpcID.HASSAN, new WorldPoint(3298, 3163, 0), "Return to Hassan in the Al Kharid Palace to complete the quest.");
 	}

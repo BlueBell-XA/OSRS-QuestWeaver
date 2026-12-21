@@ -390,11 +390,11 @@ public class RumDeal extends BasicQuestHelper
 		goUpFromSpiders = new ObjectStep(this, ObjectID.DEAL_LADDER_UP, new WorldPoint(2139, 5105, 0), "Go up the ladder.");
 
 		talkToBraindeathAfterSpirit = new NpcStep(this, NpcID.DEAL_CAPTIAN_BRAINDEATH, new WorldPoint(2145, 5108, 1), "Talk to Captain Braindeath.");
-		goDownToSpiders = new ObjectStep(this, ObjectID.DEAL_LADDERTOP, new WorldPoint(2139, 5105, 1), "Go into the brewery's basement and kill a fever spider. If you're not wearing slayer gloves they'll afflict you with disease.", slayerGloves);
+		goDownToSpiders = new ObjectStep(this, ObjectID.DEAL_LADDERTOP, new WorldPoint(2139, 5105, 1),
+			"Go into the brewery's basement and kill a fever spider. Slayer gloves protect against disease.");
 
 		killSpider = new NpcStep(this, NpcID.DEAL_FEVER_SPIDERS1,
-			"Go into the brewery's basement and kill a fever spider. " +
-				"If you're not wearing slayer gloves they'll afflict you with disease.", true, slayerGloves.equipped());
+			"Kill a fever spider. Use Slayer gloves, bring disease protection, or attack from the safespot north-west of the ladder.", true);
 		killSpider.addSubSteps(goDownToSpiders);
 		pickUpCarcass = new ItemStep(this, "Pick up the fever spider body.", spiderCarcass);
 		goUpFromSpidersWithCorpse = new ObjectStep(this, ObjectID.DEAL_LADDER_UP, new WorldPoint(2139, 5105, 0), "Add the spider body to the hopper on the top floor.", spiderCarcass);
@@ -422,9 +422,14 @@ public class RumDeal extends BasicQuestHelper
 	@Override
 	public List<ItemRequirement> getItemRequirements()
 	{
-		return Arrays.asList(combatGear, dibber, rake, slayerGloves);
+		return Arrays.asList(combatGear, dibber, rake);
 	}
 
+	@Override
+	public List<ItemRequirement> getItemRecommended()
+	{
+		return List.of(slayerGloves);
+	}
 
 	@Override
 	public List<String> getCombatRequirements()
@@ -457,7 +462,7 @@ public class RumDeal extends BasicQuestHelper
 	public List<PanelDetails> getPanels()
 	{
 		List<PanelDetails> allSteps = new ArrayList<>();
-		allSteps.add(new PanelDetails("Starting off", Arrays.asList(talkToPete, talkToBraindeath), rake, dibber, slayerGloves, combatGear));
+		allSteps.add(new PanelDetails("Starting off", Arrays.asList(talkToPete, talkToBraindeath), rake, dibber, combatGear));
 		allSteps.add(new PanelDetails("Get blindweed", Arrays.asList(goDownstairs, rakePatch, plantSeed, waitForGrowth, pickPlant, goUpStairsWithPlant, dropPlant), rake, dibber));
 		allSteps.add(new PanelDetails("Get stagnant water", Arrays.asList(talkToBraindeathAfterPlant, useBucketOnWater, dropWater)));
 
@@ -466,7 +471,7 @@ public class RumDeal extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Get sluglings", sluglingSteps));
 
 		allSteps.add(new PanelDetails("Kill evil spirit", Arrays.asList(talkToBraindeathAfterSlugs, talkToDavey, useWrenchOnControl, killSpirit), combatGear));
-		allSteps.add(new PanelDetails("Get spider carcass", Arrays.asList(talkToBraindeathAfterSpirit, killSpider, pickUpCarcass, dropSpider), combatGear, slayerGloves));
+		allSteps.add(new PanelDetails("Get spider carcass", Arrays.asList(talkToBraindeathAfterSpirit, killSpider, pickUpCarcass, dropSpider), combatGear));
 		allSteps.add(new PanelDetails("Giving swill to Donnie", Arrays.asList(talkToBraindeathAfterSpider, useBucketOnTap, talkToDonnie, talkToBraindeathToFinish)));
 
 		return allSteps;

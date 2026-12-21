@@ -52,6 +52,8 @@ import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.questhelper.steps.tools.QuestPerspective;
 import com.questhelper.steps.widget.WidgetHighlight;
@@ -71,6 +73,11 @@ import static com.questhelper.requirements.util.LogicHelper.*;
  */
 public class TheFinalDawn extends BasicQuestHelper
 {
+	public static final List<Integer> DOG_TREATS = Stream.of(ItemCollections.BONES, ItemCollections.RAW_MEAT, ItemCollections.COOKED_MEAT)
+		.flatMap(collection -> collection.getItems().stream())
+		.filter(item -> item != ItemID.SPIT_RAW_BEAST_MEAT)
+		.collect(Collectors.toUnmodifiableList());
+
 	ItemRequirement emissaryRobesEquipped, emissaryRobes, bone, rangedGear;
 
 	ItemRequirement combatGear, combatWeapon, food, prayerPotions, whistle, pendant, pendantToTwilight, civitasTeleport;
@@ -590,11 +597,8 @@ public class TheFinalDawn extends BasicQuestHelper
 		emissaryRobes = new ItemRequirements("Emissary robes", emissaryHood, emissaryTop, emissaryBottom, emissaryBoots);
 
 		var givenBoneToDog = new VarbitRequirement(VarbitID.VMQ4, 17, Operation.GREATER_EQUAL);
-		bone = new ItemRequirement("Any type of bone or raw meat", ItemID.BONES);
+		bone = new ItemRequirement("Bones or suitable raw or cooked meat", DOG_TREATS);
 		bone.setConditionToHide(givenBoneToDog);
-		bone.addAlternates(ItemCollections.RAW_MEAT);
-		bone.addAlternates(ItemCollections.COOKED_MEAT);
-		bone.addAlternates(ItemCollections.BONES);
 
 		rangedGear = new ItemRequirement("Ranged/Magic Combat gear", -1, -1).isNotConsumed();
 		rangedGear.setDisplayItemId(BankSlotIcons.getRangedCombatGear());

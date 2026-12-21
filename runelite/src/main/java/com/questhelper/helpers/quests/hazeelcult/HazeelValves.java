@@ -24,270 +24,200 @@
  */
 package com.questhelper.helpers.quests.hazeelcult;
 
+import com.questhelper.QuestHelperConfig;
 import com.questhelper.questhelpers.QuestHelper;
-import com.questhelper.requirements.ManualRequirement;
-import com.questhelper.requirements.runelite.RuneliteRequirement;
-import com.questhelper.requirements.zone.Zone;
-import com.questhelper.requirements.zone.ZoneRequirement;
+import com.questhelper.requirements.AbstractRequirement;
+import com.questhelper.requirements.Requirement;
 import com.questhelper.steps.DetailedOwnerStep;
 import com.questhelper.steps.DetailedQuestStep;
 import com.questhelper.steps.ObjectStep;
 import com.questhelper.steps.QuestStep;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import net.runelite.api.Client;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ObjectID;
-import net.runelite.api.widgets.Widget;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
-
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
+import net.runelite.client.util.Text;
 
 public class HazeelValves extends DetailedOwnerStep
 {
+	public enum Valve
+	{
+		WEST_CLOCK_TOWER(ObjectID.SEWERVALVE1, 2562, 3247, true, "west of the Clock Tower"),
+		MANSION_BRIDGE(ObjectID.SEWERVALVE2, 2572, 3263, true, "at the Carnillean bridge"),
+		EAST_CLOCK_TOWER(ObjectID.SEWERVALVE3, 2585, 3245, false, "east of the Clock Tower"),
+		ZOO(ObjectID.SEWERVALVE4, 2597, 3263, true, "by the zoo"),
+		MONASTERY(ObjectID.SEWERVALVE5, 2611, 3242, true, "north of the monastery");
 
-	DetailedQuestStep turnValve1, turnValve2, turnValve3, turnValve4, turnValve5, catchState;
-	DetailedQuestStep turnValve1NoDialog, turnValve2NoDialog,
-		turnValve3NoDialog, turnValve4NoDialog, turnValve5NoDialog;
+		private final int objectId;
+		public final WorldPoint point;
+		public final String direction;
+		private final String location;
 
-	private Zone valve1, valve2, valve3, valve4, valve5;
+		Valve(int objectId, int x, int y, boolean right, String location)
+		{
+			this.objectId = objectId;
+			point = new WorldPoint(x, y, 0);
+			direction = right ? "right" : "left";
+			this.location = location;
+		}
 
-	protected ZoneRequirement atValve1, atValve2, atValve3, atValve4, atValve5;
+		public boolean confirmed(int mask)
+		{
+			return (mask & bit()) != 0;
+		}
 
-	protected RuneliteRequirement solved1, solved2, solved3, solved4, solved5;
+		private int bit()
+		{
+			return 1 << ordinal();
+		}
+	}
 
-	public ManualRequirement solved;
+	public static final int ALL_TURNED = (1 << Valve.values().length) - 1;
+	private static final String KEY = "hazeelConfirmedValves";
+	private static final String DENIED_KEY = "hazeelRaftDenied";
+	private List<QuestStep> valveSteps;
+	private QuestStep ready;
+	private String lastMessage;
+	public Requirement solved;
 
 	public HazeelValves(QuestHelper questHelper)
 	{
-		super(questHelper, "Turn the valves near the cave to direct the underground water.");
+		super(questHelper, "Check the sewer valves before boarding the raft.");
 	}
 
-	@Override
-	protected void updateSteps()
+	public static int confirmed(ConfigManager config)
 	{
-		if (!solved1.check(client))
-		{
-			if (atValve1.check(client))
-			{
-				startUpStep(turnValve1);
-			}
-			else
-			{
-				startUpStep(turnValve1NoDialog);
-			}
-		}
-		else if (!solved2.check(client))
-		{
-			if (atValve2.check(client))
-			{
-				startUpStep(turnValve2);
-			}
-			else
-			{
-				startUpStep(turnValve2NoDialog);
-			}
-		}
-		else if (!solved3.check(client))
-		{
-			if (atValve3.check(client))
-			{
-				startUpStep(turnValve3);
-			}
-			else
-			{
-				startUpStep(turnValve3NoDialog);
-			}
-		}
-		else if (!solved4.check(client))
-		{
-			if (atValve4.check(client))
-			{
-				startUpStep(turnValve4);
-			}
-			else
-			{
-				startUpStep(turnValve4NoDialog);
-			}
-		}
-		else if (!solved5.check(client))
-		{
-			if (atValve5.check(client))
-			{
-				startUpStep(turnValve5);
-			}
-			else
-			{
-				startUpStep(turnValve5NoDialog);
-			}
-		}
-		else
-		{
-			startUpStep(catchState);
-		}
+		if (config == null || config.getRSProfileKey() == null) return 0;
+		Integer mask = config.getRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, KEY, Integer.class);
+		return mask == null ? 0 : mask & ALL_TURNED;
 	}
 
-	@Subscribe
-	public void onGameTick(GameTick event)
+	public static boolean wasDenied(ConfigManager config)
 	{
-		Widget currentStateWidget = client.getWidget(InterfaceID.Chatmenu.OPTIONS);
-		String currentStateText = null;
-		if (currentStateWidget != null)
-		{
-			Widget textContainingWidget = currentStateWidget.getChild(0);
-			if (textContainingWidget != null)
-			{
-				currentStateText = textContainingWidget.getText();
-			}
-		}
-		// Could also use MESBOX here
-		// Chat message type MESBOX: You turn the valve to the right. Beneath your feet you hear the sudden sound of rushing water.
-		Widget wheelTurnedWidget = client.getWidget(InterfaceID.Messagebox.TEXT);
-		String wheelTurnedText = null;
-		if (wheelTurnedWidget != null)
-		{
-			wheelTurnedText = wheelTurnedWidget.getText();
-		}
-		String text = null;
-		if (wheelTurnedText != null) text = wheelTurnedText;
-		if (currentStateText != null) text = currentStateText;
-		if (text == null) return;
+		return config != null && config.getRSProfileKey() != null
+			&& Boolean.TRUE.equals(config.getRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, DENIED_KEY, Boolean.class));
+	}
 
-		boolean turnedLeft = text.contains("left");
-
-		if (!turnedLeft && !text.contains("right"))
+	public static void observe(ConfigManager config, WorldPoint player, String message)
+	{
+		if (config == null || config.getRSProfileKey() == null || player == null || message == null) return;
+		int previous = confirmed(config);
+		String text = Text.removeTags(message).strip().toLowerCase(Locale.ROOT);
+		if (atEntrance(player) && text.contains("current is flowing against the raft"))
 		{
+			save(config, previous, 0);
+			if (!wasDenied(config))
+				config.setRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, DENIED_KEY, true);
 			return;
 		}
-
-		if (atValve1.check(client))
+		if (player.getPlane() != 0) return;
+		String direction = text.startsWith("you turn the valve to the right.") ? "right"
+			: text.startsWith("you turn the valve to the left.") ? "left" : null;
+		if (direction == null) return;
+		for (Valve valve : Valve.values())
 		{
-			updateState(!turnedLeft, solved1);
-		}
-		else if (atValve2.check(client))
-		{
-			updateState(!turnedLeft, solved2);
-		}
-		else if (atValve3.check(client))
-		{
-			updateState(turnedLeft, solved3);
-		}
-		else if (atValve4.check(client))
-		{
-			updateState(!turnedLeft, solved4);
-		}
-		else if (atValve5.check(client))
-		{
-			updateState(!turnedLeft, solved5);
-		}
-
-		solved.setShouldPass(solved1.check(client) && solved2.check(client) && solved3.check(client)
-			&& solved4.check(client) && solved5.check(client));
-
-		updateSteps();
-	}
-
-	private void updateState(boolean shouldPass, RuneliteRequirement req)
-	{
-		if (shouldPass)
-		{
-			req.setConfigValue("true");
-		}
-		else
-		{
-			req.setConfigValue("false");
+			if (player.distanceTo2D(valve.point) > 2) continue;
+			int mask = direction.equals(valve.direction) ? previous | valve.bit() : previous & ~valve.bit();
+			save(config, previous, mask);
+			return;
 		}
 	}
 
-	protected void setupZones()
+	public static boolean atEntrance(WorldPoint player)
 	{
-		valve1 = new Zone(new WorldPoint(2560, 3245, 0), new WorldPoint(2565, 3251, 0));
-		valve2 = new Zone(new WorldPoint(2567, 3262, 0), new WorldPoint(2575, 3264, 0));
-		valve3 = new Zone(new WorldPoint(2581, 3242, 0), new WorldPoint(2589, 3248, 0));
-		valve4 = new Zone(new WorldPoint(2594, 3261, 0), new WorldPoint(2600, 3266, 0));
-		valve5 = new Zone(new WorldPoint(2607, 3239, 0), new WorldPoint(2615, 3245, 0));
+		return player != null && player.getPlane() == 0 && player.getX() >= 2565 && player.getX() <= 2572
+			&& player.getY() >= 9678 && player.getY() <= 9685;
 	}
 
-	protected void setupConditions()
+	public static boolean inHideout(WorldPoint player)
 	{
-		solved1 = new RuneliteRequirement(getQuestHelper().getConfigManager(), "hazeelvalves1", "true");
-		solved1.initWithValue("false");
-		solved2 = new RuneliteRequirement(getQuestHelper().getConfigManager(), "hazeelvalves2", "true");
-		solved2.initWithValue("false");
-		solved3 = new RuneliteRequirement(getQuestHelper().getConfigManager(), "hazeelvalves3", "true");
-		solved3.initWithValue("false");
-		solved4 = new RuneliteRequirement(getQuestHelper().getConfigManager(), "hazeelvalves4", "true");
-		solved4.initWithValue("false");
-		solved5 = new RuneliteRequirement(getQuestHelper().getConfigManager(), "hazeelvalves5", "true");
-		solved5.initWithValue("false");
+		return player != null && player.getPlane() == 0 && player.getX() >= 2600 && player.getX() <= 2615
+			&& player.getY() >= 9666 && player.getY() <= 9693;
+	}
 
-		atValve1 = new ZoneRequirement(valve1);
-		atValve2 = new ZoneRequirement(valve2);
-		atValve3 = new ZoneRequirement(valve3);
-		atValve4 = new ZoneRequirement(valve4);
-		atValve5 = new ZoneRequirement(valve5);
-		solved = new ManualRequirement();
+	public static void observeCrossing(ConfigManager config, WorldPoint player)
+	{
+		if (config != null && config.getRSProfileKey() != null && inHideout(player))
+		{
+			save(config, confirmed(config), ALL_TURNED);
+			if (wasDenied(config))
+				config.unsetRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, DENIED_KEY);
+		}
+	}
+
+	private static void save(ConfigManager config, int previous, int updated)
+	{
+		if (previous != updated)
+			config.setRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, KEY, updated);
 	}
 
 	@Override
 	protected void setupSteps()
 	{
-		setupZones();
-		setupConditions();
+		valveSteps = new ArrayList<>();
+		ready = new DetailedQuestStep(getQuestHelper(), "Return to the cave and board the raft.");
+		solved = new AbstractRequirement()
+		{
+			@Override public boolean check(Client client) { return confirmed(getQuestHelper().getConfigManager()) == ALL_TURNED; }
+			@Override public String getDisplayText() { return "Confirmed sewer valve directions"; }
+		};
+		for (Valve valve : Valve.values())
+		{
+			var step = new ObjectStep(getQuestHelper(), valve.objectId, valve.point,
+				"Set the valve " + valve.location + " to the " + valve.direction + ".");
+			step.addDialogStep("Turn it to the " + valve.direction + ".");
+			valveSteps.add(step);
+		}
+		valveSteps.get(0).addSubSteps(ready);
+	}
 
-		catchState = new DetailedQuestStep(getQuestHelper(), "You've entered an unknown state.");
+	@Override
+	protected void updateSteps()
+	{
+		int mask = confirmed(getQuestHelper().getConfigManager());
+		var preferred = ((HazeelCult) getQuestHelper()).preferredValve();
+		if (preferred != null && !preferred.confirmed(mask))
+		{
+			startUpStep(valveSteps.get(preferred.ordinal()));
+			return;
+		}
+		for (Valve valve : Valve.values())
+		{
+			if (valve.confirmed(mask)) continue;
+			startUpStep(valveSteps.get(valve.ordinal()));
+			return;
+		}
+		startUpStep(ready);
+	}
 
-		turnValve1 = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE1, new WorldPoint(2562, 3247, 0),
-			"Turn the valve west of the Clocktower to the right.");
-		turnValve1.addDialogStep("Turn it to the right.");
-		turnValve1.addSubSteps(catchState);
-
-		turnValve2 = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE2, new WorldPoint(2572, 3263, 0),
-			"Turn the valve next to the Carnillean home to the right.");
-		turnValve2.addDialogStep("Turn it to the right.");
-
-		turnValve3 = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE3, new WorldPoint(2585, 3245, 0),
-			"Turn the valve east of the Clocktower to the left.");
-		turnValve3.addDialogStep("Turn it to the left.");
-
-		turnValve4 = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE4, new WorldPoint(2597, 3263, 0),
-			"Turn the valve next to the zoo to the right.");
-		turnValve4.addDialogStep("Turn it to the right.");
-
-		turnValve5 = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE5, new WorldPoint(2611, 3242, 0),
-			"Turn the valve north of the monastery to the right.");
-		turnValve5.addDialogStep("Turn it to the right.");
-
-		turnValve1NoDialog = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE1, new WorldPoint(2562, 3247, 0),
-			"Turn the valve west of the Clocktower to the right.");
-		turnValve1.addSubSteps(turnValve1NoDialog);
-
-		turnValve2NoDialog = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE2, new WorldPoint(2572, 3263, 0),
-			"Turn the valve next to the Carnillean home to the right.");
-		turnValve2.addSubSteps(turnValve2NoDialog);
-
-		turnValve3NoDialog = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE3, new WorldPoint(2585, 3245, 0),
-			"Turn the valve east of the Clocktower to the left.");
-		turnValve3.addSubSteps(turnValve3NoDialog);
-
-		turnValve4NoDialog = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE4, new WorldPoint(2597, 3263, 0),
-			"Turn the valve next to the zoo to the right.");
-		turnValve4.addSubSteps(turnValve4NoDialog);
-
-		turnValve5NoDialog = new ObjectStep(getQuestHelper(), ObjectID.SEWERVALVE5, new WorldPoint(2611, 3242, 0),
-			"Turn the valve north of the monastery to the right.");
-		turnValve5.addSubSteps(turnValve5NoDialog);
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		var widget = client.getWidget(InterfaceID.Messagebox.TEXT);
+		String message = widget == null || widget.isHidden() ? null : widget.getText();
+		if (message != null && !message.equals(lastMessage) && client.getLocalPlayer() != null)
+			observe(getQuestHelper().getConfigManager(), client.getLocalPlayer().getWorldLocation(), message);
+		lastMessage = message;
+		updateSteps();
 	}
 
 	@Override
 	public Collection<QuestStep> getSteps()
 	{
-		return Arrays.asList(catchState, turnValve1, turnValve2, turnValve3, turnValve4, turnValve5, turnValve1NoDialog, turnValve2NoDialog, turnValve3NoDialog, turnValve4NoDialog, turnValve5NoDialog);
+		var steps = new ArrayList<>(valveSteps);
+		steps.add(ready);
+		return steps;
 	}
 
 	public List<QuestStep> getDisplaySteps()
 	{
-		return Arrays.asList(turnValve1, turnValve2, turnValve3, turnValve4, turnValve5);
+		return List.copyOf(valveSteps);
 	}
 }

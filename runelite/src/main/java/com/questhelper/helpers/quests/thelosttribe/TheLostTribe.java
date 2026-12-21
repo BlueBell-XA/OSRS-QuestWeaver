@@ -29,9 +29,11 @@ import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.Requirement;
+import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
+import com.questhelper.requirements.util.LogicType;
 import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
@@ -369,6 +371,12 @@ public class TheLostTribe extends BasicQuestHelper
 
 		travelToMakePeace = new ConditionalStep(this, goDownToBasement, "Travel through the tunnels until you reach Mistag, and give him the treaty.", lightSource, treaty);
 		travelToMakePeace.addDialogStep("What was I doing again?");
+		var replaceTreaty = new ConditionalStep(this, goToF1Steps, "Ask Duke Horacio to replace the peace treaty.");
+		var askMistagForExit = new NpcStep(this, NpcID.LOST_TRIBE_MISTAG_2OPS,
+			new WorldPoint(3319, 9615, 0), "Ask Mistag to show you the way back before replacing the treaty.");
+		replaceTreaty.addStep(inMines, askMistagForExit);
+		replaceTreaty.addStep(inLumbridgeF1, talkToDuke);
+		travelToMakePeace.addStep(new Conditions(LogicType.NAND, treaty), replaceTreaty);
 		travelToMakePeace.addStep(inMines, talkToMistagForEnd);
 		travelToMakePeace.addStep(inTunnels, talkToKazgar);
 		travelToMakePeace.addStep(inBasement, climbThroughHole);

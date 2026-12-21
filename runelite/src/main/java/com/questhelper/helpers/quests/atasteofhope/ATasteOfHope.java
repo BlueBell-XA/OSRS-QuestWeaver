@@ -205,7 +205,7 @@ public class ATasteOfHope extends BasicQuestHelper
 		makeFlail.addStep(new Conditions(enchantedEmeraldSickleB, chain), addSickleToRod);
 		makeFlail.addStep(new Conditions(emeraldSickleB, chain), enchantSickle);
 		makeFlail.addStep(new Conditions(sickleB, chain), useEmeraldOnSickle);
-		makeFlail.addStep(new Conditions(inNewBase, sickleB), getChain);
+		makeFlail.addStep(new Conditions(inNewBase, new Conditions(LogicType.OR, sickleB, emeraldSickleB, enchantedEmeraldSickleB)), getChain);
 		makeFlail.addStep(inNewBase, getSickle);
 		steps.put(125, makeFlail);
 
@@ -584,7 +584,7 @@ public class ATasteOfHope extends BasicQuestHelper
 		return Arrays.asList(
 				new ItemReward("Ivandis Flail", ItemID.IVANDIS_FLAIL, 1),
 				new ItemReward("Drakan's Medallion", ItemID.DRAKANS_MEDALLION, 1),
-				new ItemReward("2,500 Experience Tomes (Any skill over level 35).", ItemID.MYQ4_XP_TOME, 3) //22415 is placeholder
+				new ItemReward("Tome of Experience (3 chapters, 2,500 XP each in a skill at level 35 or higher).", ItemID.MYQ4_XP_TOME, 1)
 		);
 	}
 

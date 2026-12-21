@@ -63,7 +63,7 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 	ItemRequirement airRune, lawRune;
 
 	//Items Required
-	ItemRequirement nails8, nails4, planks2, planks1, hammer, pickaxe, knife, doorKey, ladderPiece, message, charcoal, papyrus, sketch1, sketch2, sketch3,
+	ItemRequirement nails8, nails4, planks2, planks1, hammer, pickaxe, knife, rooftopBlade, doorKey, ladderPiece, message, charcoal, papyrus, sketch1, sketch2, sketch3,
 		largeOrnateKey, haemBook, sealedMessage;
 
 	Requirement normalSpellbook;
@@ -200,6 +200,8 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 		pickaxe = new ItemRequirement("Any pickaxe", ItemCollections.PICKAXES).isNotConsumed();
 		pickaxe.setTooltip("You can get one from one of the miners in the mine");
 		knife = new ItemRequirement("Knife", ItemID.KNIFE).isNotConsumed();
+		rooftopBlade = new ItemRequirement("Knife or sickle", ItemID.KNIFE).isNotConsumed();
+		rooftopBlade.addAlternates(ItemID.SILVER_SICKLE, ItemID.SILVER_SICKLE_BLESSED);
 		airRune = new ItemRequirement("Air rune", ItemID.AIRRUNE);
 		lawRune = new ItemRequirement("Law rune", ItemID.LAWRUNE);
 
@@ -648,7 +650,7 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 		startQuest = new ConditionalStep(this, goToBurghPubBasement, "Talk to Veliaf in the Myreque base under Burgh de Rott.");
 		startQuest.addStep(inNewBase, talkToVeliaf);
 
-		goTravelToMyrequeBase = new ConditionalStep(this, travelToPots, "Follow the path to the Meiyerditch Myreque base.", knife);
+		goTravelToMyrequeBase = new ConditionalStep(this, travelToPots, "Follow the path to the Meiyerditch Myreque base.", rooftopBlade);
 		goTravelToMyrequeBase.addStep(fixedLadder, travelToMyrequeBase);
 		goTravelToMyrequeBase.addStep(ladderPiece, travelToFixLadder);
 		goTravelToMyrequeBase.addStep(new Conditions(LogicType.OR, doorKey, pathDoorOpen), travelToLadderPart);
@@ -807,7 +809,7 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Collections.singletonList(new ItemReward("2,000 Experience Tomes (Any skill over level 30).", ItemID.THOSF_REWARD_LAMP, 3)); //4447 is placeholder
+		return Collections.singletonList(new ItemReward("Tome of Experience (3 chapters, 2,000 XP each in a skill at level 30 or higher).", ItemID.MYQ3_XP_TOME_3, 1));
 	}
 
 	@Override

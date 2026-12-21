@@ -118,6 +118,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		ConditionalStep goGetPlans = new ConditionalStep(this, enterCampForTask);
 		goGetPlans.addStep(inJailEscape, escapeJailSteps);
 		goGetPlans.addStep(technicalPlans, returnToShabim);
+		goGetPlans.addStep(new Conditions(LogicType.NOR, bedabinKey.alsoCheckBank()), goTalkToShabim);
 		goGetPlans.addStep(new Conditions(inUpstairs, distractedSiad), searchChest);
 		goGetPlans.addStep(new Conditions(inUpstairs, searchedBookcase), talkToSiad);
 		goGetPlans.addStep(inUpstairs, searchBookcase);
@@ -329,7 +330,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		useAnvil = new ObjectStep(this, ObjectID.EXPERIMENTAL_ANVIL, new WorldPoint(3171, 3048, 0), "Enter the north tent and attempt to make a prototype dart tip on the anvil. Bring all 3 bars with you for this.", technicalPlans, bronzeBarHighlighted, hammer, feather50);
 		useAnvil.addDialogStep("Yes. I'd like to try.");
 		useAnvil.addIcon(ItemID.BRONZE_BAR);
-		useFeatherOnTip = new DetailedQuestStep(this, "Add 10 feathers to the prototype dart tip.", prototypeDartTip, feather50.highlighted());
+		useFeatherOnTip = new DetailedQuestStep(this, "Add 10 feathers to the prototype dart tip.", prototypeDartTip, feather50.quantity(10).highlighted());
 		bringPrototypeToShabim = new NpcStep(this, NpcID.AL_SHABIM, new WorldPoint(3171, 3028, 0), "Bring the prototype dart to Al Shabim.", prototypeDart);
 
 		enterCampWithPineapple = new ObjectStep(this, ObjectID.MININGCAMPGATECLOSEDL, new WorldPoint(3273, 3029, 0), "UNEQUIP ALL COMBAT GEAR and enter the camp.", metalKey, tentiPineapple, slaveTop, slaveRobe, slaveBoot);
@@ -367,7 +368,8 @@ public class TheTouristTrap extends BasicQuestHelper
 			"In for a penny in for a pound.", "Well, you see, it's like this...", "Prison riot in ten minutes, get your cart out of here!", "You can't leave me here, I'll get killed!", "Yes, I'll get on.");
 		returnToIrena = new NpcStep(this, NpcID.IRENA, new WorldPoint(3304, 3112, 0), "Bring Ana to Irena south of the Shantay Pass.", anaInABarrel);
 		talkToAna = new NpcStep(this, NpcID.ANA, new WorldPoint(3302, 3110, 0), "Talk to Ana outside the Shantay Pass.");
-		talkToIrenaToFinish = new NpcStep(this, NpcID.TOURTRAP_QIP_IRENA_HAPPY, new WorldPoint(3304, 3112, 0), "Talk to Irena south of the Shantay Pass to finish the quest!");
+		talkToIrenaToFinish = new NpcStep(this, NpcID.TOURTRAP_QIP_IRENA_HAPPY, new WorldPoint(3304, 3112, 0),
+			"Speak to Irena and choose two 4,650 XP rewards in Agility, Fletching, Smithing or Thieving. You can choose the same skill twice.");
 
 		mineRocks = new DetailedQuestStep(this, "Mine 15 rocks to be able to leave.");
 	}
@@ -413,13 +415,18 @@ public class TheTouristTrap extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Collections.singletonList(new ItemReward("4,650 Exp. Lamps (Agility, Fletching, Smithing or Thieving)", ItemID.THOSF_REWARD_LAMP, 2));
+		return Arrays.asList(new ItemReward("Bronze darts", ItemID.BRONZE_DART, 6),
+			new ItemReward("Slave shirt", ItemID.SLAVE_SHIRT), new ItemReward("Slave robe", ItemID.SLAVE_ROBE),
+			new ItemReward("Slave boots", ItemID.SLAVE_BOOTS));
 	}
 
 	@Override
 	public List<UnlockReward> getUnlockRewards()
 	{
-		return Collections.singletonList(new UnlockReward("Ability to smith darts."));
+		return Arrays.asList(new UnlockReward("Ability to smith dart tips."),
+			new UnlockReward("Two choices of 4,650 XP in Agility, Fletching, Smithing or Thieving."),
+			new UnlockReward("Access to the mine through the wrought iron key."),
+			new UnlockReward("Ability to recruit Ex-Captain Siad at Sailing 50."));
 	}
 
 	@Override

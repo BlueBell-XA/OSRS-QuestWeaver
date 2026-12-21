@@ -85,14 +85,16 @@ public class TheGardenOfDeath extends BasicQuestHelper
 		Map<Integer, QuestStep> steps = new HashMap<>();
 
 		steps.put(0, getJournal);
-		steps.put(2, readJournal);
+		var acquireJournal = new ConditionalStep(this, getJournal);
+		acquireJournal.addStep(kasondesJournal, readJournal);
+		steps.put(2, acquireJournal);
 
 		ConditionalStep t1 = new ConditionalStep(this, getSecateurs);
 		t1.addStep(chatInputOpen, inputWords1);
 		t1.addStep(translationOpen, attemptTranslation);
 		t1.addStep(wordTranslations, readTranslations);
 		t1.addStep(stoneTablet1, readTablet1);
-		t1.addStep(new Conditions(inHole, secateurs), searchForTablet);
+		t1.addStep(inHole, searchForTablet);
 		t1.addStep(secateurs, enterHole);
 
 		steps.put(4, t1);
@@ -240,7 +242,7 @@ public class TheGardenOfDeath extends BasicQuestHelper
 		readTranslations = new DetailedQuestStep(this, "Read the word translations.", wordTranslations.highlighted());
 		attemptTranslation = new WidgetStep(this, "Click the 'Attempt Translation' button.", 804, 5);
 
-		inputWords1 = new PuzzleWrapperStep(this, new DetailedQuestStep(this, "Type 'Island', 'Water', 'Time', 'Vessel', and 'North'."), "Work out various translation words and input them to the word translations.");
+		inputWords1 = new PuzzleWrapperStep(this, new DetailedQuestStep(this, "Type 'Island', 'Water', 'Time', 'Vessel', and 'North'."), "Search the other tables, a vase and the eastern chest for clues. Use the word translations to try your answers.");
 		inputWords1.addDialogStep("Yes.");
 
 		leaveHole = new ObjectStep(this, ObjectID.TGOD_GARDEN_1_EXIT, new WorldPoint(1309, 9867, 0), "Leave the hole.");
@@ -257,7 +259,7 @@ public class TheGardenOfDeath extends BasicQuestHelper
 		readTranslations2 = new DetailedQuestStep(this, "Read the word translations.", wordTranslations.highlighted());
 		attemptTranslation2 = new WidgetStep(this, "Click the 'Attempt Translation' button.", 804, 5);
 		inputWords2 = new PuzzleWrapperStep(this, new DetailedQuestStep(this, "Type 'West', 'Poison', 'Body', 'Food', and 'Earth'."),
-			"Work out various translation words and input them to the word translations.");
+			"Search the tables, vases, chest and rubble for clues. Use the word translations to try your answers.");
 		inputWords2.addDialogStep("Yes.");
 
 		leaveHole2 = new ObjectStep(this, ObjectID.TGOD_GARDEN_2_EXIT, new WorldPoint(1375, 10033, 0), "Leave the hole.");
@@ -270,7 +272,7 @@ public class TheGardenOfDeath extends BasicQuestHelper
 		readTranslations3 = new DetailedQuestStep(this, "Read the word translations.", wordTranslations.highlighted());
 		attemptTranslation3 = new WidgetStep(this, "Click the 'Attempt Translation' button.", 804, 5);
 		inputWords3 = new PuzzleWrapperStep(this, new DetailedQuestStep(this, "Type 'Make', 'Yes', 'No', 'Move', 'Arrive', 'East', and 'South'."),
-			"Work out various translation words and input them to the word translations.");
+			"Inspect the compass from the open chest, then search the vase, tables and large mushroom for clues.");
 		inputWords3.addDialogStep("Yes.");
 
 		leaveHole3 = new ObjectStep(this, ObjectID.TGOD_GARDEN_3_EXIT, new WorldPoint(1294, 10033, 0), "Leave the hole.");
@@ -283,7 +285,7 @@ public class TheGardenOfDeath extends BasicQuestHelper
 		readTranslations4 = new DetailedQuestStep(this, "Read the word translations.", wordTranslations.highlighted());
 		attemptTranslation4 = new WidgetStep(this, "Click the 'Attempt Translation' button.", 804, 5);
 		inputWords4 = new PuzzleWrapperStep(this, new DetailedQuestStep(this, "Type 'Few', 'Big', 'Sun', 'Moon', 'Life', 'Death', 'Mind', 'Home', 'Air', and 'Fire'."),
-			"Work out various translation words and input them to the word translations.");
+			"Search the other tables, the vase, the chest and rubble for the final clues.");
 		inputWords4.addDialogStep("Yes.");
 
 		readTabletFinal = new DetailedQuestStep(this, "Read the final stone tablet again.", stoneTablet4.highlighted());

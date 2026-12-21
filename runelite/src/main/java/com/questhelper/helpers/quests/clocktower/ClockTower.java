@@ -30,6 +30,7 @@ import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestVarPlayer;
 import com.questhelper.requirements.ChatMessageRequirement;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.ObjectCondition;
@@ -53,9 +54,11 @@ import com.questhelper.steps.NpcStep;
 import com.questhelper.steps.ObjectStep;
 import com.questhelper.steps.QuestStep;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
@@ -65,6 +68,26 @@ import net.runelite.api.gameval.ObjectID;
 
 public class ClockTower extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	/** Follow the colour scheduled by the trip while retaining the stock order for manual guidance. */
+	private Requirement tripChooses(String... checkpoints)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client) { return Arrays.asList(checkpoints).contains(tripCheckpoint); }
+
+			@Override
+			public String getDisplayText() { return "Follow the current QuestWeaver checkpoint"; }
+		};
+	}
+
 	// Required items
 	ItemRequirement bucketOfWater;
 
@@ -216,8 +239,8 @@ public class ClockTower extends BasicQuestHelper
 			new ChatMessageRequirement(inSecondFloor, "The cog fits perfectly.")
 		);
 
-		bucketOfWater = new ItemRequirement("Bucket of Water or a pair of ice gloves or smiths gloves(i)", ItemID.BUCKET_WATER);
-		bucketOfWater.addAlternates(ItemID.ICE_GLOVES, ItemID.SMITHING_UNIFORM_GLOVES_ICE);
+		bucketOfWater = new ItemRequirement("Water or cooling gloves", ItemID.BUCKET_WATER);
+		bucketOfWater.addAlternates(ItemID.JUG_WATER, ItemID.ICE_GLOVES, ItemID.SMITHING_UNIFORM_GLOVES_ICE);
 		bucketOfWater.setTooltip("There is a bucket spawn next to the well east of the Clock Tower. You can fill it on the well");
 
 		emptyBucket = new ItemRequirement("Bucket", ItemID.BUCKET_EMPTY);
@@ -260,7 +283,9 @@ public class ClockTower extends BasicQuestHelper
 			"Use the blue cog on the blue spindle.", blueCog.highlighted());
 		blueCogOnBlueSpindle.addIcon(ItemID.BLUECOG);
 
-		pickupBlackCog = new DetailedQuestStep(this, new WorldPoint(2613, 9639, 0), "Enter the north east door, and pick up the black cog with a bucket of water, alternatively you can equip ice gloves or smith gloves(i).", bucketOfWater, blackCog);
+		pickupBlackCog = new DetailedQuestStep(this, new WorldPoint(2613, 9639, 0),
+			"Enter the north-east door. Cool the black cog with a bucket or jug of water, or equip ice gloves or smiths gloves (i) to take it.",
+			bucketOfWater, blackCog);
 		blackCogOnBlackSpindle = new ObjectStep(this, ObjectID.BROKECLOCKPOLE_BLACK, new WorldPoint(2570, 9642, 0),
 			"", blackCog.highlighted());
 		blackCogOnBlackSpindle.addIcon(ItemID.BLACKCOG);
@@ -364,8 +389,9 @@ public class ClockTower extends BasicQuestHelper
 		getBlueCog.addStep(blueCog, goToFirstFloorWithBlueCog);
 		getBlueCog.addStep(inCell, pickUpBlueCog);
 		getBlueCog.addStep(inSecretPath, pushWall);
-		getBlueCog.addStep(and(not(bucketOfWater), emptyBucket, not(placedBlackCog)), fillBucket);
-		getBlueCog.addStep(and(not(bucketOfWater), not(placedBlackCog)), getBucket);
+		var tripBlue = tripChooses("CW_BLUE_LADDER", "CW_BLUE", "CW_BLUE_FIT");
+		getBlueCog.addStep(and(not(tripBlue), not(bucketOfWater), emptyBucket, not(placedBlackCog)), fillBucket);
+		getBlueCog.addStep(and(not(tripBlue), not(bucketOfWater), not(placedBlackCog)), getBucket);
 
 		getBlackCog = new ConditionalStep(this, goToBasementForBlack);
 		getBlackCog.addStep(blackCog, goToBasementWithBlackCog);
@@ -380,6 +406,10 @@ public class ClockTower extends BasicQuestHelper
 		getWhiteCog.addStep(inBasement, pickUpRatPoison);
 
 		var doQuest = new ConditionalStep(this, syncStep);
+		doQuest.addStep(tripChooses("CW_RED", "CW_RED_FIT"), getRedCog);
+		doQuest.addStep(tripBlue, getBlueCog);
+		doQuest.addStep(tripChooses("CW_BLACK", "CW_BLACK_FIT"), getBlackCog);
+		doQuest.addStep(tripChooses("CW_WHITE_FIT"), getWhiteCog);
 		doQuest.addStep(and(placedRedCog, placedBlueCog, placedBlackCog, placedWhiteCog, synced), goFinishQuest);
 		doQuest.addStep(and(placedRedCog, placedBlueCog, placedBlackCog, synced), getWhiteCog);
 		doQuest.addStep(and(placedRedCog, placedBlueCog, synced), getBlackCog);

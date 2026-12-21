@@ -148,6 +148,7 @@ public class HisFaithfulServants extends BasicQuestHelper
 
 		ConditionalStep doingBarrows = new ConditionalStep(this, enterVerac);
 		doingBarrows.addStep(strangeIcon.alsoCheckBank(), finishQuest);
+		doingBarrows.addStep(inCrypt, finishingTheRun);
 		doingBarrows.addStep(doneWithAll, finishingTheRun);
 		// Top condition is for catching 1 remains to point to tomb to raid
 		doingBarrows.addStep(new Conditions(doneWithDharok, inDharok), leaveDharok);
@@ -156,6 +157,12 @@ public class HisFaithfulServants extends BasicQuestHelper
 		doingBarrows.addStep(new Conditions(doneWithGuthan, inGuthan), leaveGuthan);
 		doingBarrows.addStep(new Conditions(doneWithTorag, inTorag), leaveTorag);
 		doingBarrows.addStep(new Conditions(doneWithVerac, inVerac), leaveVerac);
+		doingBarrows.addStep(inDharok, killingDharok);
+		doingBarrows.addStep(inAhrim, killingAhrim);
+		doingBarrows.addStep(inKaril, killingKaril);
+		doingBarrows.addStep(inGuthan, killingGuthan);
+		doingBarrows.addStep(inTorag, killingTorag);
+		doingBarrows.addStep(inVerac, killingVerac);
 		doingBarrows.addStep(new Conditions(LogicType.NOR, doneWithDharok), killingDharok);
 		doingBarrows.addStep(new Conditions(LogicType.NOR, doneWithAhrim), killingAhrim);
 		doingBarrows.addStep(new Conditions(LogicType.NOR, doneWithKaril), killingKaril);
@@ -308,6 +315,19 @@ public class HisFaithfulServants extends BasicQuestHelper
 		if (inTorag.check(client)) isToragTunnel.setShouldPass(true);
 	}
 
+	/** Returns the entrance observed in this run, if its dialogue has appeared. */
+	public BarrowsBrother knownTunnel()
+	{
+		if (isDharokTunnel == null) return null;
+		if (isDharokTunnel.check(client)) return BarrowsBrother.DHAROK;
+		if (isAhrimTunnel.check(client)) return BarrowsBrother.AHRIM;
+		if (isKarilTunnel.check(client)) return BarrowsBrother.KARIL;
+		if (isGuthanTunnel.check(client)) return BarrowsBrother.GUTHAN;
+		if (isToragTunnel.check(client)) return BarrowsBrother.TORAG;
+		if (isVeracTunnel.check(client)) return BarrowsBrother.VERAC;
+		return null;
+	}
+
 	public void setupSteps()
 	{
 		talkToStrangeOldMan = new NpcStep(this, NpcID.BARROWS_OLDMAN, new WorldPoint(3564, 3294, 0), "Talk to the Strange Old Man at Barrows east of Burgh de Rott.");
@@ -325,11 +345,11 @@ public class HisFaithfulServants extends BasicQuestHelper
 		searchGuthanSarc = new ObjectStep(this, ObjectID.BARROW_GUTHAN_SARCOPHAGUS, new WorldPoint(3539, 9703, 3),
 			"Search Guthan's Sarcophagus, ready to fight them. hey use melee and are weak to magic attacks.", combatGear);
 		searchToragSarc = new ObjectStep(this, ObjectID.BARROW_TORAG_SARCOPHAGUS, new WorldPoint(3569, 9686, 3),
-			"Search Ahrim's Sarcophagus, ready to fight them. hey use melee and are weak to magic attacks.", combatGear);
+			"Search Torag’s sarcophagus. Torag uses melee and is weak to magic.", combatGear);
 		searchKarilSarc = new ObjectStep(this, ObjectID.BARROW_KARIL_SARCOPHAGUS, new WorldPoint(3550, 9683, 3),
 			"Search Karil's Sarcophagus, ready to fight them. They use ranged and are weak to melee attacks.", combatGear);
 		searchVeracSarc = new ObjectStep(this, ObjectID.BARROW_VERAC_SARCOPHAGUS, new WorldPoint(3573, 9706, 3),
-			"Search Ahrim's Sarcophagus, ready to fight them. hey use melee and are weak to magic attacks.", combatGear);
+			"Search Verac’s sarcophagus. Verac uses melee and is weak to magic.", combatGear);
 
 		killAhrim = new NpcStep(this, NpcID.BARROWS_AHRIM, "Defeat Ahrim.");
 		((NpcStep) killAhrim).setMustBeFocusedOnPlayer(true);

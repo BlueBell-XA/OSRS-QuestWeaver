@@ -62,6 +62,40 @@ import net.runelite.api.gameval.VarbitID;
 
 public class BelowIceMountain extends BasicQuestHelper
 {
+	public enum Recruit { CHECKAL, MARLEY, BURNTOF }
+
+	private Recruit preferredRecruit;
+
+	public void setPreferredRecruit(Recruit recruit)
+	{
+		preferredRecruit = recruit;
+	}
+
+	@Override
+	public void shutDown()
+	{
+		preferredRecruit = null;
+		super.shutDown();
+	}
+
+	private Requirement preferred(Recruit recruit, Requirement completed)
+	{
+		return new Requirement()
+		{
+			@Override
+			public boolean check(net.runelite.api.Client client)
+			{
+				return preferredRecruit == recruit && !completed.check(client);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Selected Below Ice Mountain recruit";
+			}
+		};
+	}
+
 	// Required items
 	ItemRequirement cookedMeat;
 	ItemRequirement bread;
@@ -130,7 +164,8 @@ public class BelowIceMountain extends BasicQuestHelper
 
 		steakSandwich = new ItemRequirement("Steak Sandwich", ItemID.BIM_STEAK_SANDWICH);
 
-		beer = new ItemRequirement(true, "Asgarnian Ale", ItemID.ASGARNIAN_ALE);
+		beer = new ItemRequirement(true, "Beer or ale", ItemID.ASGARNIAN_ALE);
+		beer.addAlternates(ItemID.BEER, ItemID.DWARVEN_STOUT, ItemID.WIZARDS_MIND_BOMB);
 
 		iceMountainTeleport = new ItemRequirement("A teleport to near Ice Mountain", ItemCollections.AMULET_OF_GLORIES);
 		iceMountainTeleport.addAlternates(ItemCollections.COMBAT_BRACELETS);
@@ -184,7 +219,8 @@ public class BelowIceMountain extends BasicQuestHelper
 
 		getIngredients = new DetailedQuestStep(this, "Collect meat, bread and a knife to make a steak sandwich.", cookedMeat, bread, knife);
 
-		makeSandwich = new DetailedQuestStep(this, "Use the knife on the bread to make a steak sandwich. Be careful not to eat it!", knife.highlighted(), bread.highlighted());
+		makeSandwich = new DetailedQuestStep(this, "Use bread on cooked meat with a knife in your inventory. Keep the sandwich for Marley.",
+			bread.highlighted(), cookedMeat.highlighted(), knife);
 
 		feedMarley = new NpcStep(this, NpcID.BIM_MARLEY, new WorldPoint(3088, 3470, 0), "Return to Marley and give him the steak sandwich. Be careful not to eat it!", steakSandwich);
 
@@ -198,7 +234,7 @@ public class BelowIceMountain extends BasicQuestHelper
 			coins);
 		buyBeer.addDialogSteps("What ales are you serving?", "One Asgarnian Ale, please.");
 
-		giveBeer = new NpcStep(this, NpcID.BIM_BURNTOF, new WorldPoint(2956, 3367, 0), "Give Burntof the Asgarnian Ale.", beer);
+		giveBeer = new NpcStep(this, NpcID.BIM_BURNTOF, new WorldPoint(2956, 3367, 0), "Give Burntof the drink.", beer);
 
 		playRPS = new NpcStep(this, NpcID.BIM_BURNTOF, new WorldPoint(2956, 3367, 0),
 			"Beat Burntof in a match of Rock-Paper-Scissors. Your choices of Rock, Paper and Scissors do not matter.");
@@ -238,7 +274,6 @@ public class BelowIceMountain extends BasicQuestHelper
 		getCheckal.addStep(needFlex, talkToAtlas);
 		getCheckal.addStep(haveFlex, flexCheckal);
 		getCheckal.setLockingCondition(recruitedCheckal);
-		steps.put(10, getCheckal);
 
 		var getMarley = new ConditionalStep(this, talkToMarley);
 		getMarley.addStep(fedMarley, talkToMarleyAfterFeeding);
@@ -254,9 +289,14 @@ public class BelowIceMountain extends BasicQuestHelper
 		getBurntof.addStep(needBeer, buyBeer);
 		getBurntof.setLockingCondition(recruitedBurntof);
 
-		var marleyAndBurntof = new ConditionalStep(this, getMarley);
-		marleyAndBurntof.addStep(recruitedMarley, getBurntof);
-		steps.put(15, marleyAndBurntof);
+		var recruitment = new ConditionalStep(this, getCheckal);
+		recruitment.addStep(preferred(Recruit.CHECKAL, recruitedCheckal), getCheckal);
+		recruitment.addStep(preferred(Recruit.MARLEY, recruitedMarley), getMarley);
+		recruitment.addStep(preferred(Recruit.BURNTOF, recruitedBurntof), getBurntof);
+		recruitment.addStep(and(recruitedCheckal, recruitedMarley), getBurntof);
+		recruitment.addStep(recruitedCheckal, getMarley);
+		steps.put(10, recruitment);
+		steps.put(15, recruitment);
 
 		steps.put(20, goToDungeon);
 		steps.put(25, goToDungeon);

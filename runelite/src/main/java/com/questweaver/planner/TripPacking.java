@@ -19,9 +19,11 @@ final class TripPacking
 	private int departure;
 	private int woolSlots;
 	private int woolDelivered;
-	private int coinsNeeded;
 	private boolean cookingEggMissing;
 	private boolean expectFredCoins;
+	private int allocatedCarriedCoins;
+	private int allocatedBankedCoins;
+	private boolean reservedFutureCoins;
 
 	TripPacking(Snapshot items)
 	{
@@ -36,19 +38,64 @@ final class TripPacking
 
 	int take(int id, int required, String label)
 	{
-		int held = Math.min(required, items.carried(id));
+		return take(id, required, label, false);
+	}
+
+	int takeStack(int id, int required, String label)
+	{
+		return take(id, required, label, true);
+	}
+
+	int reserveCoins()
+	{
+		if (reservedFutureCoins || items.carried(ItemID.COINS) > 0 || allocatedBankedCoins > 0) return 0;
+		reservedFutureCoins = true;
+		return 1;
+	}
+
+	/** Use when an NPC accepts either form. A withdrawal can join an existing noted stack. */
+	int takeNoteCapable(int id, int noteId, int required, String label)
+	{
+		int noted = items.inventory.stream().filter(item -> item.itemId == noteId && item.noted)
+			.mapToInt(item -> item.quantity).sum();
+		int held = Math.min(required, items.carried(id) + noted);
+		if (held > 0) add(Action.KEEP, id, held, label, "Notes accepted");
+		int withdraw = Math.min(required - held, items.banked(id));
+		if (withdraw > 0)
+		{
+			add(Action.WITHDRAW, id, withdraw, label, "Noted");
+			if (noted == 0) departure++;
+		}
+		return held + withdraw;
+	}
+
+	private int take(int id, int required, String label, boolean stackable)
+	{
+		boolean coins = id == ItemID.COINS;
+		int carried = items.carried(id);
+		int held = Math.min(required, carried - (coins ? allocatedCarriedCoins : 0));
 		if (held > 0)
 		{
 			Action action = held == required && (id == ItemID.EGG || id == ItemID.POT_FLOUR || id == ItemID.BUCKET_MILK
 				|| id == ItemID.BOTTOMLESS_MILK_BUCKET_FILLED || id == ItemID.BALL_OF_WOOL) ? Action.READY : Action.KEEP;
 			add(action, id, held, label, held < required ? "Carrying " + held + " of " + required : "");
 		}
-		int withdraw = Math.min(required - held, items.banked(id));
+		int withdraw = Math.min(required - held, items.banked(id) - (coins ? allocatedBankedCoins : 0));
 		if (withdraw > 0)
 		{
 			add(Action.WITHDRAW, id, withdraw, label, held + withdraw < required
 				? "Unnoted · short " + (required - held - withdraw) : "Unnoted");
-			departure += withdraw;
+			if (stackable)
+			{
+				if (held == 0 && (!coins || carried == 0 && allocatedBankedCoins == 0)) departure++;
+			}
+			else departure += withdraw;
+		}
+		// Several costs in one pack can draw from the same stack only once.
+		if (coins)
+		{
+			allocatedCarriedCoins += held;
+			allocatedBankedCoins += withdraw;
 		}
 		if (id == ItemID.EGG && held + withdraw == 0)
 		{
@@ -58,12 +105,11 @@ final class TripPacking
 		return held + withdraw;
 	}
 
-	void vessel(int id, String vessel, int productId, String product, String source, int price)
+	void vessel(int id, String vessel, String spawn, int productId, String product, String source)
 	{
 		if (take(id, 1, vessel) == 0)
 		{
-			add(items.ironman ? Action.OBTAIN : Action.BUY, id, 1, vessel, "Lumbridge General Store");
-			coinsNeeded += price;
+			add(Action.OBTAIN, id, 1, vessel, spawn);
 			cookingSlots++;
 		}
 		add(Action.OBTAIN, productId, 1, product, source);
@@ -92,32 +138,6 @@ final class TripPacking
 	void finish(boolean cook)
 	{
 		boolean hasCoinStack = items.carried(ItemID.COINS) > 0;
-		if (coinsNeeded > 0)
-		{
-			int carried = items.carried(ItemID.COINS);
-			if (carried > 0)
-			{
-				add(Action.KEEP, ItemID.COINS, carried, "coins", "");
-			}
-			int withdraw = expectFredCoins ? 0 : Math.min(Math.max(0, coinsNeeded - carried), items.banked(ItemID.COINS));
-			if (withdraw > 0)
-			{
-				add(Action.WITHDRAW, ItemID.COINS, withdraw, "coins", "For the general store");
-				if (!hasCoinStack)
-				{
-					departure++;
-					hasCoinStack = true;
-				}
-			}
-			if (!expectFredCoins && carried + withdraw < coinsNeeded)
-			{
-				add(Action.OBTAIN, ItemID.COINS, coinsNeeded - carried - withdraw, "coins", "For the general store");
-				if (!hasCoinStack)
-				{
-					cookingSlots++;
-				}
-			}
-		}
 		int sheepPeak = departure + woolSlots;
 		int afterFred = sheepPeak - woolDelivered + (expectFredCoins && !hasCoinStack ? 1 : 0);
 		int cookPeak = cook ? afterFred + cookingSlots + (cookingEggMissing ? 1 : 0) : afterFred;

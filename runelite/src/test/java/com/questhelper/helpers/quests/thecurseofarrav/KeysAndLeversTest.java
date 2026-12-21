@@ -26,13 +26,13 @@ package com.questhelper.helpers.quests.thecurseofarrav;
 
 import com.questhelper.MockedTest;
 import com.questhelper.domain.AccountType;
+import com.questhelper.managers.QuestContainerManager;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.steps.ConditionalStep;
 import com.questhelper.steps.tools.QuestPerspective;
 import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
-import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
@@ -110,7 +110,7 @@ public class KeysAndLeversTest extends MockedTest
 		});
 		when(client.getScene()).thenReturn(mockedScene);
 
-		this.questHelperPlugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.INV, mockedItemContainer));
+		QuestContainerManager.updateInventory(client);
 
 		this.injector.injectMembers(helper);
 		helper.setInjector(injector);

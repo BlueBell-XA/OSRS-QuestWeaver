@@ -389,7 +389,7 @@ public class FairytaleII extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Collections.singletonList(new ItemReward("2,500 Experience Lamp (Any skill over level 30.)", ItemID.THOSF_REWARD_LAMP, 1));
+		return Collections.singletonList(new ItemReward("2,500 Experience Lamp (Any skill at level 30 or higher.)", ItemID.TWOCATS_REWARDLAMP, 1));
 	}
 
 	@Override

@@ -488,6 +488,8 @@ public class SongOfTheElves extends BasicQuestHelper
 		steps.put(166, goTalkToElenaAtDwarves);
 
 		ConditionalStep goFillHoles = new ConditionalStep(this, goToDwarves);
+		goFillHoles.addStep(new Conditions(inPassF0, filledHole1, filledHole2, filledHole3, filledHole4, filledHole5, filledHole6, filledHole7),
+			talkToBaxAfterFillingHoles);
 		goFillHoles.addStep(new Conditions(inPassF0, filledHole1, filledHole2, filledHole3, filledHole4, filledHole5, filledHole6), fillHole7);
 		goFillHoles.addStep(new Conditions(inPassF0, filledHole1, filledHole2, filledHole3, filledHole4, filledHole5), fillHole6);
 		goFillHoles.addStep(new Conditions(inPassF0, filledHole1, filledHole2, filledHole3, filledHole4), fillHole5);
@@ -1364,6 +1366,7 @@ public class SongOfTheElves extends BasicQuestHelper
 		ArrayList<Requirement> req = new ArrayList<>();
 		req.add(new QuestRequirement(QuestHelperQuest.MOURNINGS_END_PART_II, QuestState.FINISHED));
 		req.add(new QuestRequirement(QuestHelperQuest.MAKING_HISTORY, QuestState.FINISHED));
+		req.add(new QuestRequirement(QuestHelperQuest.DRUIDIC_RITUAL, QuestState.FINISHED));
 		req.add(new SkillRequirement(Skill.AGILITY, 70));
 		req.add(new SkillRequirement(Skill.CONSTRUCTION, 70));
 		req.add(new SkillRequirement(Skill.FARMING, 70));

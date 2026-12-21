@@ -34,7 +34,6 @@ import com.questhelper.panel.QuestHelperPanel;
 import com.questhelper.questhelpers.QuestDetails;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
-import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.steps.QuestStep;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +51,6 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 import javax.swing.*;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -99,10 +97,6 @@ public class QuestManager
 	private volatile QuestHelperPanel panel;
 	private QuestStep lastStep = null;
 
-	public Map<String, QuestHelper> backgroundHelpers = new HashMap<>();
-	public SortedMap<QuestHelperQuest, List<ItemRequirement>> itemRequirements = new TreeMap<>();
-	public SortedMap<QuestHelperQuest, List<ItemRequirement>> itemRecommended = new TreeMap<>();
-
 	/**
 	 * Initializes the QuestManager with the given QuestHelperPanel.
 	 *
@@ -121,8 +115,6 @@ public class QuestManager
 
 	public void setupOnLogin()
 	{
-		QuestHelperQuest.CHECK_ITEMS.getQuestHelper().init();
-		getAllItemRequirements();
 		loadQuestList = true;
 	}
 
@@ -172,7 +164,6 @@ public class QuestManager
 		{
 			loadQuestList = false;
 			updateQuestList();
-			getAllItemRequirements();
 		}
 	}
 
@@ -222,7 +213,7 @@ public class QuestManager
 	{
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
-			List<QuestHelper> filteredQuests = QuestHelperQuest.getQuestHelpers(isDeveloperMode())
+			List<QuestHelper> filteredQuests = QuestHelperQuest.getQuestHelpers()
 				.stream()
 				.filter(config.filterListBy())
 				.filter(config.difficulty())
@@ -232,7 +223,7 @@ public class QuestManager
 				.filter(LeagueFiltering::passesLeagueFilter)
 				.sorted(config.orderListBy())
 				.collect(Collectors.toList());
-			Map<QuestHelperQuest, QuestState> completedQuests = QuestHelperQuest.getQuestHelpers(isDeveloperMode())
+			Map<QuestHelperQuest, QuestState> completedQuests = QuestHelperQuest.getQuestHelpers()
 				.stream()
 				.collect(Collectors.toMap(QuestHelper::getQuest, q -> q.getState(client)));
 			SwingUtilities.invokeLater(() -> {
@@ -272,7 +263,6 @@ public class QuestManager
 	public void stopGuidance()
 	{
 		shutDownQuest(false);
-		new ArrayList<>(backgroundHelpers.values()).forEach(this::shutDownBackgroundQuest);
 	}
 
 	/**
@@ -302,11 +292,6 @@ public class QuestManager
 
 	private void initializeNewQuest(QuestHelper questHelper, boolean shouldOpenSidebarIfConfig, boolean tripGuide)
 	{
-		if (backgroundHelpers.containsValue(questHelper))
-		{
-			shutDownBackgroundQuest(questHelper);
-		}
-
 		if (shouldOpenSidebarIfConfig && config.autoOpenSidebar())
 		{
 			questHelperPlugin.displayPanel();
@@ -379,7 +364,6 @@ public class QuestManager
 		if (shouldUpdateList)
 		{
 			updateQuestList();
-			getAllItemRequirements();
 		}
 	}
 
@@ -395,52 +379,6 @@ public class QuestManager
 		selectedQuest.getCurrentStep().getActiveStep().disableShortestPath();
 	}
 
-	/**
-	 * Starts up a background quest based on the quest name.
-	 *
-	 * @param questHelperName The name of the quest to be started in the background.
-	 */
-	public void startUpBackgroundQuest(String questHelperName)
-	{
-		if (!config.highlightItemsBackground() || selectedQuest != null || !questHelperPlugin.canStartGuide())
-		{
-			return;
-		}
-
-		if (backgroundHelpers.containsKey(questHelperName))
-		{
-			return;
-		}
-
-		if (selectedQuest != null && selectedQuest.getQuest().getName().equals(questHelperName))
-		{
-			return;
-		}
-
-		QuestHelper questHelper = QuestHelperQuest.getByName(questHelperName);
-
-		if (questHelper == null)
-		{
-			return;
-		}
-		clientThread.invokeLater(() -> {
-			if (questHelperPlugin.canStartGuide() && !backgroundHelpers.containsKey(questHelperName)
-				&& selectedQuest == null && !questHelper.isCompleted())
-			{
-				registerQuestToEventBus(questHelper);
-				questHelper.startUp(config);
-				backgroundHelpers.put(questHelperName, questHelper);
-				if (questHelper.getCurrentStep() == null)
-				{
-					questHelper.shutDown();
-					unregisterQuestFromEventBus(questHelper);
-					backgroundHelpers.remove(questHelperName);
-				}
-
-			}
-		});
-	}
-
 	private void registerQuestToEventBus(QuestHelper questHelper)
 	{
 		eventBus.register(questHelper);
@@ -449,127 +387,6 @@ public class QuestManager
 	private void unregisterQuestFromEventBus(QuestHelper questHelper)
 	{
 		eventBus.unregister(questHelper);
-	}
-
-	/**
-	 * Shuts down a background quest.
-	 *
-	 * @param questHelper The background quest to be shut down.
-	 */
-	private void shutDownBackgroundQuest(QuestHelper questHelper)
-	{
-		if (questHelper == null)
-		{
-			return;
-		}
-
-		if (!backgroundHelpers.containsKey(questHelper.getQuest().getName()))
-		{
-			return;
-		}
-
-		if (questHelper == selectedQuest)
-		{
-			// Is active quest, so don't close it
-			return;
-		}
-
-		questHelper.shutDown();
-		unregisterQuestFromEventBus(questHelper);
-		backgroundHelpers.remove(questHelper.getQuest().getName());
-
-	}
-
-	/**
-	 * Fetches all item requirements for quests based on the current configuration.
-	 */
-	private void getAllItemRequirements()
-	{
-		clientThread.invokeLater(() -> {
-			Predicate<QuestHelper> pred = (questHelper) -> false;
-			if (config.highlightNeededQuestItems())
-			{
-				pred = pred.or(QuestHelperConfig.QuestFilter.QUEST);
-			}
-			if (config.highlightNeededMiniquestItems())
-			{
-				pred = pred.or(QuestHelperConfig.QuestFilter.MINIQUEST);
-			}
-			if (config.highlightNeededAchievementDiaryItems())
-			{
-				pred = pred.or(QuestHelperConfig.QuestFilter.ACHIEVEMENT_DIARY);
-			}
-
-			List<QuestHelper> filteredQuests = QuestHelperQuest.getQuestHelpers(isDeveloperMode())
-				.stream()
-				.filter(pred)
-				.filter(QuestDetails::isNotCompleted)
-				.filter(LeagueFiltering::passesLeagueFilter)
-				.sorted(config.orderListBy())
-				.collect(Collectors.toList());
-
-			SortedMap<QuestHelperQuest, List<ItemRequirement>> newReqs = new TreeMap<>();
-			SortedMap<QuestHelperQuest, List<ItemRequirement>> newRecommended = new TreeMap<>();
-			filteredQuests.forEach((QuestHelper questHelper) -> {
-				if (questHelper.getItemRequirements() != null)
-				{
-					newReqs.put(questHelper.getQuest(), questHelper.getItemRequirements());
-				}
-				if (questHelper.getItemRecommended() != null)
-				{
-					newRecommended.put(questHelper.getQuest(), questHelper.getItemRecommended());
-				}
-			});
-			itemRequirements = newReqs;
-			itemRecommended = newRecommended;
-
-			String checkItemsName = QuestHelperQuest.CHECK_ITEMS.getName();
-			if (config.highlightItemsBackground()
-				&& !(selectedQuest != null && selectedQuest.getQuest() == QuestHelperQuest.CHECK_ITEMS))
-			{
-				shutDownBackgroundQuest(backgroundHelpers.get(checkItemsName));
-				startUpBackgroundQuest(checkItemsName);
-			}
-		});
-	}
-
-	/**
-	 * Updates all items for the All Items helper.
-	 */
-	public void updateAllItemsHelper()
-	{
-		if (!(client.getGameState() == GameState.LOGGED_IN))
-		{
-			return;
-		}
-
-		getAllItemRequirements();
-		if (selectedQuest != null && selectedQuest.getQuest() == QuestHelperQuest.CHECK_ITEMS)
-		{
-			clientThread.invokeLater(() -> startUpQuest(QuestHelperQuest.CHECK_ITEMS.getQuestHelper(), false));
-		}
-	}
-
-	/**
-	 * Updates the background helper based on the shouldRun flag.
-	 *
-	 * @param shouldRun The flag indicating whether the background helper should run.
-	 */
-	public void updateAllItemsBackgroundHelper(String shouldRun)
-	{
-		if (!(client.getGameState() == GameState.LOGGED_IN))
-		{
-			return;
-		}
-
-		if (Objects.equals(shouldRun, "false"))
-		{
-			shutDownBackgroundQuest(backgroundHelpers.get(QuestHelperQuest.CHECK_ITEMS.getName()));
-		}
-		else
-		{
-			startUpBackgroundQuest(QuestHelperQuest.CHECK_ITEMS.getName());
-		}
 	}
 
 	public void setupRequirements()

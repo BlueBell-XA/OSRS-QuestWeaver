@@ -28,55 +28,94 @@ package com.questhelper.tools;
 import com.questhelper.util.worldmap.WorldMapArea;
 import com.questhelper.util.worldmap.WorldMapAreaChanged;
 import com.questhelper.util.worldmap.WorldPointMapper;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Polygon;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import net.runelite.api.Point;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.overlay.worldmap.WorldMapPoint;
-import net.runelite.client.util.ImageUtil;
-
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.util.HashMap;
 
 public class QuestHelperWorldMapPoint extends WorldMapPoint
 {
+	private static final Color MARKER = new Color(0xF3CA73);
+	private static final Color OUTLINE = new Color(0x142238);
+	private static final int DEGREES_PER_DIRECTION = 45;
+	private static final BufferedImage[] ARROWS = drawArrows();
+
 	private final BufferedImage questWorldImage;
 	private final Point questWorldImagePoint;
-	private final HashMap<Integer, BufferedImage> arrows = new HashMap<>();
-	private BufferedImage activeQuestArrow;
 	private final WorldMapArea worldMapArea;
+	private BufferedImage activeQuestArrow = ARROWS[0];
+
 	public QuestHelperWorldMapPoint(final WorldPoint worldPoint, BufferedImage image)
 	{
 		super(WorldPointMapper.getMapWorldPointFromRealWorldPoint(worldPoint).getWorldPoint(), null);
 		worldMapArea = WorldPointMapper.getMapWorldPointFromRealWorldPoint(worldPoint).getWorldMapArea();
-
-		BufferedImage iconBackground = ImageUtil.loadImageResource(getClass(), "/util/clue_arrow.png");
-		questWorldImage = new BufferedImage(iconBackground.getWidth(), iconBackground.getHeight(), BufferedImage.TYPE_INT_ARGB);
-
-		Graphics graphics = questWorldImage.getGraphics();
-		graphics.drawImage(iconBackground, 0, 0, null);
-		int buffer = iconBackground.getWidth() / 2 - image.getWidth() / 2;
-		buffer = Math.max(buffer, 0);
-
-		graphics.drawImage(image, buffer, buffer, null);
-
+		questWorldImage = drawPin(image == null ? Icon.QUEST_ICON.getImage() : image);
 		questWorldImagePoint = new Point(questWorldImage.getWidth() / 2, questWorldImage.getHeight());
+		setName("QuestWeaver");
+		setSnapToEdge(true);
+		setJumpOnClick(true);
+		setImage(questWorldImage);
+		setImagePoint(questWorldImagePoint);
+	}
 
-		arrows.put(0, Icon.QUEST_STEP_ARROW.getImage());
-		arrows.put(45, Icon.QUEST_STEP_ARROW_45.getImage());
-		arrows.put(90, Icon.QUEST_STEP_ARROW_90.getImage());
-		arrows.put(135, Icon.QUEST_STEP_ARROW_135.getImage());
-		arrows.put(180, Icon.QUEST_STEP_ARROW_180.getImage());
-		arrows.put(225, Icon.QUEST_STEP_ARROW_225.getImage());
-		arrows.put(270, Icon.QUEST_STEP_ARROW_270.getImage());
-		arrows.put(315, Icon.QUEST_STEP_ARROW_315.getImage());
+	private static BufferedImage drawPin(BufferedImage questIcon)
+	{
+		var pin = new BufferedImage(34, 41, BufferedImage.TYPE_INT_ARGB);
+		var g = pin.createGraphics();
+		try
+		{
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			// The anchor remains below the quest image, at the point of the pin.
+			var shape = new Polygon(new int[]{2, 32, 32, 17, 2}, new int[]{2, 2, 27, 39, 27}, 5);
+			g.setColor(OUTLINE);
+			g.fill(shape);
+			g.setColor(MARKER);
+			g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.draw(shape);
+			double scale = Math.min(1.0, 24.0 / Math.max(questIcon.getWidth(), questIcon.getHeight()));
+			int width = Math.max(1, (int) Math.round(questIcon.getWidth() * scale));
+			int height = Math.max(1, (int) Math.round(questIcon.getHeight() * scale));
+			g.drawImage(questIcon, 17 - width / 2, 15 - height / 2, width, height, null);
+		}
+		finally
+		{
+			g.dispose();
+		}
+		return pin;
+	}
 
-		activeQuestArrow = arrows.get(0);
-
-		this.setName("Quest Helper");
-		this.setSnapToEdge(true);
-		this.setJumpOnClick(true);
-		this.setImage(questWorldImage);
-		this.setImagePoint(questWorldImagePoint);
+	private static BufferedImage[] drawArrows()
+	{
+		var arrows = new BufferedImage[360 / DEGREES_PER_DIRECTION];
+		var arrow = new Polygon(new int[]{-15, 2, 2, 17, 2, 2, -15}, new int[]{-4, -4, -11, 0, 11, 4, 4}, 7);
+		for (int i = 0; i < arrows.length; i++)
+		{
+			arrows[i] = new BufferedImage(49, 49, BufferedImage.TYPE_INT_ARGB);
+			Graphics2D g = arrows[i].createGraphics();
+			try
+			{
+				g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				g.translate(24, 24);
+				// The overlay uses screen coordinates: zero points east, 90 points down.
+				g.rotate(Math.toRadians(i * DEGREES_PER_DIRECTION));
+				g.setColor(MARKER);
+				g.fill(arrow);
+				g.setColor(OUTLINE);
+				g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				g.draw(arrow);
+			}
+			finally
+			{
+				g.dispose();
+			}
+		}
+		return arrows;
 	}
 
 	public void onWorldMapAreaChanged(WorldMapAreaChanged worldMapAreaChanged)
@@ -85,44 +124,45 @@ public class QuestHelperWorldMapPoint extends WorldMapPoint
 			worldMapArea != WorldMapArea.ANY &&
 			worldMapArea != worldMapAreaChanged.getWorldMapArea())
 		{
-			this.setImage(null);
+			setImage(null);
+		}
+		else if (isCurrentlyEdgeSnapped())
+		{
+			onEdgeSnap();
 		}
 		else
 		{
-			if (isCurrentlyEdgeSnapped())
-			{
-				onEdgeSnap();
-			}
-			else
-			{
-				onEdgeUnsnap();
-			}
+			onEdgeUnsnap();
 		}
 	}
 
 	@Override
 	public void onEdgeSnap()
 	{
-		this.setImage(activeQuestArrow);
-		this.setImagePoint(null);
+		setImage(activeQuestArrow);
+		setImagePoint(null);
 	}
 
 	@Override
 	public void onEdgeUnsnap()
 	{
-		this.setImage(questWorldImage);
-		this.setImagePoint(questWorldImagePoint);
+		setImage(questWorldImage);
+		setImagePoint(questWorldImagePoint);
 	}
 
 	public void rotateArrow(int rotation)
 	{
-		BufferedImage newArrow = arrows.get(rotation);
+		if (rotation < 0 || rotation >= 360 || rotation % DEGREES_PER_DIRECTION != 0)
+		{
+			return;
+		}
+		BufferedImage newArrow = ARROWS[rotation / DEGREES_PER_DIRECTION];
 		if (activeQuestArrow != newArrow)
 		{
-			activeQuestArrow = arrows.get(rotation);
+			activeQuestArrow = newArrow;
 			if (isCurrentlyEdgeSnapped())
 			{
-				setImage(arrows.get(rotation));
+				setImage(activeQuestArrow);
 			}
 		}
 	}

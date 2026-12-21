@@ -65,7 +65,7 @@ public class SwanSong extends BasicQuestHelper
 	// Recommended
 	ItemRequirement draynorTeleport, piscTeleport, yanilleTeleport, craftingGuildTeleport, cookingGauntlets;
 
-	Requirement inColonyEntrance, talkedToFranklin, addedLog, litLog, wall1Fixed, wall2Fixed, wall3Fixed, wall4Fixed, wall5Fixed, wallsFixed,
+	Requirement inColonyEntrance, insideColony, talkedToFranklin, addedLog, litLog, wall1Fixed, wall2Fixed, wall3Fixed, wall4Fixed, wall5Fixed, wallsFixed,
 		talkedToArnold, finishedFranklin, inBasement, queenNearby;
 
 	DetailedQuestStep talkToHerman, talkToWom, talkToWomAtColony, kill79Trolls, talkToHermanInBuilding, talkToFranklin, enterColony, useLog, useTinderbox, talkToArnold,
@@ -73,6 +73,7 @@ public class SwanSong extends BasicQuestHelper
 		talkToHermanForFinalFight, killQueen, talkToHermanToFinish, talkToHermanWithPot;
 
 	FixWall repairWall;
+	DetailedQuestStep reenterColony;
 
 	FishMonkfish fishAndCookMonkfish;
 
@@ -99,9 +100,10 @@ public class SwanSong extends BasicQuestHelper
 		defeatTrolls.addStep(inColonyEntrance, kill79Trolls);
 		steps.put(50, defeatTrolls);
 
-		steps.put(55, talkToHermanInBuilding);
-		steps.put(60, talkToHermanInBuilding);
-		steps.put(65, talkToHermanInBuilding);
+		var reportAmbush = insideColony(talkToHermanInBuilding);
+		steps.put(55, reportAmbush);
+		steps.put(60, reportAmbush);
+		steps.put(65, reportAmbush);
 
 		ConditionalStep completeTasks = new ConditionalStep(this, talkToFranklin);
 		completeTasks.addStep(new Conditions(talkedToArnold, finishedFranklin), fishAndCookMonkfish);
@@ -111,9 +113,9 @@ public class SwanSong extends BasicQuestHelper
 		completeTasks.addStep(addedLog, useTinderbox);
 		completeTasks.addStep(talkedToFranklin, useLog);
 
-		steps.put(70, completeTasks);
+		steps.put(70, insideColony(completeTasks));
 
-		steps.put(80, talkToHermanAfterTasks);
+		steps.put(80, insideColony(talkToHermanAfterTasks));
 
 		ConditionalStep goTalkToFru = new ConditionalStep(this, enterWizardsBasement);
 		goTalkToFru.addStep(inBasement, talkToFruscone);
@@ -130,18 +132,27 @@ public class SwanSong extends BasicQuestHelper
 
 		steps.put(130, getPotToMal);
 
-		steps.put(140, talkToHermanWithPot);
+		steps.put(140, insideColony(talkToHermanWithPot));
 
 		ConditionalStep bossFight = new ConditionalStep(this, talkToHermanForFinalFight);
 		bossFight.addStep(queenNearby, killQueen);
-		steps.put(150, talkToHermanForFinalFight);
-		steps.put(160, talkToHermanForFinalFight);
+		var prepareForFight = insideColony(bossFight);
+		steps.put(150, prepareForFight);
+		steps.put(160, prepareForFight);
 
-		steps.put(170, killQueen);
+		steps.put(170, insideColony(killQueen));
 
-		steps.put(180, talkToHermanToFinish);
-		steps.put(190, talkToHermanToFinish);
+		var finish = insideColony(talkToHermanToFinish);
+		steps.put(180, finish);
+		steps.put(190, finish);
 		return steps;
+	}
+
+	private ConditionalStep insideColony(QuestStep action)
+	{
+		var step = new ConditionalStep(this, reenterColony);
+		step.addStep(insideColony, action);
+		return step;
 	}
 
 	@Override
@@ -211,6 +222,7 @@ public class SwanSong extends BasicQuestHelper
 	public void setupConditions()
 	{
 		inColonyEntrance = new ZoneRequirement(colonyEntrance);
+		insideColony = new ZoneRequirement(new Zone(new WorldPoint(2303, 3653, 0), new WorldPoint(2361, 3711, 0)));
 		inBasement = new ZoneRequirement(basement);
 		// 2111 is number of trolls killed
 
@@ -243,6 +255,7 @@ public class SwanSong extends BasicQuestHelper
 		talkToWomAtColony.addTeleport(piscTeleport);
 		talkToWomAtColony.addDialogStep("I'm ready to fight.");
 		enterColony = new ObjectStep(this, ObjectID.SWAN_HOLE, new WorldPoint(2344, 3651, 0), "Enter the Fishing Colony, prepared to fight trolls.", combatGear, log, tinderbox, ironBar5, hammer);
+		reenterColony = new ObjectStep(this, ObjectID.SWAN_HOLE, new WorldPoint(2344, 3651, 0), "Enter the Fishing Colony to resume the quest.");
 		talkToWomAtColony.addSubSteps(enterColony);
 		kill79Trolls = new NpcStep(this, NpcID.SWAN_TROLL_AMBUSH, new WorldPoint(2343, 3657, 0), "Kill the sea trolls.", true);
 		talkToHermanInBuilding = new NpcStep(this, NpcID.SWAN_HERMAN, new WorldPoint(2354, 3683, 0), "Talk to Herman in the east of the Fishing Colony.");
@@ -271,7 +284,7 @@ public class SwanSong extends BasicQuestHelper
 		talkToCrafter = new NpcStep(this, NpcID.MASTER_CRAFTER_3, new WorldPoint(2937, 3290, 0), "Talk to a Master Crafter with dreadlocks in the Crafting Guild.", brownApron);
 		talkToCrafter.addDialogStep("Swan Song.");
 		makeAirtightPot = new DetailedQuestStep(this, "Add a pot lid to a pot.", potHiglight, potLidHiglight);
-		talkToMaligniusWithPot = new NpcStep(this, NpcID.ELEMENTAL_WIZARD_BOSS, new WorldPoint(2993, 3269, 0), "Bring the airtight pot and 7 bones to Malignius Mortifer near Port Sarim. Make sure you're equipped for the fight before speaking to Malignus.", airtightPot);
+		talkToMaligniusWithPot = new NpcStep(this, NpcID.ELEMENTAL_WIZARD_BOSS, new WorldPoint(2993, 3269, 0), "Bring the airtight pot to Malignius Mortifer near Port Sarim. Prepare for the fight before he sends you to Piscatoris.", airtightPot);
 		talkToMaligniusWithPot.addDialogStep("I've spoken to the master crafter...");
 		talkToHermanWithPot = new NpcStep(this, NpcID.SWAN_HERMAN, new WorldPoint(2354, 3683, 0),
 			"Be prepared to fight, and talk to Herman in the colony.", combatGearRanged, boneSeeds);
@@ -321,7 +334,7 @@ public class SwanSong extends BasicQuestHelper
 		req.add(new SkillRequirement(Skill.FISHING, 62, true));
 		req.add(new SkillRequirement(Skill.SMITHING, 45, true));
 		req.add(new SkillRequirement(Skill.CRAFTING, 40, true));
-		req.add(new SkillRequirement(Skill.FIREMAKING, 42));
+		req.add(new SkillRequirement(Skill.FIREMAKING, 42, true));
 		return req;
 	}
 

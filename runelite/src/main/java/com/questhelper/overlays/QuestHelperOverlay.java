@@ -69,21 +69,28 @@ public class QuestHelperOverlay extends OverlayPanel
 		if (!bankAdvice.isEmpty())
 		{
 			useLayer(OverlayLayer.ALWAYS_ON_TOP);
-			panelComponent.getChildren().add(TitleComponent.builder().text("Pack for Lumbridge").build());
+			panelComponent.getChildren().add(TitleComponent.builder().text("Pack for this trip").build());
 			bankAdvice.forEach(line -> panelComponent.getChildren().add(LineComponent.builder().left(line).build()));
 			return super.render(graphics);
 		}
+		var advice = plugin.getTripAdvice();
 		QuestHelper questHelper = plugin.getSelectedQuest();
-
 		if (questHelper == null || questHelper.getCurrentStep() == null)
 		{
-			return null;
+			if (advice.isEmpty())
+			{
+				return null;
+			}
+			useLayer(OverlayLayer.UNDER_WIDGETS);
+			panelComponent.getChildren().add(TitleComponent.builder().text("QuestWeaver").build());
 		}
-
-		useLayer(questHelper.getCurrentStep().getActiveStep().isShouldOverlayWidget()
-			? OverlayLayer.ALWAYS_ON_TOP : OverlayLayer.UNDER_WIDGETS);
-		questHelper.getCurrentStep().makeOverlayHint(panelComponent, plugin, new ArrayList<>(), new ArrayList<>());
-
+		else
+		{
+			useLayer(questHelper.getCurrentStep().getActiveStep().isShouldOverlayWidget()
+				? OverlayLayer.ALWAYS_ON_TOP : OverlayLayer.UNDER_WIDGETS);
+			questHelper.getCurrentStep().makeOverlayHint(panelComponent, plugin, new ArrayList<>(), new ArrayList<>());
+		}
+		advice.forEach(line -> panelComponent.getChildren().add(LineComponent.builder().left(line).build()));
 		return super.render(graphics);
 	}
 

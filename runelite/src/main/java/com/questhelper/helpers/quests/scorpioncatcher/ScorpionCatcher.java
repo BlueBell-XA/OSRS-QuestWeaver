@@ -148,13 +148,14 @@ public class ScorpionCatcher extends BasicQuestHelper
 		scorpionCageMissingTaverley.setTooltip("You can get another from Thormac");
 
 		scorpionCageMissingMonastery = new ItemRequirement("Scorpion Cage", ItemID.SCORPIONCAGEA);
-		scorpionCageMissingMonastery.addAlternates(ItemID.SCORPIONCAGEAB);
+		scorpionCageMissingMonastery.addAlternates(ItemID.SCORPIONCAGEAB, ItemID.SCORPIONCAGEEMPTY, ItemID.SCORPIONCAGEB);
 
 		scorpionCageEmptyOrTaverley = new ItemRequirement("Scorpion Cage", ItemID.SCORPIONCAGEEMPTY);
 		// Alternative is taverley + barb
 		scorpionCageEmptyOrTaverley.addAlternates(ItemID.SCORPIONCAGEA);
 
 		scorpionCageTaverleyAndMonastery = new ItemRequirement("Scorpion Cage", ItemID.SCORPIONCAGEAC);
+		scorpionCageTaverleyAndMonastery.addAlternates(ItemID.SCORPIONCAGEA, ItemID.SCORPIONCAGEC, ItemID.SCORPIONCAGEEMPTY);
 
 		scorpionCageFull = new ItemRequirement("Scorpion Cage", ItemID.SCORPIONCAGEFULL);
 
@@ -261,12 +262,12 @@ public class ScorpionCatcher extends BasicQuestHelper
 		goGetTaverleyScorpion.addStep(and(inTaverleyDungeon), killJailerForKey);
 
 		var scorpions = new ConditionalStep(this, finishQuest);
+		scorpions.addStep(and(scorpionCageMissingMonastery, inUpstairsMonastery), catchMonasteryScorpion);
+		scorpions.addStep(and(scorpionCageTaverleyAndMonastery, inBarbarianOutpost), catchOutpostScorpion);
 		scorpions.addStep(scorpionCageMissingTaverley.alsoCheckBank(), goGetTaverleyScorpion);
 
-		scorpions.addStep(and(scorpionCageMissingMonastery, inUpstairsMonastery), catchMonasteryScorpion);
 		scorpions.addStep(scorpionCageMissingMonastery.alsoCheckBank(), enterMonastery);
 
-		scorpions.addStep(and(scorpionCageTaverleyAndMonastery, inBarbarianOutpost), catchOutpostScorpion);
 		scorpions.addStep(scorpionCageTaverleyAndMonastery.alsoCheckBank(), enterOutpost);
 
 		steps.put(2, scorpions);

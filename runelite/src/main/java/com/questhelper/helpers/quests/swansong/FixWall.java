@@ -29,11 +29,14 @@ import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.steps.DetailedOwnerStep;
 import com.questhelper.steps.DetailedQuestStep;
+import com.questhelper.steps.NpcStep;
 import com.questhelper.steps.ObjectStep;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.eventbus.Subscribe;
@@ -44,6 +47,7 @@ import java.util.Collection;
 public class FixWall extends DetailedOwnerStep
 {
 	DetailedQuestStep useIronBar, repairWall1, repairWall2, repairWall3, repairWall4, repairWall5;
+	DetailedQuestStep askForHammer;
 
 	ItemRequirement ironSheets, ironBars, hammer;
 
@@ -69,12 +73,18 @@ public class FixWall extends DetailedOwnerStep
 
 		int wallsToRepair = 5 - (wall1Fixed + wall2Fixed + wall3Fixed + wall4Fixed + wall5Fixed);
 
-		ironBars.setQuantity(wallsToRepair);
+		var inventory = client.getItemContainer(InventoryID.INV);
+		int carriedSheets = inventory == null ? 0 : inventory.count(ItemID.IRON_SHEET);
+		ironBars.setQuantity(Math.max(0, wallsToRepair - carriedSheets));
 		ironSheets.setQuantity(wallsToRepair);
 
 		if (ironSheets.check(client))
 		{
-			if (wall1Fixed == 0)
+			if (!hammer.check(client))
+			{
+				startUpStep(askForHammer);
+			}
+			else if (wall1Fixed == 0)
 			{
 				startUpStep(repairWall1);
 			}
@@ -111,8 +121,9 @@ public class FixWall extends DetailedOwnerStep
 		ironBars.setHighlightInInventory(true);
 		ironSheets.setHighlightInInventory(true);
 
-		useIronBar = new ObjectStep(getQuestHelper(), ObjectID.SWAN_PRESS, new WorldPoint(2342, 3676, 0), "Flatten 5 iron bars using the metal press.", ironBars);
+		useIronBar = new ObjectStep(getQuestHelper(), ObjectID.SWAN_PRESS, new WorldPoint(2342, 3676, 0), "Flatten enough iron bars to cover the remaining wall sections.", ironBars);
 		useIronBar.addIcon(ItemID.IRON_BAR);
+		askForHammer = new NpcStep(getQuestHelper(), NpcID.SWAN_FRANKLIN, new WorldPoint(2341, 3667, 0), "Show Franklin the iron sheets and ask for a hammer.", ironSheets);
 		repairWall1 = new ObjectStep(getQuestHelper(), ObjectID.SWAN_WALL_1, new WorldPoint(2311, 3688, 0), "Repair the west wall.", ironSheets, hammer);
 		repairWall1.addIcon(ItemID.IRON_SHEET);
 		repairWall2 = new ObjectStep(getQuestHelper(), ObjectID.SWAN_WALL_2, new WorldPoint(2311, 3687, 0), "Repair the west wall.", ironSheets, hammer);
@@ -129,7 +140,7 @@ public class FixWall extends DetailedOwnerStep
 	@Override
 	public Collection<QuestStep> getSteps()
 	{
-		return Arrays.asList(useIronBar, repairWall1, repairWall2, repairWall3, repairWall4, repairWall5);
+		return Arrays.asList(useIronBar, askForHammer, repairWall1, repairWall2, repairWall3, repairWall4, repairWall5);
 	}
 
 	public Collection<DetailedQuestStep> getDisplaySteps()

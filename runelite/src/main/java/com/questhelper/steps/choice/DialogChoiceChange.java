@@ -25,7 +25,6 @@
 package com.questhelper.steps.choice;
 
 import com.questhelper.QuestHelperConfig;
-import net.runelite.api.widgets.Widget;
 
 public class DialogChoiceChange extends DialogChoiceStep
 {
@@ -38,19 +37,9 @@ public class DialogChoiceChange extends DialogChoiceStep
 	}
 
 	@Override
-	protected void highlightText(Widget text, int option)
+	protected String hintText(int option)
 	{
-		if (!config.showTextHighlight())
-		{
-			return;
-		}
-		if (shouldNumber)
-		{
-			text.setText("[" + option + "] " + textChange);
-		}
-		else
-		{
-			text.setText(textChange);
-		}
+		String number = super.hintText(option);
+		return number.isEmpty() ? textChange : number + " " + textChange;
 	}
 }

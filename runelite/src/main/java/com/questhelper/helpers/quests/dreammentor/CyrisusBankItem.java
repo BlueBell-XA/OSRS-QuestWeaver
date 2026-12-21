@@ -28,7 +28,7 @@ import lombok.Getter;
 
 enum CyrisusBankItem
 {
-	DRAGON_CHAINBODY("Dragon chainbody", 3140, 1),
+	DRAGON_CHAINBODY("Dragon chainbody", 1, 3140),
 	AHRIM_ROBETOP("Ahrim's robetop", 2, 4712),
 	KARILS_TOP("Karil's leathertop", 3, 4736),
 	DRAGON_MED_HELM("Dragon med helm", 15, 1149),
@@ -36,7 +36,7 @@ enum CyrisusBankItem
 	ROBIN_HOOD("Robin hood hat", 17, 2581),
 	ABYSSAL_WHIP("Abyssal whip", 19, 4151),
 	ANCIENT_STAFF("Ancient staff", 20, 4675),
-	MAGIC_SHORTBOW("Magic shortbown", 21, 861),
+	MAGIC_SHORTBOW("Magic shortbow", 21, 861),
 	TORAG_LEG("Torag's platelegs", 26, 4970),
 	AHRIM_SKIRT("Ahrim's robeskirt", 27, 4714),
 	BLACK_CHAPS("Black d'hide chaps", 28, 2497),

@@ -27,75 +27,110 @@
 
 package com.questhelper.tools;
 
-import com.questhelper.QuestWeaverPlugin;
-import net.runelite.client.util.ImageUtil;
-
-import javax.annotation.Nonnull;
-import javax.swing.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.util.function.UnaryOperator;
+import javax.swing.ImageIcon;
 
+/** Draws QuestWeaver's control and guide icons without loading artwork. */
 public enum Icon
 {
-	CLOSE("/close.png"),
-	COLLAPSED("/collapsed.png"),
-	DISCORD("/discord.png"),
-	PATREON("/patreon.png"),
-	GITHUB("/github.png"),
-	SETTINGS("/settings_icon.png"),
-	EXPANDED("/expanded.png"),
-	ICON_BACKGROUND("/icon_background.png"),
-	INFO_ICON("/info_icon.png"),
-	QUEST_ICON("/quest_icon.png"),
-	QUEST_STEP_ARROW("/quest_step_arrow.png"),
-	QUEST_STEP_ARROW_45("/quest_step_arrow_45.png"),
-	QUEST_STEP_ARROW_90("/quest_step_arrow_90.png"),
-	QUEST_STEP_ARROW_135("/quest_step_arrow_135.png"),
-	QUEST_STEP_ARROW_180("/quest_step_arrow_180.png"),
-	QUEST_STEP_ARROW_225("/quest_step_arrow_225.png"),
-	QUEST_STEP_ARROW_270("/quest_step_arrow_270.png"),
-	QUEST_STEP_ARROW_315("/quest_step_arrow_315.png"),
-	START("/start.png"),
-	MAX_HITSPLAT("/maxHitsplat.png"),
-	BLUE_HITSPLAT("/blueHitsplat.png"),
-	HCW_RESET("/hcw-reset.png"),
-	;
+	CLOSE(18, 18),
+	COLLAPSED(12, 12),
+	EXPANDED(12, 12),
+	SETTINGS(16, 16),
+	ICON_BACKGROUND(32, 32),
+	INFO_ICON(15, 15),
+	QUEST_ICON(20, 20),
+	HCW_RESET(16, 16),
+	DRAG(18, 12);
 
-	private final String file;
-	Icon(String file)
+	private final BufferedImage image;
+
+	Icon(int width, int height)
 	{
-		this.file = file;
+		image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 	}
 
-	/**
-	 * Get the raw {@link BufferedImage} of this icon.
-	 * @return {@link BufferedImage} of the icon
-	 */
+	static
+	{
+		for (Icon icon : values())
+		{
+			icon.draw();
+		}
+	}
+
+	private void draw()
+	{
+		Graphics2D g = image.createGraphics();
+		try
+		{
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g.setColor(new Color(0xE1EAF4));
+			g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			switch (this)
+			{
+				case CLOSE:
+					g.drawLine(5, 5, 13, 13);
+					g.drawLine(5, 13, 13, 5);
+					break;
+				case COLLAPSED:
+					g.drawPolyline(new int[]{4, 8, 4}, new int[]{2, 6, 10}, 3);
+					break;
+				case EXPANDED:
+					g.drawPolyline(new int[]{2, 6, 10}, new int[]{4, 8, 4}, 3);
+					break;
+				case SETTINGS:
+					g.drawLine(3, 4, 13, 4);
+					g.drawLine(3, 8, 13, 8);
+					g.drawLine(3, 12, 13, 12);
+					g.drawLine(6, 2, 6, 6);
+					g.drawLine(10, 6, 10, 10);
+					g.drawLine(7, 10, 7, 14);
+					break;
+				case ICON_BACKGROUND:
+					g.setColor(new Color(0xE9122033, true));
+					g.fillRoundRect(1, 1, 30, 30, 6, 6);
+					g.setColor(new Color(0xF3CA73));
+					g.drawRoundRect(1, 1, 29, 29, 6, 6);
+					break;
+				case INFO_ICON:
+					g.drawOval(1, 1, 12, 12);
+					g.fillOval(6, 4, 2, 2);
+					g.drawLine(7, 8, 7, 10);
+					break;
+				case QUEST_ICON:
+					g.setColor(new Color(0xF3CA73));
+					g.drawRoundRect(4, 2, 12, 15, 3, 3);
+					g.drawLine(7, 7, 13, 7);
+					g.drawLine(7, 11, 13, 11);
+					break;
+				case HCW_RESET:
+					g.drawArc(3, 3, 10, 10, 130, 285);
+					g.drawPolyline(new int[]{3, 3, 7}, new int[]{2, 6, 6}, 3);
+					break;
+				case DRAG:
+					g.drawLine(4, 3, 14, 3);
+					g.drawLine(4, 6, 14, 6);
+					g.drawLine(4, 9, 14, 9);
+					break;
+			}
+		}
+		finally
+		{
+			g.dispose();
+		}
+	}
+
 	public BufferedImage getImage()
 	{
-		return ImageUtil.loadImageResource(QuestWeaverPlugin.class, file);
+		return image;
 	}
 
-	/**
-	 * @return the {@link ImageIcon} with no modifications. Equivalent to {@code getIcon(UnaryOperator.identity())}
-	 */
 	public ImageIcon getIcon()
 	{
-		return getIcon(UnaryOperator.identity());
-	}
-
-	/**
-	 * Return this icon.
-	 * <br>
-	 * The {@link UnaryOperator} is applied to the {@link BufferedImage}. The {@link ImageIcon}
-	 * is then created using that modified image.
-	 *
-	 * @param func the {@link UnaryOperator} to apply to the image
-	 * @return the modified {@link ImageIcon}
-	 */
-	public ImageIcon getIcon(@Nonnull UnaryOperator<BufferedImage> func)
-	{
-		BufferedImage img = func.apply(getImage());
-		return new ImageIcon(img);
+		return new ImageIcon(image);
 	}
 }

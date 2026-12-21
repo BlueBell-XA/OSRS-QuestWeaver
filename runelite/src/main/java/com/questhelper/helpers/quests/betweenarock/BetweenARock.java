@@ -148,7 +148,6 @@ public class BetweenARock extends BasicQuestHelper
 		sortSchematics.addStep(new Conditions(hasSolvedSchematic, goldHelmet), enterDwarfCaveWithHelmet);
 		sortSchematics.addStep(new Conditions(hasSolvedSchematic), useGoldBarOnAnvil);
 		sortSchematics.addStep(new Conditions(baseSchematic, schematicEngineer, khorvakSchematic), assembleSchematic);
-		sortSchematics.addStep(new Conditions(baseSchematic, schematicEngineer, khorvakSchematic), assembleSchematic);
 		sortSchematics.addStep(new Conditions(baseSchematic, schematicEngineer, inKhorvakRoom), talkToKhorvak);
 		sortSchematics.addStep(new Conditions(baseSchematic, schematicEngineer, goldHelmet), enterKhorvakRoom);
 		sortSchematics.addStep(new Conditions(baseSchematic, schematicEngineer), useGoldBarOnAnvil);
@@ -332,7 +331,11 @@ public class BetweenARock extends BasicQuestHelper
 		talkToDondakanWithBook.addSubSteps(enterDwarfCaveWithBook, enterDwarfCave2WithBook, talkToFerrymanWithBook);
 
 
-		useGoldBarOnDondakan = new NpcStep(this, NpcID.DWARFROCK_DONDAKAN, new WorldPoint(2822, 10167, 0), "Use a gold bar on Dondakan.", goldBarHighlight);
+		var goldSample = new ItemRequirement("Ordinary gold bar or ore", ItemID.GOLD_BAR);
+		goldSample.addAlternates(ItemID.GOLD_ORE);
+		goldSample.setHighlightInInventory(true);
+		useGoldBarOnDondakan = new NpcStep(this, NpcID.DWARFROCK_DONDAKAN, new WorldPoint(2822, 10167, 0),
+			"Use an ordinary gold bar or gold ore on Dondakan.", goldSample);
 		useGoldBarOnDondakan.addIcon(ItemID.GOLD_BAR);
 
 		ObjectStep useGoldBarOnFurnace = new ObjectStep(this, ObjectID.FAI_FALADOR_FURNACE, "Use a gold bar on a furnace to make a gold cannonball.",

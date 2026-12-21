@@ -304,6 +304,7 @@ public class CabinFever extends BasicQuestHelper
 		fireCannonsWithBalls.addStep(new Conditions(onBoatF0, cannonBroken), takeBarrel);
 
 		fireCannonsWithBalls.addStep(new Conditions(onBoatF1, canisterInWrong), resetCannon);
+		fireCannonsWithBalls.addStep(new Conditions(onBoatF1, usedCanister), resetCannon);
 		fireCannonsWithBalls.addStep(new Conditions(onBoatF1, firedCannon), useRamrodToCleanForBalls);
 		fireCannonsWithBalls.addStep(new Conditions(onBoatF1, usedFuse, usedBalls), fireCannonForBalls);
 		fireCannonsWithBalls.addStep(new Conditions(onBoatF1, fuse1, usedBalls), useFuseForBalls);

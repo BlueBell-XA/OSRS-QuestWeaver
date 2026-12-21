@@ -38,6 +38,7 @@ import com.questhelper.requirements.player.FreeInventorySlotRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
+import static com.questhelper.requirements.util.LogicHelper.or;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.PolyZone;
 import com.questhelper.requirements.zone.Zone;
@@ -82,6 +83,8 @@ public class TheRedReef extends BasicQuestHelper
 	ItemRequirement divingHelmetEquipped;
 	ItemRequirement divingApparatus;
 	ItemRequirement divingApparatusEquipped;
+	Requirement divingGear;
+	Requirement divingGearEquipped;
 
 	// Zones
 	Zone redRock;
@@ -201,12 +204,19 @@ public class TheRedReef extends BasicQuestHelper
 		prayerPotions = new ItemRequirement("Prayer potions", ItemCollections.PRAYER_POTIONS, -1);
 		repairKits = new ItemRequirement("Boat repair kits", ItemCollections.BOAT_REPAIR_KITS, 5);
 
-		divingHelmet = new ItemRequirement("Deep sea helmet", ItemID.TRR_DIVING_HELMET);
+		divingHelmet = new ItemRequirement("Diving helmet", ItemID.TRR_DIVING_HELMET);
+		divingHelmet.addAlternates(ItemID.HUNDRED_PIRATE_DIVING_HELMET);
 		divingHelmetEquipped = divingHelmet.equipped();
 		divingHelmetEquipped.setHighlightInInventory(true);
-		divingApparatus = new ItemRequirement("Deep sea apparatus", ItemID.TRR_DIVING_BACKPACK);
+		divingApparatus = new ItemRequirement("Diving apparatus", ItemID.TRR_DIVING_BACKPACK);
+		divingApparatus.addAlternates(ItemID.HUNDRED_PIRATE_DIVING_BACKPACK);
 		divingApparatusEquipped = divingApparatus.equipped();
 		divingApparatusEquipped.setHighlightInInventory(true);
+		var medallion = new ItemRequirement("Medallion of the Deep", ItemID.MEDALLION_OF_THE_DEEP);
+		var medallionEquipped = medallion.equipped();
+		medallionEquipped.setHighlightInInventory(true);
+		divingGear = or(medallion, and(divingApparatus, divingHelmet));
+		divingGearEquipped = or(medallionEquipped, and(divingApparatusEquipped, divingHelmetEquipped));
 
 		var rr1 = new Zone(
 			new WorldPoint(2805, 2500, 0),
@@ -304,8 +314,8 @@ public class TheRedReef extends BasicQuestHelper
 		sailToZenith = new WorldEntityStep(this, 9, new WorldPoint(2874, 2506, 0),
 			"Sail to and board the Zenith, east of Red Rock. If you don't see the Zenith there, try hopping to a different world.", combatGearLobster);
 		talkToSpencerBrentwood = new NpcStep(this, NpcID.TRR_SPENCER_BRENTWOOD_VIS, new WorldPoint(2878, 2505, 0), "Talk to Spencer Brentwood aboard the Zenith.", combatGearLobster);
-		equipDivingGearAndDive = new DetailedQuestStep(this, "Equip the deep sea diving gear and dive down to the bottom of the sea.", combatGearLobster, divingHelmetEquipped, divingApparatusEquipped);
-		dive = new NpcStep(this, NpcID.TRR_SPENCER_BRENTWOOD_VIS, "Talk to Spencer Brentwood again with the deep sea diving gear equipped to dive down to the bottom of the sea.", combatGearLobster, divingHelmetEquipped, divingApparatusEquipped, noFollower);
+		equipDivingGearAndDive = new DetailedQuestStep(this, "Equip the Medallion of the Deep or both pieces of diving gear.", combatGearLobster, divingGearEquipped);
+		dive = new NpcStep(this, NpcID.TRR_SPENCER_BRENTWOOD_VIS, "Talk to Spencer Brentwood to dive with the Medallion of the Deep or diving gear equipped.", combatGearLobster, divingGearEquipped, noFollower);
 		dive.addDialogStep("Let's go.");
 		dive.addSubSteps(equipDivingGearAndDive);
 		listenToSpencer = new NpcStep(this, NpcID.TRR_SPENCER_BRENTWOOD_DIVING_A, new WorldPoint(2836, 8922, 1), "Listen to Spencer Brentwood's instructions.");
@@ -379,8 +389,8 @@ public class TheRedReef extends BasicQuestHelper
 
 		var cInitialDive = new ConditionalStep(this, sailToZenith);
 		cInitialDive.addStep(diving, listenToSpencer);
-		cInitialDive.addStep(and(onZenith, divingApparatusEquipped, divingHelmetEquipped), dive);
-		cInitialDive.addStep(and(onZenith, divingApparatus, divingHelmet), equipDivingGearAndDive);
+		cInitialDive.addStep(and(onZenith, divingGearEquipped), dive);
+		cInitialDive.addStep(and(onZenith, divingGear), equipDivingGearAndDive);
 		cInitialDive.addStep(onZenith, talkToSpencerBrentwood);
 		steps.put(28, cInitialDive);
 		steps.put(30, cInitialDive);
@@ -388,23 +398,23 @@ public class TheRedReef extends BasicQuestHelper
 		var cFightLobster = new ConditionalStep(this, sailToZenith);
 		cFightLobster.addStep(and(diving, giantLobsterAround), fightTheGiantLobster);
 		cFightLobster.addStep(diving, repairCoralDredger);
-		cFightLobster.addStep(and(onZenith, divingApparatusEquipped, divingHelmetEquipped), dive);
-		cFightLobster.addStep(and(onZenith, divingApparatus, divingHelmet), equipDivingGearAndDive);
+		cFightLobster.addStep(and(onZenith, divingGearEquipped), dive);
+		cFightLobster.addStep(and(onZenith, divingGear), equipDivingGearAndDive);
 		cFightLobster.addStep(onZenith, talkToSpencerBrentwood);
 
 		steps.put(32, cFightLobster);
 
 		var cRepairNorthernCoralDredger = new ConditionalStep(this, sailToZenith);
 		cRepairNorthernCoralDredger.addStep(diving, repairCoralDredger2);
-		cRepairNorthernCoralDredger.addStep(and(onZenith, divingApparatusEquipped, divingHelmetEquipped), dive);
-		cRepairNorthernCoralDredger.addStep(and(onZenith, divingApparatus, divingHelmet), equipDivingGearAndDive);
+		cRepairNorthernCoralDredger.addStep(and(onZenith, divingGearEquipped), dive);
+		cRepairNorthernCoralDredger.addStep(and(onZenith, divingGear), equipDivingGearAndDive);
 		cRepairNorthernCoralDredger.addStep(onZenith, talkToSpencerBrentwood);
 		steps.put(34, cRepairNorthernCoralDredger);
 
 		var cRepairEasternCoralDredgerWithSpencer = new ConditionalStep(this, sailToZenith);
 		cRepairEasternCoralDredgerWithSpencer.addStep(diving, talkToSpencerNearEastCoralDredger);
-		cRepairEasternCoralDredgerWithSpencer.addStep(and(onZenith, divingApparatusEquipped, divingHelmetEquipped), dive);
-		cRepairEasternCoralDredgerWithSpencer.addStep(and(onZenith, divingApparatus, divingHelmet), equipDivingGearAndDive);
+		cRepairEasternCoralDredgerWithSpencer.addStep(and(onZenith, divingGearEquipped), dive);
+		cRepairEasternCoralDredgerWithSpencer.addStep(and(onZenith, divingGear), equipDivingGearAndDive);
 		cRepairEasternCoralDredgerWithSpencer.addStep(onZenith, talkToSpencerBrentwood);
 
 		steps.put(36, cRepairEasternCoralDredgerWithSpencer);
@@ -487,7 +497,7 @@ public class TheRedReef extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("Bosun's Workbench Schematic", /*ItemID.LOST_SCHEMATIC_BOSUNS_WORKBENCH*/ -1) // NOTE: The gameval for this item is not in the latest RuneLite release
+			new ItemReward("Bosun's Workbench Schematic", ItemID.LOST_SCHEMATIC_BOSUNS_WORKBENCH)
 		);
 	}
 

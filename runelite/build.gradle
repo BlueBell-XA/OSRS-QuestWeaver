@@ -43,9 +43,88 @@ dependencies {
 group = 'com.questweaver'
 version = '0.1.0'
 
-tasks.jar {
-	from 'LICENSE'
+def checkpointManifest = layout.projectDirectory.file('src/main/checkpoints.txt')
+def checkpointSources = layout.buildDirectory.dir('generated/sources/checkpoints/java')
+def generateCheckpoints = tasks.register('generateCheckpoints') {
+	inputs.file(checkpointManifest)
+	outputs.dir(checkpointSources)
+
+	doLast {
+		def names = checkpointManifest.asFile.readLines('UTF-8')
+			.collect { it.trim() }
+			.findAll { !it.isEmpty() && !it.startsWith('#') }
+		if (names.any { !(it ==~ /[A-Z][A-Z0-9_]*/) } || names.toSet().size() != names.size()) {
+			throw new GradleException('Checkpoint names must be valid, unique Java identifiers')
+		}
+
+		// Emit small independent initialisers. A single large enum already exceeds the JVM's per-method limit.
+		def groups = names.collate(500)
+		def groupNames = groups.indices.collect { "CheckpointGroup${it}" }
+		def output = checkpointSources.get().file('com/questweaver/planner/CheckpointConstants.java').asFile
+		output.parentFile.mkdirs()
+		output.withWriter('UTF-8') { writer ->
+			writer << '// Generated from src/main/checkpoints.txt.\npackage com.questweaver.planner;\n\n'
+			writer << 'import com.questweaver.planner.LumbridgeTrip.Stop;\nimport java.util.ArrayList;\nimport java.util.List;\n\n'
+			writer << "abstract class CheckpointConstants implements ${groupNames.join(', ')}\n{\n"
+			writer << "\tstatic Stop[] ordered()\n\t{\n\t\tvar stops = new ArrayList<Stop>(${names.size()});\n"
+			groupNames.each { writer << "\t\t${it}.appendTo(stops);\n" }
+			writer << '\t\treturn stops.toArray(new Stop[0]);\n\t}\n}\n\nfinal class CheckpointId\n{\n'
+			names.eachWithIndex { name, index -> writer << "\tstatic final int ${name} = ${index};\n" }
+			writer << '\n\tprivate CheckpointId() {}\n}\n'
+			groups.eachWithIndex { checkpoints, groupIndex ->
+				writer << "\ninterface ${groupNames[groupIndex]}\n{\n"
+				checkpoints.each { name -> writer << "\tStop ${name} = new Stop(\"${name}\", CheckpointId.${name});\n" }
+				writer << '\n\tstatic void appendTo(List<Stop> stops)\n\t{\n'
+				checkpoints.each { name -> writer << "\t\tstops.add(${name});\n" }
+				writer << '\t}\n}\n'
+			}
+		}
+	}
 }
+sourceSets.main.java.srcDir(checkpointSources)
+tasks.named('compileJava') { dependsOn(generateCheckpoints) }
+
+tasks.jar {
+	from 'LICENSE', 'COPYRIGHT-NOTICES', 'runelite-plugin.properties'
+}
+
+def verifyPluginArchive = tasks.register('verifyPluginArchive') {
+	def pluginJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+	def notices = ['LICENSE', 'COPYRIGHT-NOTICES', 'runelite-plugin.properties']
+	def pluginVersion = project.version.toString()
+	inputs.file(pluginJar)
+	inputs.files(notices)
+	inputs.property('pluginVersion', pluginVersion)
+	doLast {
+		new java.util.zip.ZipFile(pluginJar.get().asFile).withCloseable { zip ->
+			def resources = zip.entries().findAll { !it.directory && !it.name.endsWith('.class') }
+				.collect { it.name } as Set
+			def expectedResources = (notices + 'META-INF/MANIFEST.MF') as Set
+			if (resources != expectedResources) {
+				throw new GradleException("Unexpected plugin resources. Added ${resources - expectedResources}; missing ${expectedResources - resources}")
+			}
+			notices.each { name ->
+				def content = zip.getInputStream(zip.getEntry(name)).withCloseable { it.bytes }
+				if (!Arrays.equals(content, file(name).bytes)) {
+					throw new GradleException("Plugin archive contains a different ${name}")
+				}
+			}
+			def descriptor = new Properties()
+			zip.getInputStream(zip.getEntry('runelite-plugin.properties')).withCloseable { descriptor.load(it) }
+			if (descriptor.getProperty('version') != pluginVersion) {
+				throw new GradleException("Plugin descriptor version must match the archive version ${pluginVersion}")
+			}
+			def entryPoint = descriptor.getProperty('plugins')
+			if (entryPoint != 'com.questhelper.QuestWeaverPlugin' || zip.getEntry(entryPoint.replace('.', '/') + '.class') == null) {
+				throw new GradleException('The descriptor must identify the packaged QuestWeaver plugin class')
+			}
+			if (zip.getEntry(pluginMainClass.replace('.', '/') + '.class') != null) {
+				throw new GradleException('The standalone plugin must exclude the development client')
+			}
+		}
+	}
+}
+tasks.named('check') { dependsOn(verifyPluginArchive) }
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
@@ -53,6 +132,8 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.withType(Test).configureEach {
+	// Large replay fixtures retain enough mocked RuneLite state to exhaust a single long-lived worker.
+	forkEvery = 8
 	maxHeapSize = "3g"
 	minHeapSize = "512m"
 	jvmArgs = [

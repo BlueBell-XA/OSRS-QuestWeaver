@@ -26,18 +26,22 @@ package com.questhelper.requirements.item;
 
 
 import lombok.Getter;
+import lombok.Value;
 
 public class ContainerStateForRequirement
 {
     @Getter
-    private int matchesFound;
+    private volatile Match match = new Match(-1, 0);
 
-    @Getter
-    private int lastCheckedTick = -2;
-
-    public void set(int matchesFound, int currentTick)
+    public void set(int matchesFound, long revision)
     {
-        this.matchesFound = matchesFound;
-        this.lastCheckedTick = currentTick;
+        match = new Match(revision, matchesFound);
+    }
+
+    @Value
+    static class Match
+    {
+        long revision;
+        int matchesFound;
     }
 }

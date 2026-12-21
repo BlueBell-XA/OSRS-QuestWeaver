@@ -133,13 +133,16 @@ public class TempleOfTheEye extends BasicQuestHelper
 		goTalkToDarkMage2.addStep(inAbyss, talkToDarkMage2);
 		steps.put(40, goTalkToDarkMage2);
 
-		steps.put(45, talkToPersten2);
-		steps.put(50, talkToPersten2);
+		var returnToPersten = new ConditionalStep(this, talkToPersten2);
+		returnToPersten.addStep(inAbyss, new DetailedQuestStep(this,
+			"Leave through the Fire rift to return near Al Kharid, or use an available teleport, then speak to Persten."));
+		steps.put(45, returnToPersten);
+		steps.put(50, returnToPersten);
 		steps.put(55, finishTalkToPersten2);
 
 		ConditionalStep goTalkToArchmage = new ConditionalStep(this, goDownToArchmage);
-		goTalkToArchmage.addStep(canTeleportFromPersten, teleportToArchmage);
 		goTalkToArchmage.addStep(inWizardBasement, talktoArchmage1);
+		goTalkToArchmage.addStep(canTeleportFromPersten, teleportToArchmage);
 		goTalkToArchmage.addRequirement(abyssalIncantation);
 		steps.put(60, goTalkToArchmage);
 

@@ -28,6 +28,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.item.ItemRequirements;
@@ -41,6 +42,7 @@ import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -56,6 +58,25 @@ import static com.questhelper.requirements.util.LogicHelper.or;
 
 public class AtFirstLight extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client) { return checkpoint.equals(tripCheckpoint); }
+
+			@Override
+			public String getDisplayText() { return "Follow the current QuestWeaver checkpoint"; }
+		};
+	}
+
 	//Items Required
 	ItemRequirement needle, costumeNeedle, needleOrCostumeNeedle, boxTrap, hammer, jerboaTail, jerboaTailOrBoxTrap, jerboaTail2OrBoxTrap;
 
@@ -76,7 +97,7 @@ public class AtFirstLight extends BasicQuestHelper
 	//Zones
 	Zone guild;
 
-	Requirement inGuild, gotMouse, usedMouse, checkedBed, equipmentUsable, repairedEquipment, hadReport, handedInReport;
+	Requirement inGuild, usedMouse, checkedBed, equipmentUsable, repairedEquipment, hadReport, handedInReport;
 
 	@Override
 	public Map<Integer, QuestStep> loadSteps()
@@ -100,10 +121,11 @@ public class AtFirstLight extends BasicQuestHelper
 		steps.put(2, goTalkToWolf);
 
 		ConditionalStep goDistractCat = enterTree.copy();
+		goDistractCat.addStep(and(inGuild, tripChooses("AFL_WOLF")), talkToWolf);
 		goDistractCat.addStep(and(inGuild, checkedBed), returnToWolf);
 		goDistractCat.addStep(and(inGuild, usedMouse), checkBed);
 		goDistractCat.addStep(and(inGuild, toyMouseWound), useToyOnKiko);
-		goDistractCat.addStep(and(inGuild, gotMouse), windUpToy);
+		goDistractCat.addStep(and(inGuild, toyMouse), windUpToy);
 		goDistractCat.addStep(inGuild, talkToWolf);
 		steps.put(3, goDistractCat);
 
@@ -148,7 +170,22 @@ public class AtFirstLight extends BasicQuestHelper
 		goFinishQuest.addStep(inGuild, goUpTreeToFinishQuest);
 		steps.put(11, goFinishQuest);
 
+		steps.replaceAll((phase, step) -> phase < 4 ? step : withTripSupplies(step));
 		return steps;
+	}
+
+	private QuestStep withTripSupplies(QuestStep fallback)
+	{
+		ConditionalStep step = new ConditionalStep(this, fallback);
+		Requirement leaving = or(tripChooses("AFL_TRAP"), tripChooses("AFL_TAILS"), tripChooses("AFL_HAMMER"),
+			tripChooses("AFL_TRIM"), tripChooses("AFL_NEEDLE"), tripChooses("AFL_SAMPLE"), tripChooses("AFL_REPORT"));
+		step.addStep(and(inGuild, leaving), goUpTree);
+		step.addStep(tripChooses("AFL_TRAP"), buyBoxTrap);
+		step.addStep(tripChooses("AFL_TAILS"), catchJerboa);
+		step.addStep(tripChooses("AFL_HAMMER"), takeHammer);
+		step.addStep(tripChooses("AFL_NEEDLE"), takeNeedle);
+		step.addStep(tripChooses("AFL_TRIM"), talkToAtzaForTrim);
+		return step;
 	}
 
 	@Override
@@ -192,7 +229,6 @@ public class AtFirstLight extends BasicQuestHelper
 	private void setupConditions()
 	{
 		inGuild = new ZoneRequirement(guild);
-		gotMouse = new VarbitRequirement(VarbitID.AFL_MOUSETAKEN, 1);
 		usedMouse = new VarbitRequirement(VarbitID.AFL_CATDISTRACT, 1);
 		checkedBed = new VarbitRequirement(VarbitID.AFL_BEDCHECK, 1);
 
@@ -235,7 +271,7 @@ public class AtFirstLight extends BasicQuestHelper
 		takeSecondLeaf = new ObjectStep(this, ObjectID.AFL_BUSH2, new WorldPoint(1673, 2992, 0),
 			"Search the rough-looking bush on the west side of the Locus Oasis.");
 		catchJerboa = new DetailedQuestStep(this, new WorldPoint(1664, 3003, 0),
-			"Catch two Embertailed Jerboa for their tails.", boxTrap.highlighted());
+			"Catch embertailed jerboas for the remaining tails.", boxTrap.highlighted());
 		catchJerboa.addIcon(ItemID.HUNTING_BOX_TRAP);
 		useTailOnLeaves = new DetailedQuestStep(this, "Use the tails on the leaves.",
 			jerboaTail.highlighted(), smoothLeaf.highlighted());

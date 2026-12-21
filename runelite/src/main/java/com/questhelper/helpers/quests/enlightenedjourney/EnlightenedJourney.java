@@ -27,6 +27,7 @@ package com.questhelper.helpers.quests.enlightenedjourney;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -42,6 +43,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
@@ -71,6 +73,30 @@ public class EnlightenedJourney extends BasicQuestHelper
 		talkToAugusteWithLogsAndTinderbox, talkToAugusteToFinish;
 
 	DetailedOwnerStep doPuzzle;
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return checkpoint.equals(tripCheckpoint);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Follow the current QuestWeaver checkpoint";
+			}
+		};
+	}
 
 
 	@Override
@@ -98,10 +124,14 @@ public class EnlightenedJourney extends BasicQuestHelper
 		steps.put(60, talkToAugusteAfterMob);
 
 		ConditionalStep gettingFinalMaterials = new ConditionalStep(this, fillSacks);
+		gettingFinalMaterials.addStep(tripChooses("EJ_MATERIALS"), talkToAugusteWithDye);
+		gettingFinalMaterials.addStep(tripChooses("EJ_SAPLING"), talkToAugusteAfterMob);
 		gettingFinalMaterials.addStep(hasSandbags, talkToAugusteWithDye);
 		steps.put(70, gettingFinalMaterials);
 
-		steps.put(80, talkToAugusteWithBranches);
+		ConditionalStep gettingBranches = new ConditionalStep(this, talkToAugusteWithBranches);
+		gettingBranches.addStep(tripChooses("EJ_SAPLING"), talkToAugusteAfterMob);
+		steps.put(80, gettingBranches);
 
 		ConditionalStep flight = new ConditionalStep(this, talkToAugusteWithLogsAndTinderbox);
 		flight.addStep(flying, doPuzzle);
@@ -227,7 +257,7 @@ public class EnlightenedJourney extends BasicQuestHelper
 	{
 		List<Requirement> reqs = new ArrayList<>();
 		reqs.add(new QuestPointRequirement(20));
-		reqs.add(new SkillRequirement(Skill.FIREMAKING, 20));
+		reqs.add(new SkillRequirement(Skill.FIREMAKING, 20, true));
 		reqs.add(new SkillRequirement(Skill.FARMING, 30, true));
 		reqs.add(new SkillRequirement(Skill.CRAFTING, 36, true));
 		return reqs;

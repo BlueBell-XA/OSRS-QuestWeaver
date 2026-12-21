@@ -126,6 +126,12 @@ public class RagAndBoneManI extends BasicQuestHelper
 	NpcStep talkToFinish;
 	ConditionalStep preparingBonesSteps;
 	ConditionalStep cookingSteps;
+	private RagBoneState.TripWork tripWork;
+
+	public void setTripWork(RagBoneState.TripWork work)
+	{
+		tripWork = work;
+	}
 
 	@Override
 	protected void setupZones()
@@ -334,6 +340,7 @@ public class RagAndBoneManI extends BasicQuestHelper
 	@Override
 	public Map<Integer, QuestStep> loadSteps()
 	{
+		RagBoneState.useProfileJournal(configManager);
 		initializeRequirements();
 		setupSteps();
 
@@ -342,6 +349,14 @@ public class RagAndBoneManI extends BasicQuestHelper
 		steps.put(1, talkToOddOldMan);
 
 		var doQuest = new ConditionalStep(this, collectBonesSteps);
+		var mixBatch = new ConditionalStep(this, makePotOfVinegar);
+		mixBatch.addStep(potOfVinegar, useBonesOnVinegar);
+		doQuest.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.REVIEW),
+			questSyncStep);
+		doQuest.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.VINEGAR), talkToFortunato);
+		doQuest.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.MIX), mixBatch);
+		doQuest.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.BOIL), cleanBones);
+		doQuest.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.HAND), giveBones);
 		doQuest.addStep(allBonesPolished, giveBones);
 		doQuest.addStep(allBonesAtLeastAddedToVinegar, cookingSteps);
 		doQuest.addStep(hadAllBones, preparingBonesSteps);
@@ -457,6 +472,7 @@ public class RagAndBoneManI extends BasicQuestHelper
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		RagBoneState.observeJournal(client, configManager);
 		var winesNeededQuantity = new AtomicInteger(8);
 
 		for (var state : RagBoneState.values())

@@ -32,6 +32,7 @@ import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
+import static com.questhelper.requirements.util.LogicHelper.not;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
@@ -44,6 +45,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
@@ -52,6 +54,42 @@ import net.runelite.api.gameval.VarbitID;
 
 public class ClientOfKourend extends BasicQuestHelper
 {
+	public enum Store
+	{
+		PISCARILIUS(VarbitID.VEOS_PISCARILIUS, new WorldPoint(1807, 3726, 0)),
+		ARCEUUS(VarbitID.VEOS_ARCEUUS, new WorldPoint(1720, 3724, 0)),
+		LOVAKENGJ(VarbitID.VEOS_LOVAKENGJ, new WorldPoint(1551, 3752, 0)),
+		SHAYZIEN(VarbitID.VEOS_SHAYZIEN, new WorldPoint(1518, 3586, 0)),
+		HOSIDIUS(VarbitID.VEOS_HOSIDIUS, new WorldPoint(1774, 3589, 0));
+
+		public final int readingVarbit;
+		public final WorldPoint point;
+
+		Store(int readingVarbit, WorldPoint point)
+		{
+			this.readingVarbit = readingVarbit;
+			this.point = point;
+		}
+	}
+
+	public static final List<Integer> FEATHER_IDS = List.of(ItemID.FEATHER, ItemID.HUNTING_POLAR_FEATHER,
+		ItemID.HUNTING_WOODLAND_FEATHER, ItemID.HUNTING_JUNGLE_FEATHER, ItemID.HUNTING_DESERT_FEATHER,
+		ItemID.HUNTING_EAGLE_FEATHER, ItemID.HUNTING_STRIPY_BIRD_FEATHER);
+	private Store preferredStore;
+
+	/** The trip planner can select any unvisited store. Standalone guidance retains the default tour. */
+	public void setPreferredStore(Store preferredStore)
+	{
+		this.preferredStore = preferredStore;
+	}
+
+	@Override
+	public void shutDown()
+	{
+		preferredStore = null;
+		super.shutDown();
+	}
+
 	// Required items
 	ItemRequirement feather;
 
@@ -63,11 +101,6 @@ public class ClientOfKourend extends BasicQuestHelper
 	ItemRequirement enchantedScroll;
 	ItemRequirement enchantedQuill;
 	ItemRequirement mysteriousOrb;
-	VarbitRequirement talkedToLeenz;
-	VarbitRequirement talkedToHorace;
-	VarbitRequirement talkedToJennifer;
-	VarbitRequirement talkedToMunty;
-	VarbitRequirement talkedToRegath;
 
 	// Steps
 	QuestStep talkToVeos;
@@ -85,16 +118,9 @@ public class ClientOfKourend extends BasicQuestHelper
 	@Override
 	protected void setupRequirements()
 	{
-		talkedToLeenz = new VarbitRequirement(VarbitID.VEOS_PISCARILIUS, 1);
-		talkedToRegath = new VarbitRequirement(VarbitID.VEOS_ARCEUUS, 1);
-		talkedToMunty = new VarbitRequirement(VarbitID.VEOS_LOVAKENGJ, 1);
-		talkedToJennifer = new VarbitRequirement(VarbitID.VEOS_SHAYZIEN, 1);
-		talkedToHorace = new VarbitRequirement(VarbitID.VEOS_HOSIDIUS, 1);
-
 		feather = new ItemRequirement("Feather", ItemID.FEATHER);
 		feather.setTooltip("Can be purchased from Gerrant's Fishy Business in Port Sarim.");
-		feather.addAlternates(ItemID.HUNTING_POLAR_FEATHER, ItemID.HUNTING_WOODLAND_FEATHER, ItemID.HUNTING_JUNGLE_FEATHER, ItemID.HUNTING_DESERT_FEATHER,
-			ItemID.HUNTING_EAGLE_FEATHER, ItemID.HUNTING_STRIPY_BIRD_FEATHER);
+		feather.addAlternates(FEATHER_IDS.subList(1, FEATHER_IDS.size()));
 		feather.setHighlightInInventory(true);
 		gamesNecklace = new ItemRequirement("Games necklace", ItemCollections.GAMES_NECKLACES);
 		coinsForMinecart = new ItemRequirement("Coins", ItemCollections.COINS, 100);
@@ -119,19 +145,19 @@ public class ClientOfKourend extends BasicQuestHelper
 
 		useFeatherOnScroll = new DetailedQuestStep(this, "Use a feather on the Enchanted Scroll.", feather, enchantedScroll.highlighted());
 
-		talkToLeenz = new NpcStep(this, NpcID.PISCARILIUS_GENERALSTORE_KEEPER, new WorldPoint(1807, 3726, 0), "Talk to Leenz in Port Piscarilius general store.", enchantedScroll, enchantedQuill);
+		talkToLeenz = new NpcStep(this, NpcID.PISCARILIUS_GENERALSTORE_KEEPER, Store.PISCARILIUS.point, "Talk to Leenz in Port Piscarilius general store.", enchantedScroll, enchantedQuill);
 		talkToLeenz.addDialogStep("Can I ask you about Port Piscarilius?");
 		talkToLeenz.addDialogStep("What is there to do in Port Piscarilius?");
-		talkToHorace = new NpcStep(this, NpcID.HOSIDIUS_GENERALSTORE, new WorldPoint(1774, 3589, 0), "Talk to Horace in the Hosidius general store. You can take the Lovakengj Minecart Network to Hosidius South.", enchantedScroll, enchantedQuill);
+		talkToHorace = new NpcStep(this, NpcID.HOSIDIUS_GENERALSTORE, Store.HOSIDIUS.point, "Talk to Horace in the Hosidius general store. You can take the Lovakengj Minecart Network to Hosidius South.", enchantedScroll, enchantedQuill);
 		talkToHorace.addDialogStep("Can I ask you about Hosidius?");
 		talkToHorace.addDialogStep("What is there to do in Hosidius?");
-		talkToJennifer = new NpcStep(this, NpcID.SHAYZIEN_GENERALSTORE, new WorldPoint(1518, 3586, 0), "Talk to Jennifer in Shayzien general store. You can run west towards the bank and use the Lovakengj Minecart Network to Shayzien East.", enchantedScroll, enchantedQuill);
+		talkToJennifer = new NpcStep(this, NpcID.SHAYZIEN_GENERALSTORE, Store.SHAYZIEN.point, "Talk to Jennifer in Shayzien general store. You can run west towards the bank and use the Lovakengj Minecart Network to Shayzien East.", enchantedScroll, enchantedQuill);
 		talkToJennifer.addDialogStep("Can I ask you about Shayzien?");
 		talkToJennifer.addDialogStep("What is there to do in Shayzien?");
-		talkToMunty = new NpcStep(this, NpcID.LOVAKENGJ_GENERALSTORE, new WorldPoint(1551, 3752, 0), "Talk to Munty in Lovakengj general store. You can run south towards Kingstown and use the Lovakengj Minecart Network to Lovakengj.", enchantedScroll, enchantedQuill);
+		talkToMunty = new NpcStep(this, NpcID.LOVAKENGJ_GENERALSTORE, Store.LOVAKENGJ.point, "Talk to Munty in Lovakengj general store. You can run south towards Kingstown and use the Lovakengj Minecart Network to Lovakengj.", enchantedScroll, enchantedQuill);
 		talkToMunty.addDialogStep("Can I ask you about Lovakengj?");
 		talkToMunty.addDialogStep("What is there to do in Lovakengj?");
-		talkToRegath = new NpcStep(this, NpcID.ARCEUUS_GENERALSTORE, new WorldPoint(1720, 3724, 0), "Talk to Regath in Arceuus general store.", enchantedScroll, enchantedQuill);
+		talkToRegath = new NpcStep(this, NpcID.ARCEUUS_GENERALSTORE, Store.ARCEUUS.point, "Talk to Regath in Arceuus general store.", enchantedScroll, enchantedQuill);
 		talkToRegath.addDialogStep("Can I ask you about Arceuus?");
 		talkToRegath.addDialogStep("What is there to do in Arceuus?");
 
@@ -155,11 +181,31 @@ public class ClientOfKourend extends BasicQuestHelper
 		steps.put(0, talkToVeos);
 
 		var makeEnchantedQuill = new ConditionalStep(this, talkToVeos);
-		makeEnchantedQuill.addStep(and(enchantedScroll, enchantedQuill, talkedToLeenz, talkedToRegath, talkedToMunty, talkedToJennifer), talkToHorace);
-		makeEnchantedQuill.addStep(and(enchantedScroll, enchantedQuill, talkedToLeenz, talkedToRegath, talkedToMunty), talkToJennifer);
-		makeEnchantedQuill.addStep(and(enchantedScroll, enchantedQuill, talkedToLeenz, talkedToRegath), talkToMunty);
-		makeEnchantedQuill.addStep(and(enchantedScroll, enchantedQuill, talkedToLeenz), talkToRegath);
-		makeEnchantedQuill.addStep(and(enchantedScroll, enchantedQuill), talkToLeenz);
+		Map<Store, QuestStep> shops = Map.of(Store.PISCARILIUS, talkToLeenz, Store.ARCEUUS, talkToRegath,
+			Store.LOVAKENGJ, talkToMunty, Store.SHAYZIEN, talkToJennifer, Store.HOSIDIUS, talkToHorace);
+		for (Store shop : Store.values())
+		{
+			var unvisited = not(new VarbitRequirement(shop.readingVarbit, 1));
+			makeEnchantedQuill.addStep(and(enchantedScroll, enchantedQuill, unvisited, new Requirement()
+			{
+				@Override
+				public boolean check(Client client)
+				{
+					return preferredStore == shop;
+				}
+
+				@Override
+				public String getDisplayText()
+				{
+					return "Selected Kourend shop";
+				}
+			}), shops.get(shop));
+		}
+		for (Store shop : Store.values())
+		{
+			makeEnchantedQuill.addStep(and(enchantedScroll, enchantedQuill, not(new VarbitRequirement(shop.readingVarbit, 1))),
+				shops.get(shop));
+		}
 		makeEnchantedQuill.addStep(enchantedScroll, useFeatherOnScroll);
 		steps.put(1, makeEnchantedQuill);
 
@@ -213,7 +259,7 @@ public class ClientOfKourend extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("500 Experience Lamps (Any Skill)", ItemID.THOSF_REWARD_LAMP, 2), //4447 Placeholder until confirmed.
+			new ItemReward("500 Experience Lamps (Any Skill)", ItemID.VEOS_LAMP, 2),
 			new ItemReward("Kharedst's Memoirs", ItemID.VEOS_KHAREDSTS_MEMOIRS, 1)
 		);
 	}

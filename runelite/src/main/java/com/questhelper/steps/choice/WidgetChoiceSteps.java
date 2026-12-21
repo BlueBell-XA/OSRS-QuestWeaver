@@ -27,6 +27,7 @@ package com.questhelper.steps.choice;
 import lombok.Getter;
 import net.runelite.api.Client;
 
+import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Collections;
 
@@ -45,16 +46,11 @@ public class WidgetChoiceSteps
 		choices.add(choice);
 	}
 
-	public void checkChoices(Client client)
+	public void renderChoices(Graphics2D graphics, Client client)
 	{
-		if (choices.size() == 0)
-		{
-			return;
-		}
-
 		for (WidgetChoiceStep currentChoice : choices)
 		{
-			currentChoice.highlightChoice(client);
+			currentChoice.renderChoice(graphics, client);
 		}
 	}
 }

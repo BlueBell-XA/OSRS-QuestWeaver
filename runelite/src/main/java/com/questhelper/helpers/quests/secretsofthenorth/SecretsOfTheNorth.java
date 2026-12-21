@@ -121,7 +121,7 @@ public class SecretsOfTheNorth extends BasicQuestHelper
 		startingOff.addStep(new Conditions(inMansionFirst, notInspectedCrimeScene, notInspectChest), inspectWall);
 		startingOff.addStep(new Conditions(notGoneUpstairs, inMansionFirst), talkToGuardUpstairs);
 		startingOff.addStep(notGoneUpstairs, goUpstairs);
-		startingOff.addStep(notTalkedToGuard, startQuest);
+		startingOff.addStep(notTalkedToGuard, goUpstairs);
 
 		steps.put(0, startingOff);
 		steps.put(2, startingOff);
@@ -189,20 +189,23 @@ public class SecretsOfTheNorth extends BasicQuestHelper
 		prisonPuzzleSteps.addStep(new Conditions(gottenIcyKey), openSouthGate);
 		prisonPuzzleSteps.addStep(new Conditions(icyChest, ancientJewel), openIcyChest);
 		prisonPuzzleSteps.addStep(new Conditions(icyChest, jewelShard1, jewelShard2), combineShards);
-		prisonPuzzleSteps.addStep(new Conditions(icyChest, jewelShard1, northGateUnlocked, leverPulled), inspectPillar);
-		prisonPuzzleSteps.addStep(new Conditions(icyChest, jewelShard1, northGateUnlocked, fixedLever), pullLever);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest, settlementsNote, jewelShard1, northGateUnlocked), useLeverOnMechanism);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest, settlementsNote, jewelShard1), openNorthGate);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest, brazierFin), openWestChest);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest, tinderbox, nwBrazier, seBrazier, neBrazier), lightSW);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest, tinderbox, nwBrazier, seBrazier), lightNE);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest, tinderbox, nwBrazier), lightSE);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest, tinderbox), lightNW);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, icyChest), getTinderbox);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, centreGateUnlocked, inGateInterface), solveChestPuzzle);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle, centreGateUnlocked), openNorthChest);
-		prisonPuzzleSteps.addStep(new Conditions(new Conditions(inGateInterface, leverHandle)), solveCenterGate);
-		prisonPuzzleSteps.addStep(new Conditions(leverHandle), openCentreGate);
+		// The pillar and northern chest provide clues for the centre room when puzzle answers are hidden.
+		var needPillar = new Conditions(LogicType.NOR, jewelShard2, ancientJewel);
+		var leverAvailable = new Conditions(LogicType.OR, leverHandle, fixedLever);
+		prisonPuzzleSteps.addStep(new Conditions(needPillar, leverPulled), inspectPillar);
+		prisonPuzzleSteps.addStep(new Conditions(needPillar, fixedLever), pullLever);
+		prisonPuzzleSteps.addStep(new Conditions(needPillar, leverHandle, northGateUnlocked), useLeverOnMechanism);
+		prisonPuzzleSteps.addStep(new Conditions(needPillar, leverHandle), openNorthGate);
+		prisonPuzzleSteps.addStep(new Conditions(icyChest, brazierFin), openWestChest);
+		prisonPuzzleSteps.addStep(new Conditions(icyChest, tinderbox, nwBrazier, seBrazier, neBrazier), lightSW);
+		prisonPuzzleSteps.addStep(new Conditions(icyChest, tinderbox, nwBrazier, seBrazier), lightNE);
+		prisonPuzzleSteps.addStep(new Conditions(icyChest, tinderbox, nwBrazier), lightSE);
+		prisonPuzzleSteps.addStep(new Conditions(icyChest, tinderbox), lightNW);
+		prisonPuzzleSteps.addStep(icyChest, getTinderbox);
+		prisonPuzzleSteps.addStep(new Conditions(leverAvailable, centreGateUnlocked, inGateInterface), solveChestPuzzle);
+		prisonPuzzleSteps.addStep(new Conditions(leverAvailable, centreGateUnlocked), openNorthChest);
+		prisonPuzzleSteps.addStep(new Conditions(leverAvailable, inGateInterface), solveCenterGate);
+		prisonPuzzleSteps.addStep(leverAvailable, openCentreGate);
 
 		ConditionalStep thePrisonSteps = new ConditionalStep(this, fightAssassin);
 		thePrisonSteps.addStep(southGateOpened, enterCrevice);
@@ -369,7 +372,7 @@ public class SecretsOfTheNorth extends BasicQuestHelper
 	{
 		mansionFirst = new Zone(new WorldPoint(2562, 3276, 1), new WorldPoint(2577, 3266, 1));
 		mansionSecond = new Zone(new WorldPoint(2562, 3276, 2), new WorldPoint(2577, 3266, 2));
-		hidingSpace = new Zone(new WorldPoint(2571, 3271, 1), new WorldPoint(2753, 3271, 1));
+		hidingSpace = new Zone(new WorldPoint(2571, 3271, 1), new WorldPoint(2573, 3271, 1));
 		raftZone = new Zone(new WorldPoint(2564, 9686, 0), new WorldPoint(2572, 9680, 0));
 		hazeelZone = new Zone(new WorldPoint(2598, 9696,  0), new WorldPoint(2616, 9664, 0));
 		basement = new Zone(new WorldPoint(2536, 9701,  0), new WorldPoint(2550, 9692, 0));
@@ -467,7 +470,7 @@ public class SecretsOfTheNorth extends BasicQuestHelper
 		lockpickChest = new ObjectStep(this, ObjectID.SOTN_HIDDEN_CHEST_CLOSED, new WorldPoint(2535, 9621, 0),
 			"Picklock the chest.", lockpick);
 		lockpickChest.addText("Green means it's the right number and position.");
-		lockpickChest.addText("Blue means it's the right position but wrong number.");
+		lockpickChest.addText("Blue means the number is correct but in the wrong position.");
 		lockpickChest.addText("The puzzle's solution does not change attempt to attempt.");
 		inspectScroll = new ItemStep(this, "Inspect the dusty scroll.", dustyScroll.highlighted());
 		returnToHazeel = new NpcStep(this, NpcID.SOTN_HAZEEL_VIS, new WorldPoint(2607, 9672, 0),
@@ -507,7 +510,7 @@ public class SecretsOfTheNorth extends BasicQuestHelper
 			"Search the barrel south of the room you fought the assassin.");
 		openCentreGate = new PuzzleWrapperStep(this, new ObjectStep(this, ObjectID.SOTN_GHORROCK_GATE_2, new WorldPoint(2924, 10329, 0),
 			"Enter the centre room. Use the code \"BLOOD\" to unlock the gate."), new ObjectStep(this, ObjectID.SOTN_GHORROCK_GATE_2, new WorldPoint(2924, 10329, 0),
-			"Unlock the gate to the centre room by working out the correct code."));
+			"Use the Duke’s note from the south-east room with the strange list from the northern chest and the pillar’s cipher."));
 		solveCenterGate =  new PuzzleWrapperStep(this, new SolveDoorCode(this), "Work out and enter the code to the central room's gate.");
 		openCentreGate.addSubSteps(solveCenterGate);
 		openNorthChest =  new PuzzleWrapperStep(this, new ObjectStep(this, ObjectID.SOTN_GHORROCK_CHEST_4,
@@ -517,14 +520,14 @@ public class SecretsOfTheNorth extends BasicQuestHelper
 		openNorthChest.addSubSteps(solveChestPuzzle);
 		getTinderbox = new ObjectStep(this, ObjectID.SOTN_GHORROCK_CRATE_2, new WorldPoint(2916, 10329, 0),
 			"Get a tinderbox from the crate in the west of the central room.");
-		lightNW = new ObjectStep(this, ObjectID.SOTN_GHORROCK_BRAZIER_UNLIT, new WorldPoint(2916, 10331, 0), "Light the North West Brazier.");
-		lightSE = new ObjectStep(this, ObjectID.SOTN_GHORROCK_BRAZIER_UNLIT, new WorldPoint(2922, 10325, 0), "Light the South East Brazier.");
-		lightNE = new ObjectStep(this, ObjectID.SOTN_GHORROCK_BRAZIER_UNLIT, new WorldPoint(2922, 10331, 0), "Light the North East Brazier.");
-		lightSW = new ObjectStep(this, ObjectID.SOTN_GHORROCK_BRAZIER_UNLIT, new WorldPoint(2916, 10325, 0), "Light the South West Brazier.");
+		lightNW = lightBrazier(new WorldPoint(2916, 10331, 0), "north-west");
+		lightSE = lightBrazier(new WorldPoint(2922, 10325, 0), "south-east");
+		lightNE = lightBrazier(new WorldPoint(2922, 10331, 0), "north-east");
+		lightSW = lightBrazier(new WorldPoint(2916, 10325, 0), "south-west");
 		openWestChest = new ObjectStep(this, ObjectID.SOTN_GHORROCK_CHEST_3, new WorldPoint(2916, 10327, 0), "Open the western chest.");
 		openNorthGate = new PuzzleWrapperStep(this, new ObjectStep(this, ObjectID.SOTN_GHORROCK_GATE_1, new WorldPoint(2916, 10338, 0),
 		"Open the north gate using the code LEFT - UP - LEFT - DOWN."), new ObjectStep(this, ObjectID.SOTN_GHORROCK_GATE_1, new WorldPoint(2916, 10338, 0),
-			"Open the north gate using a code you can work out."));
+		"Use the ancient map from the eastern crate and Tullia’s letter from the south-eastern chest to work out the north gate’s directions."));
 		// VarClientInt 1120 represents number of arrows
 		// Left 1119 3->15
 		// Right 1119 1->5
@@ -590,6 +593,12 @@ public class SecretsOfTheNorth extends BasicQuestHelper
 	public List<String> getCombatRequirements()
 	{
 		return Arrays.asList("Evelot (level 148)", "Assassin (level 262)", "Strange Creature (level 368)");
+	}
+
+	private QuestStep lightBrazier(WorldPoint point, String direction)
+	{
+		var answer = new ObjectStep(this, ObjectID.SOTN_GHORROCK_BRAZIER_UNLIT, point, "Light the " + direction + " brazier.", tinderbox);
+		return new PuzzleWrapperStep(this, answer, "Look for the numbered directions in the ancient map, strange list, and cipher to work out the brazier sequence.");
 	}
 
 	@Override

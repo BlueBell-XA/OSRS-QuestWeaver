@@ -2,44 +2,47 @@ package com.questweaver.planner;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
+import net.runelite.client.util.Filepath;
 
 /** Local preferences, with one file per RuneScape profile so different accounts can save independently. */
 final class LocalTripStore
 {
-	private final Path directory;
+	private final Filepath directory;
 
-	LocalTripStore(Path directory)
+	LocalTripStore(Filepath directory)
 	{
 		this.directory = directory;
 	}
 
 	TripPreferences read(String profile) throws IOException
 	{
-		Path file = fileFor(profile);
-		return TripPreferences.read(Files.exists(file) ? Files.readString(file).trim() : null);
+		Filepath file = fileFor(profile);
+		if (!file.exists()) return TripPreferences.read(null);
+		try (var input = file.openInputStream())
+		{
+			return TripPreferences.read(new String(input.readAllBytes(), StandardCharsets.UTF_8).trim());
+		}
 	}
 
 	void save(String profile, TripPreferences value) throws IOException
 	{
-		Files.createDirectories(directory);
-		Path pending = Files.createTempFile(directory, "trip-", ".tmp");
+		directory.createDirectories();
+		Filepath pending = directory.createTempFile("trip-", ".tmp");
 		try
 		{
-			Files.writeString(pending, value.encode());
-			Files.move(pending, fileFor(profile), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			pending.write(value.encode());
+			pending.moveTo(fileFor(profile), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		}
 		finally
 		{
-			Files.deleteIfExists(pending);
+			pending.deleteIfExists();
 		}
 	}
 
-	private Path fileFor(String profile)
+	private Filepath fileFor(String profile)
 	{
-		return directory.resolve(UUID.nameUUIDFromBytes(profile.getBytes(StandardCharsets.UTF_8)) + ".txt");
+		return directory.joinSegment(UUID.nameUUIDFromBytes(profile.getBytes(StandardCharsets.UTF_8)) + ".txt");
 	}
 }

@@ -78,6 +78,11 @@ public class PiratesTreasure extends BasicQuestHelper
 
 	RumSmugglingStep smuggleRum;
 
+	public RumSmugglingStep.PlanningProgress planningProgress()
+	{
+		return smuggleRum == null ? RumSmugglingStep.PlanningProgress.UNKNOWN : smuggleRum.planningProgress();
+	}
+
 	ObjectStep openChest;
 	ObjectStep climbStairs;
 

@@ -27,7 +27,9 @@ package com.questhelper.helpers.quests.demonslayer;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.ConditionalStep;
 import com.questhelper.steps.QuestStep;
-import java.util.HashMap;
+import java.util.Arrays;
+import java.util.List;
+import net.runelite.api.Client;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
@@ -35,16 +37,9 @@ import net.runelite.api.widgets.Widget;
 
 public class IncantationStep extends ConditionalStep
 {
-	private final HashMap<Integer, String> words = new HashMap<>()
-	{{
-		put(0, "Carlem");
-		put(1, "Aber");
-		put(2, "Camerinthum");
-		put(3, "Purchai");
-		put(4, "Gabindo");
-	}};
+	private static final List<String> WORDS = List.of("Carlem", "Aber", "Camerinthum", "Purchai", "Gabindo");
 	private final QuestStep incantationStep;
-	private String[] incantationOrder;
+	private List<String> incantationOrder = List.of();
 	private int incantationPosition = 0;
 
 	public IncantationStep(QuestHelper questHelper, QuestStep incantationStep)
@@ -97,7 +92,7 @@ public class IncantationStep extends ConditionalStep
 	 */
 	private void updateChoiceIfRequired()
 	{
-		if (!shouldUpdateChoice())
+		if (!shouldUpdateChoice() || incantationPosition >= incantationOrder.size())
 		{
 			return;
 		}
@@ -105,7 +100,7 @@ public class IncantationStep extends ConditionalStep
 		// As the incantation have all the same dialogs we want to reset the choices after each dialog
 		// as we want only the correct one to be highlighted
 		choices.resetChoices();
-		addDialogStep(incantationOrder[incantationPosition]);
+		addDialogStep(incantationOrder.get(incantationPosition));
 		incantationPosition++;
 	}
 
@@ -133,20 +128,27 @@ public class IncantationStep extends ConditionalStep
 	@Override
 	protected void updateSteps()
 	{
-		if (incantationOrder != null || (client.getVarbitValue(VarbitID.DELRITH_INCANTATION_1) == 0 && client.getVarbitValue(VarbitID.DELRITH_INCANTATION_2) == 0))
+		var observed = observedWords(client);
+		if (!incantationOrder.equals(observed))
 		{
-			startUpStep(incantationStep);
-			return;
+			incantationOrder = observed;
+			incantationPosition = 0;
+			choices.resetChoices();
+			steps.get(null).getText().set(1, observed.isEmpty() ? "Incantation is currently unknown."
+				: "Say the following in order: " + String.join(", ", observed));
 		}
-		incantationOrder = new String[]{
-			words.get(client.getVarbitValue(VarbitID.DELRITH_INCANTATION_1)),
-			words.get(client.getVarbitValue(VarbitID.DELRITH_INCANTATION_2)),
-			words.get(client.getVarbitValue(VarbitID.DELRITH_INCANTATION_3)),
-			words.get(client.getVarbitValue(VarbitID.DELRITH_INCANTATION_4)),
-			words.get(client.getVarbitValue(VarbitID.DELRITH_INCANTATION_5)),
-		};
-		var incantString = "Say the following in order: " + String.join(", ", incantationOrder);
-		steps.get(null).getText().set(1, incantString);
 		startUpStep(incantationStep);
+	}
+
+	public static List<String> observedWords(Client client)
+	{
+		int[] order = {
+			client.getVarbitValue(VarbitID.DELRITH_INCANTATION_1), client.getVarbitValue(VarbitID.DELRITH_INCANTATION_2),
+			client.getVarbitValue(VarbitID.DELRITH_INCANTATION_3), client.getVarbitValue(VarbitID.DELRITH_INCANTATION_4),
+			client.getVarbitValue(VarbitID.DELRITH_INCANTATION_5)
+		};
+		if (Arrays.stream(order).distinct().count() != WORDS.size() || Arrays.stream(order).anyMatch(word -> word < 0 || word >= WORDS.size()))
+			return List.of();
+		return Arrays.stream(order).mapToObj(WORDS::get).collect(java.util.stream.Collectors.toList());
 	}
 }

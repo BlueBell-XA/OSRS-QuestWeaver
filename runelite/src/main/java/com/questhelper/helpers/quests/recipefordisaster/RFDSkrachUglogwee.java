@@ -119,8 +119,9 @@ public class RFDSkrachUglogwee extends BasicQuestHelper
 		steps.put(140, getJubbly);
 		steps.put(150, getJubbly);
 
-		ConditionalStep saveSkrach = new ConditionalStep(this, enterDiningRoomAgain);
-		saveSkrach.addStep(inDiningRoom, useJubblyOnSkrach);
+		ConditionalStep saveSkrach = new ConditionalStep(this, getJubbly);
+		saveSkrach.addStep(new Conditions(cookedJubbly, inDiningRoom), useJubblyOnSkrach);
+		saveSkrach.addStep(cookedJubbly.alsoCheckBank(), enterDiningRoomAgain);
 		steps.put(160, saveSkrach);
 
 		return steps;

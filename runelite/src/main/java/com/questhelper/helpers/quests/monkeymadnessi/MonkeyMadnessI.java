@@ -24,11 +24,13 @@
  */
 package com.questhelper.helpers.quests.monkeymadnessi;
 
+import com.questhelper.QuestHelperConfig;
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.ManualRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -54,13 +56,36 @@ import net.runelite.api.Prayer;
 import net.runelite.api.QuestState;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.*;
+import net.runelite.client.config.ConfigManager;
 
 import java.util.*;
 
 import static com.questhelper.requirements.util.LogicHelper.and;
+import static com.questhelper.requirements.util.LogicHelper.not;
+import static com.questhelper.requirements.util.LogicHelper.or;
 
 public class MonkeyMadnessI extends BasicQuestHelper
 {
+	private static final String MONKEY_HAND_IN = "mm1givenmonkey";
+	private final ManualRequirement capeTrip = new ManualRequirement();
+
+	public static boolean observedZooMonkeyDelivery(ConfigManager config)
+	{
+		return "true".equals(config.getRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, MONKEY_HAND_IN));
+	}
+
+	public void setCapeTrip(boolean capeTrip)
+	{
+		this.capeTrip.setShouldPass(capeTrip);
+	}
+
+	@Override
+	public void shutDown()
+	{
+		capeTrip.setShouldPass(false);
+		super.shutDown();
+	}
+
 	//Items Required
 	ItemRequirement monkeyBonesOrCorpse, ballOfWool, goldBar, royalSeal, narnodesOrders, monkeyDentures, mould, monkeyDenturesHighlight, mouldHighlight, barHighlight, enchantedBar,
 		enchantedBarHighlight, ballOfWoolHighlight, unstrungAmuletHighlight, amulet, banana5, amuletWorn, talisman, talismanHighlight, karamjanGreegree, monkeyBonesOrCorpseHighlight,
@@ -198,10 +223,12 @@ public class MonkeyMadnessI extends BasicQuestHelper
 		makeKaramjanGreeGree.setLockingCondition(karamjanGreegree.alsoCheckBank());
 
 		ConditionalStep infiltratingTheMonkeys = new ConditionalStep(this, getAmuletParts);
-		infiltratingTheMonkeys.addStep(new Conditions(talkedToGarkor, talismans4, zombieBones.alsoCheckBank(),
-			gorillaBones.alsoCheckBank(),
-			ninjaBones.alsoCheckBank()), makeKaramjanGreeGree);
-		infiltratingTheMonkeys.addStep(and(talkedToGarkor, amulet.alsoCheckBank(), talisman.alsoCheckBank()), getBones);
+		infiltratingTheMonkeys.addStep(and(capeTrip, talkedToGarkor,
+			or(talisman.alsoCheckBank(), and(inZooknockDungeon, givenTalisman))), makeKaramjanGreeGree);
+		infiltratingTheMonkeys.addStep(and(capeTrip, talkedToGarkor, inZooknockDungeon, givenDentures), makeBar);
+		infiltratingTheMonkeys.addStep(and(not(capeTrip), talkedToGarkor, talismans4, zombieBones.alsoCheckBank(),
+			gorillaBones.alsoCheckBank(), ninjaBones.alsoCheckBank()), makeKaramjanGreeGree);
+		infiltratingTheMonkeys.addStep(and(not(capeTrip), talkedToGarkor, amulet.alsoCheckBank(), talisman.alsoCheckBank()), getBones);
 		infiltratingTheMonkeys.addStep(new Conditions(talkedToGarkor, amulet.alsoCheckBank()), getTalisman);
 		infiltratingTheMonkeys.addStep(new Conditions(talkedToGarkor, hadEnchantedBar), makeAmulet);
 		infiltratingTheMonkeys.addStep(new Conditions(talkedToGarkor, hadDenturesAndMould), makeBar);
@@ -480,7 +507,7 @@ public class MonkeyMadnessI extends BasicQuestHelper
 			"You have shown yourself to be very resourceful.");
 		givenMonkeyDialog.setTalkerName("King Awowogei");
 
-		givenMonkey = new RuneliteRequirement(getConfigManager(), "mm1givenmonkey", new Conditions(true,
+		givenMonkey = new RuneliteRequirement(getConfigManager(), MONKEY_HAND_IN, new Conditions(true,
 			LogicType.OR,
 			givenMonkeyDialog,
 			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "appear to have earnt Awowogei's favour.")
@@ -964,7 +991,7 @@ public class MonkeyMadnessI extends BasicQuestHelper
 		killDemon = new DetailedQuestStep(this, "Kill the Jungle Demon. Use Protect from Magic and keep your distance to kill it safely.", protectFromMagic);
 
 		talkToNarnodeToFinish = new NpcStep(this, NpcID.GRANDTREE_NARNODE_1OP, new WorldPoint(2465, 3496, 0),
-			"Return to King Narnode Shareen in the Tree Gnome Stronghold. Afterwards, talk to Daero in Blurberry's Bar to claim your experience reward.");
+			"Return to King Narnode Shareen in the Tree Gnome Stronghold. Daero's training in Blurberry's Bar is optional and both choices grant Defence XP.");
 		talkToNarnodeToFinish.addTeleport(grandTreeTeleport);
 
 		// Arriving by glider puts you at the top of the Grand Tree, three floors above King Narnode.

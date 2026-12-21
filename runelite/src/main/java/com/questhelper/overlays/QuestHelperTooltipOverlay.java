@@ -64,10 +64,6 @@ public class QuestHelperTooltipOverlay extends OverlayPanel
 			questHelperPlugin.getSelectedQuest().getCurrentStep().renderQuestStepTooltip(panelComponent, !client.isMenuOpen(), false);
 		}
 
-		questHelperPlugin.getBackgroundHelpers().forEach(((s, questHelper) -> {
-			questHelper.getCurrentStep().renderQuestStepTooltip(panelComponent, !client.isMenuOpen(), true);
-		}));
-
 		return super.render(graphics);
 	}
 }

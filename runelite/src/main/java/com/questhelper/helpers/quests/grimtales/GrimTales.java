@@ -34,6 +34,7 @@ import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
+import com.questhelper.requirements.util.LogicType;
 import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.widget.WidgetModelRequirement;
@@ -57,7 +58,7 @@ public class GrimTales extends BasicQuestHelper
 {
 	//Items Required
 	ItemRequirement tarrominUnf2, tarrominUnf, dibber, can, axe, combatGear, griffinFeather, rupertsHelmet, miazrqasPendant, goldenGoblin, houseKey, ogleroot, shrinkPotion,
-		shrinkPotionHighlight, tarrominUnfHighlight, oglerootHighlight, magicBeans, canHighlight, food;
+		twoShrinkPotions, shrinkPotionHighlight, tarrominUnfHighlight, oglerootHighlight, magicBeans, canHighlight, food;
 
 	Requirement inHouse, inBasement, grimgnashAsleep, givenFeather, inTowerBase, inTowerUpstairs, talkedToDrainOnce, beardDropped, talkedToRupert, talkedToMiazrqa,
 		inPianoWidget, pressed1, pressed2, pressed3, pressed4, pressed5, pressed6, pressed7, pressed8, unlockedPiano, searchedPiano, inMouseRoom1, inMouseRoom2, inMouseRoom3,
@@ -68,6 +69,7 @@ public class GrimTales extends BasicQuestHelper
 		enterWitchsHouse, enterWitchBasement, playPiano, upperE, upperF, upperEAgain, upperD, upperC, lowerA, lowerE, lowerG, lowerAAgain, searchPiano, makePotions, leaveBasement, drinkPotion,
 		enterWitchsHouseWithPotion, climb1, climb2, climb3, climb4, climb5, takePendant, givePendant, talkMizAfterPendant, talkToRupertAfterAmulet, leaveWrong1, leaveWrong2,
 		giveHelmetToSylas, talkToSylasAfterGivingItems, plantBean, waterBean, climbBean, climbBeanForStatue, killGlod, pickUpGoldenGoblin, giveGoldenGoblinToSylas, usePotionOnBean, chopBean, talkToSylasFinish;
+	QuestStep replaceOgleroot, makeReplacementPotion;
 
 	//Zones
 	Zone house, basement, towerBase, towerUpstairs, mouseRoom1, mouseRoom2, mouseRoom3, mouseRoom4, mouseRoom5, mouseRoom6, wrongMouse1, wrongMouse2, cloud;
@@ -99,10 +101,13 @@ public class GrimTales extends BasicQuestHelper
 		getHelmet.addStep(new Conditions(inMouseRoom1), climb1);
 		getHelmet.addStep(new Conditions(inWrongMouse2), leaveWrong2);
 		getHelmet.addStep(new Conditions(inWrongMouse1), leaveWrong1);
+		getHelmet.addStep(new Conditions(searchedPiano, ogleroot, tarrominUnf,
+			new Conditions(LogicType.NOR, twoShrinkPotions)), makePotions);
 		getHelmet.addStep(new Conditions(inHouse, shrinkPotion), drinkPotion);
 		getHelmet.addStep(new Conditions(inBasement, shrinkPotion), leaveBasement);
 		getHelmet.addStep(new Conditions(shrinkPotion), enterWitchsHouseWithPotion);
-		getHelmet.addStep(new Conditions(searchedPiano), makePotions);
+		getHelmet.addStep(new Conditions(searchedPiano, ogleroot), makePotions);
+		getHelmet.addStep(searchedPiano, replaceOgleroot);
 		getHelmet.addStep(new Conditions(inBasement, unlockedPiano), searchPiano);
 		getHelmet.addStep(new Conditions(inPianoWidget, talkedToMiazrqa, pressed8), lowerAAgain);
 		getHelmet.addStep(new Conditions(inPianoWidget, talkedToMiazrqa, pressed7), lowerG);
@@ -150,8 +155,10 @@ public class GrimTales extends BasicQuestHelper
 
 		steps.put(30, climbAndKillGlod);
 
-		ConditionalStep finish = new ConditionalStep(this, usePotionOnBean);
+		ConditionalStep finish = new ConditionalStep(this, replaceOgleroot);
 		finish.addStep(usedPotion, chopBean);
+		finish.addStep(shrinkPotion, usePotionOnBean);
+		finish.addStep(ogleroot, makeReplacementPotion);
 
 		steps.put(40, finish);
 
@@ -189,6 +196,7 @@ public class GrimTales extends BasicQuestHelper
 		oglerootHighlight.setTooltip("You will need to get more by fighting Experiment No.2 in the sewer outside the Witch's House");
 		oglerootHighlight.setHighlightInInventory(true);
 		shrinkPotion = new ItemRequirement("Shrink-me-quick", ItemID.GRIM_SHRINKING_POTION);
+		twoShrinkPotions = new ItemRequirement("Two shrinking potions", ItemID.GRIM_SHRINKING_POTION, 2);
 		shrinkPotionHighlight = new ItemRequirement("Shrink-me-quick", ItemID.GRIM_SHRINKING_POTION);
 		shrinkPotionHighlight.setHighlightInInventory(true);
 
@@ -311,7 +319,11 @@ public class GrimTales extends BasicQuestHelper
 
 		searchPiano = new ObjectStep(this, ObjectID.GRIM_GRANDPIANO, new WorldPoint(2908, 9870, 0), "Right-click search the piano.");
 
-		makePotions = new DetailedQuestStep(this, "Add the shrunk ogleroot to both your tarromin potion (unf). You'll need the second potion for later in the quest.", tarrominUnfHighlight, oglerootHighlight);
+		makePotions = new DetailedQuestStep(this, "Add shrunk ogleroot to each unfinished tarromin potion until you have two shrinking potions. Keep one for the beanstalk.", tarrominUnfHighlight, oglerootHighlight);
+		replaceOgleroot = new DetailedQuestStep(this, new WorldPoint(2900, 3473, 0),
+			"Enter the manhole near the witch's front door and collect shrunk ogleroot from Experiment No. 2.");
+		makeReplacementPotion = new DetailedQuestStep(this,
+			"Add shrunk ogleroot to one unfinished tarromin potion, then use the shrinking potion on the beanstalk.", tarrominUnfHighlight, oglerootHighlight);
 
 		leaveBasement = new ObjectStep(this, ObjectID.GRIM_WITCH_LADDER_UP, new WorldPoint(2907, 9876, 0), "Climb back up the ladder.");
 		enterWitchsHouseWithPotion = new ObjectStep(this, ObjectID.WITCHHOUSEDOOR, new WorldPoint(2900, 3473, 0), "Return to the witch's house with your shrinking potion.", houseKey, shrinkPotion);
@@ -402,12 +414,12 @@ public class GrimTales extends BasicQuestHelper
 			Arrays.asList(talkToGrimgnash, stealFeather, returnFeatherToSylas)));
 		allSteps.add(new PanelDetails("Rupert's helmet",
 			Arrays.asList(climbWall, talkToDrainPipe, talkToDrainPipeAgain, climbBeard, talkToRupert, climbDownBeard,
-				talkToMiazrqa, enterWitchsHouse, enterWitchBasement, playPiano, searchPiano, makePotions, leaveBasement, drinkPotion,
+				talkToMiazrqa, enterWitchsHouse, enterWitchBasement, playPiano, searchPiano, replaceOgleroot, makePotions, leaveBasement, drinkPotion,
 				climb1, climb2, climb3, climb4, climb5, takePendant, givePendant, talkToRupertAfterAmulet),
 			tarrominUnf2, houseKey, food));
 		allSteps.add(new PanelDetails("Golden goblin",
 			Arrays.asList(giveHelmetToSylas, plantBean, waterBean, climbBean, killGlod, pickUpGoldenGoblin,
-				giveGoldenGoblinToSylas, usePotionOnBean, chopBean, talkToSylasFinish), combatGear, food, dibber, can,
+				giveGoldenGoblinToSylas, makeReplacementPotion, usePotionOnBean, chopBean, talkToSylasFinish), combatGear, food, dibber, can,
 			axe, shrinkPotion));
 		return allSteps;
 	}

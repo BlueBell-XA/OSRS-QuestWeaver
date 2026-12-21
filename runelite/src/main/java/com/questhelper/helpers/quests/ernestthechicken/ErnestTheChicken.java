@@ -254,7 +254,7 @@ public class ErnestTheChicken extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("500 XP Lamp", ItemID.THOSF_REWARD_LAMP, 1),
+			new ItemReward("500 XP Lamp", ItemID.ERNEST_CHICKEN_LAMP, 1),
 			new ItemReward("Coins", ItemID.COINS, 300)
 		);
 	}

@@ -28,12 +28,14 @@ import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.npc.NpcHintArrowRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.util.Operation;
+import com.questhelper.requirements.util.LogicType;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
@@ -54,6 +56,13 @@ import java.util.*;
 
 public class MountainDaughter extends BasicQuestHelper
 {
+	private boolean tripFoodBranch;
+
+	public void setTripFoodBranch(boolean selected)
+	{
+		tripFoodBranch = selected;
+	}
+
 	//Items Required
 	private ItemRequirement axe, pickaxe, whitePearl, whitePearlSeed, mud, plank, muddyRocks5, safetyGuarantee,
 		halfRock, gloves, corpse, pole, rope, necklace;
@@ -88,19 +97,20 @@ public class MountainDaughter extends BasicQuestHelper
 
 		steps.put(0, enteringTheCamp);
 
-		ConditionalStep speakToSpirit = new ConditionalStep(this, enterCampOverRocks);
-		speakToSpirit.addStep(onIsland3, listenToSpirit);
-		speakToSpirit.addStep(onIsland2, plankRocks);
-		speakToSpirit.addStep(onIsland1, poleVaultRocks);
-		speakToSpirit.addStep(new Conditions(inTheCamp, rubbedMudIntoTree), climbTree);
-		speakToSpirit.addStep(new Conditions(inTheCamp, mud, pole), rubMudIntoTree);
-		speakToSpirit.addStep(new Conditions(inTheCamp, mud), pickupPole);
-		speakToSpirit.addStep(inTheCamp, digUpMud);
-
-		steps.put(10, speakToSpirit);
+		steps.put(10, crossLakeTo(listenToSpirit));
 
 		ConditionalStep helpTheCamp = new ConditionalStep(this, enterCampOverRocks);
-		helpTheCamp.addStep(finishedFoodAndDiplomacy, returnToSpirit);
+		helpTheCamp.addStep(finishedFoodAndDiplomacy, crossLakeTo(returnToSpirit));
+		helpTheCamp.addStep(onIsland3, plankRocksReturn);
+		var plannedFood = new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return tripFoodBranch; }
+			@Override public String getDisplayText() { return "Food request selected"; }
+		};
+		var foodBranch = new ConditionalStep(this, getFruit);
+		foodBranch.addStep(whitePearlSeed.alsoCheckBank(), returnToHamalAboutFood);
+		foodBranch.addStep(whitePearl.alsoCheckBank(), eatFruit);
+		helpTheCamp.addStep(new Conditions(plannedFood, new Conditions(LogicType.NOR, finishedFood)), foodBranch);
 		helpTheCamp.addStep(new Conditions(givenGuaranteeToSvidi, finishedFood), returnToHamalAboutDiplomacy);
 
 		// Get fruit
@@ -115,7 +125,6 @@ public class MountainDaughter extends BasicQuestHelper
 		helpTheCamp.addStep(spokenToSvidi, speakToBrundt);
 		helpTheCamp.addStep(askedAboutFoodAndDiplomacy, talkToSvidi);
 		helpTheCamp.addStep(askedAboutDiplomacy, talkToJokul);
-		helpTheCamp.addStep(onIsland3, plankRocksReturn);
 		helpTheCamp.addStep(inTheCamp, talkToHamalAfterSpirit);
 
 		steps.put(20, helpTheCamp);
@@ -139,14 +148,29 @@ public class MountainDaughter extends BasicQuestHelper
 		steps.put(50, returnTheCorpse);
 
 		ConditionalStep buryCorpse = new ConditionalStep(this, enterCampOverRocks);
-		buryCorpse.addStep(hasBuried, createCairn);
-		buryCorpse.addStep(necklace.alsoCheckBank(), buryCorpseOnIsland);
+		buryCorpse.addStep(hasBuried, crossLakeTo(createCairn));
+		buryCorpse.addStep(new Conditions(inKendalCave, new Conditions(LogicType.NOR, corpse)), grabCorpse);
+		buryCorpse.addStep(new Conditions(LogicType.NOR, corpse), enterCave);
+		buryCorpse.addStep(necklace.alsoCheckBank(), crossLakeTo(buryCorpseOnIsland));
 		buryCorpse.addStep(muddyRocks5.alsoCheckBank(), speakRagnar);
 		buryCorpse.addStep(inTheCamp, collectRocks);
 
 		steps.put(60, buryCorpse);
 
 		return steps;
+	}
+
+	private ConditionalStep crossLakeTo(QuestStep destination)
+	{
+		var approach = new ConditionalStep(this, enterCampOverRocks);
+		approach.addStep(onIsland3, destination);
+		approach.addStep(onIsland2, plankRocks);
+		approach.addStep(onIsland1, poleVaultRocks);
+		approach.addStep(new Conditions(inTheCamp, rubbedMudIntoTree), climbTree);
+		approach.addStep(new Conditions(inTheCamp, mud, pole), rubMudIntoTree);
+		approach.addStep(new Conditions(inTheCamp, mud), pickupPole);
+		approach.addStep(inTheCamp, digUpMud);
+		return approach;
 	}
 
 	@Override
@@ -187,6 +211,7 @@ public class MountainDaughter extends BasicQuestHelper
 		gloves.setTooltip("You can use most other gloves, with a few exceptions (Slayer, Mystic, Ranger, Moonclan, Lunar, Infinity, vambraces).");
 
 		mud = new ItemRequirement("Mud", ItemID.MDAUGHTER_MUD);
+		mud.addAlternates(ItemID.SWAMPPASTE);
 		mud.setTooltip("You can get some mud from the mud pool south of Hamal's tent.");
 
 		halfRock = new ItemRequirement("Half a rock", ItemID.MDAUGHTER_HALF_ROCK);
@@ -240,7 +265,7 @@ public class MountainDaughter extends BasicQuestHelper
 		enterCamp.addIcon(ItemID.ROPE);
 
 		enterCampOverRocks = new ObjectStep(this, ObjectID.MDAUGHTER_ROCKSLIDE, new WorldPoint(2760, 3658, 0),
-			"Return to the Mountain Camp.", rope.highlighted());
+			"Return to the Mountain Camp over the rockslide.");
 
 		talkToHamal = new NpcStep(this, NpcID.MDAUGHTER_HAMAL, new WorldPoint(2810, 3672, 0), "Speak to Hamal the Chieftain in the Mountain Camp.",
 			rope, pickaxe, axe, plank, pole, gloves);

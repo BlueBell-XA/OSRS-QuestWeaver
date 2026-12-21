@@ -199,13 +199,6 @@ public class PuzzleWrapperStep extends ConditionalStep
 	}
 
 	@Override
-	public QuestStep addWidgetChoice(String text, int groupID, int childID, int groupIDForChecking)
-	{
-		steps.get(null).addWidgetChoice(text, groupID, childID, groupIDForChecking);
-		return this;
-	}
-
-	@Override
 	public QuestStep addWidgetChoice(int id, int groupID, int childID)
 	{
 		steps.get(null).addWidgetChoice(id, groupID, childID);

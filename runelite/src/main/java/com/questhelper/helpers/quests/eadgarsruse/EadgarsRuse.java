@@ -57,7 +57,7 @@ import java.util.*;
 public class EadgarsRuse extends BasicQuestHelper
 {
 	//Items Required
-	ItemRequirement climbingBoots, climbingBootsOr12Coins, vodka, vodkaHighlight, pineappleChunks, pineappleChunksHighlight, logs2, grain10, rawChicken5, tinderbox, pestleAndMortar, ranarrPotionUnf,
+	ItemRequirement climbingBoots, climbingBootsOr12Coins, vodka, vodkaHighlight, pineappleChunks, pineappleChunksHighlight, disguiseLog, grain10, rawChicken5, tinderbox, pestleAndMortar, ranarrPotionUnf,
 		coins12, cellKey2, alcoChunks, parrot, parrotAfterEadgar, robe, logs1, thistle, logHighlight, tinderboxHighlight, driedThistle, groundThistle, ranarrUnfHighlight, trollPotion, trainedParrot,
 		fakeMan, storeroomKey, goutweed, climbingBootsEquipped;
 
@@ -247,7 +247,7 @@ public class EadgarsRuse extends BasicQuestHelper
 		vodka = new ItemRequirement("Vodka", ItemID.VODKA);
 		pineappleChunks = new ItemRequirement("Pineapple chunks", ItemID.PINEAPPLE_CHUNKS);
 		pineappleChunks.setTooltip("You can make these by using a knife on a pineapple");
-		logs2 = new ItemRequirement("Logs", ItemID.LOGS, 2);
+		disguiseLog = new ItemRequirement("Log for the disguise", ItemID.LOGS);
 		logs1 = new ItemRequirement("Logs", ItemCollections.LOGS_FOR_FIRE);
 		grain10 = new ItemRequirement("Grain", ItemID.GRAIN, 10);
 		rawChicken5 = new ItemRequirement("Raw chicken", ItemID.RAW_CHICKEN, 5);
@@ -450,10 +450,10 @@ public class EadgarsRuse extends BasicQuestHelper
 
 		enterStrongholdWithParrot.addSubSteps(leaveEadgarsCaveWithParrot, goDownNorthStairsWithParrot, goDownToPrisonWithParrot, parrotOnRack, enterPrisonWithParrot);
 
-		talkToTegid = new NpcStep(this, NpcID.EADGAR_DRUID_WASHING, new WorldPoint(2910, 3417, 0), "Talk to Tegid in the south of Taverley for a dirty robe. Once you have it, return to Eadgar with all the items he needs.", robe, grain10, rawChicken5, logs2, climbingBoots, ranarrPotionUnf, tinderbox, pestleAndMortar);
+		talkToTegid = new NpcStep(this, NpcID.EADGAR_DRUID_WASHING, new WorldPoint(2910, 3417, 0), "Talk to Tegid in the south of Taverley for a dirty robe. Once you have it, return to Eadgar with all the items he needs.", robe, grain10, rawChicken5, disguiseLog, climbingBoots, ranarrPotionUnf, pestleAndMortar);
 		talkToTegid.addDialogStep("Sanfew won't be happy...");
-		enterEadgarsCaveWithItems = new ObjectStep(this, ObjectID.TROLL_MAD_EADGAR_ENTRANCE, new WorldPoint(2893, 3673, 0), "Bring Eadgar all the listed items. Check the quest log if you're not sure what items you've already handed in.", robe, grain10, rawChicken5, logs2, climbingBoots.equipped(), ranarrPotionUnf, tinderbox, pestleAndMortar);
-		talkToEadgarWithItems = new NpcStep(this, NpcID.TROLL_EADGAR, new WorldPoint(2891, 10086, 2), "Bring Eadgar all the listed items. Check the quest log if you're not sure what items you've already handed in.", robe, grain10, rawChicken5, logs2, climbingBoots, ranarrPotionUnf, tinderbox, pestleAndMortar);
+		enterEadgarsCaveWithItems = new ObjectStep(this, ObjectID.TROLL_MAD_EADGAR_ENTRANCE, new WorldPoint(2893, 3673, 0), "Bring Eadgar all the listed items. Check the quest log if you're not sure what items you've already handed in.", robe, grain10, rawChicken5, disguiseLog, climbingBoots.equipped(), ranarrPotionUnf, pestleAndMortar);
+		talkToEadgarWithItems = new NpcStep(this, NpcID.TROLL_EADGAR, new WorldPoint(2891, 10086, 2), "Bring Eadgar all the listed items. Check the quest log if you're not sure what items you've already handed in.", robe, grain10, rawChicken5, disguiseLog, climbingBoots, ranarrPotionUnf, pestleAndMortar);
 
 		talkToEadgarWithItems.addSubSteps(enterEadgarsCaveWithItems);
 
@@ -538,10 +538,9 @@ public class EadgarsRuse extends BasicQuestHelper
 		reqs.add(climbingBootsOr12Coins);
 		reqs.add(vodka);
 		reqs.add(pineappleChunks);
-		reqs.add(logs2);
+		reqs.add(disguiseLog);
 		reqs.add(grain10);
 		reqs.add(rawChicken5);
-		reqs.add(tinderbox);
 		reqs.add(pestleAndMortar);
 		reqs.add(ranarrPotionUnf);
 		return reqs;
@@ -551,6 +550,7 @@ public class EadgarsRuse extends BasicQuestHelper
 	public List<ItemRequirement> getItemRecommended()
 	{
 		ArrayList<ItemRequirement> reqs = new ArrayList<>();
+		reqs.add(tinderbox);
 		reqs.add(taverleyTeleport);
 		reqs.add(ardougneTeleport);
 		reqs.add(burthorpeTeleport);
@@ -594,7 +594,7 @@ public class EadgarsRuse extends BasicQuestHelper
 
 		allSteps.add(new PanelDetails("Making a fake man", Arrays.asList(talkToTegid, talkToEadgarWithItems, pickThistle,
 			lightFire, useThistleOnFire, grindThistle, useGroundThistleOnRanarr, giveTrollPotionToEadgar, enterStrongholdForParrot,
-			leaveStrongholdWithParrot), climbingBoots, logs2, tinderbox, pestleAndMortar, grain10, rawChicken5, ranarrPotionUnf));
+			leaveStrongholdWithParrot), climbingBoots, disguiseLog, pestleAndMortar, grain10, rawChicken5, ranarrPotionUnf));
 
 		allSteps.add(new PanelDetails("Get the Goutweed", Arrays.asList(enterStrongholdWithScarecrow, searchDrawers,
 			goDownToStoreroom, enterStoreroomDoor, getGoutweed, returnToSanfew)));

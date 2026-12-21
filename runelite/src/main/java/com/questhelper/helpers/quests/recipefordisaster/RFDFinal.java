@@ -189,7 +189,7 @@ public class RFDFinal extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Collections.singletonList(new ItemReward("20,000 Experience Lamp (Any skill over level 50)", ItemID.THOSF_REWARD_LAMP, 1)); //4447 is placeholder for filter
+		return Collections.singletonList(new ItemReward("20,000 Experience Lamp (any skill at level 50 or higher)", ItemID.HUNDRED_REWARDLAMP, 1));
 	}
 
 	@Override
@@ -215,7 +215,7 @@ public class RFDFinal extends BasicQuestHelper
 			return QuestState.NOT_STARTED;
 		}
 
-		return getQuest().getState(client, configManager);
+		return getQuest().getState(client);
 	}
 
 	@Override
