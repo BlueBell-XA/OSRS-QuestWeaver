@@ -5,7 +5,7 @@ Work towards your **Quest point cape** without having to work out the next trip 
 - **Route** weaves the steps you have left in every quest into one order, so jobs in the same area share a trip.
 - **Rewards** shows where to use quest XP, and which skills you still need to train.
 
-It doesn’t explain each step in detail or mark things in the game. Use it next to a quest guide such as Quest Helper. QuestWeaver can’t open the matching guide in Quest Helper for you yet, because Quest Helper doesn’t accept requests from other plugins.
+It doesn’t explain each step in detail or mark things in the game. Use it next to a quest guide such as Quest Helper. When the route moves to another quest, QuestWeaver asks Quest Helper to open that quest’s guide. Quest Helper ignores the request until it accepts messages from other plugins ([Quest Helper pull request 2756](https://github.com/Zoinkwiz/quest-helper/pull/2756)). You can turn this off in QuestWeaver’s settings.
 
 This branch is the small version meant for the Plugin Hub. The full version, with its own quest guides and packing lists, is on `main`.
 

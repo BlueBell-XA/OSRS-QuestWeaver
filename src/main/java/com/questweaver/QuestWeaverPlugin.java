@@ -1,6 +1,7 @@
 package com.questweaver;
 
 import com.google.gson.Gson;
+import com.google.inject.Provides;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.EnumSet;
@@ -22,6 +23,7 @@ import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
@@ -40,7 +42,7 @@ import net.runelite.client.util.Text;
 )
 public class QuestWeaverPlugin extends Plugin implements Actions
 {
-	private static final String GROUP = "questweaver";
+	private static final String GROUP = QuestWeaverConfig.GROUP;
 	/** Saved for each character. */
 	private static final String DONE = "doneSteps";
 	private static final String STARS = "starredSkills";
@@ -58,6 +60,10 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	private ConfigManager config;
 	@Inject
 	private Gson gson;
+	@Inject
+	private EventBus eventBus;
+	@Inject
+	private QuestWeaverConfig settings;
 	@Inject
 	private ItemManager items;
 	@Inject
@@ -83,6 +89,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	private boolean changed;
 	private boolean restart;
 	private int ticks;
+	private QuestHelperLink questHelper;
 
 	@Override
 	protected void startUp()
@@ -90,6 +97,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		catalogue = new Catalogue(gson);
 		reader = new ProgressReader(client, catalogue);
 		planner = new Planner(catalogue);
+		questHelper = new QuestHelperLink(eventBus::post, settings::openInQuestHelper);
 		panel = new QuestWeaverPanel(this, items, skills, sprites);
 		button = NavigationButton.builder().tooltip("QuestWeaver").icon(Theme.shieldImage()).priority(5).panel(panel).build();
 		toolbar.addNavigation(button);
@@ -134,12 +142,22 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	{
 		if (!key.equals(profile)) return;
 		planning = false;
-		if (result != null) SwingUtilities.invokeLater(() -> panel.update(result));
+		if (result != null)
+		{
+			questHelper.follow(result.getRoute().isEmpty() ? null : result.getRoute().get(0).quest);
+			SwingUtilities.invokeLater(() -> panel.update(result));
+		}
 		else
 		{
 			// Planning is repeatable, so the same progress would fail again. Wait for a change.
 			SwingUtilities.invokeLater(() -> panel.disconnected("QuestWeaver couldn’t plan your route. It will try again when your progress changes."));
 		}
+	}
+
+	@Provides
+	QuestWeaverConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(QuestWeaverConfig.class);
 	}
 
 	@Subscribe
@@ -186,6 +204,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		ticked.clear();
 		starred.clear();
 		bank.clear();
+		questHelper.forget();
 		SwingUtilities.invokeLater(() -> panel.reset());
 	}
 
