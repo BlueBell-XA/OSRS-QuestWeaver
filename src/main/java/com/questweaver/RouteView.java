@@ -1,0 +1,259 @@
+package com.questweaver;
+
+import static com.questweaver.Theme.*;
+
+import com.questweaver.RouteList.Entry;
+import com.questweaver.RouteList.State;
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+
+/** The Route tab: the step to do now, the one after it, and every step left. */
+final class RouteView extends JPanel
+{
+	private static final int PAGE_SIZE = 25;
+	private final Sprites sprites;
+	private final JPanel hero = column();
+	private final JButton done = button("Mark done");
+	private final JButton undo = button("Undo");
+	private final JButton replan = button("Plan from here");
+	private final JPanel buttons;
+	private final JPanel nextStop = column();
+	private final JPanel routeBody = column();
+	private final JTextArea intro = prose("", MUTED, SMALL);
+	private final JPanel journey = column();
+	private final RouteList list;
+	private final Pager topPager = new Pager();
+	private final Pager bottomPager = new Pager();
+	private final Disclosure routeCard = new Disclosure("Woven quest steps", routeBody);
+	private List<Entry> entries = List.of();
+	private int page;
+	private Step current;
+
+	RouteView(Sprites sprites, Actions actions)
+	{
+		this.sprites = sprites;
+		list = new RouteList(sprites.quest());
+		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+		setOpaque(false);
+		hero.setOpaque(true);
+		hero.setBackground(new Color(0x142E53));
+		hero.setBorder(BorderFactory.createCompoundBorder(new LineBorder(SILVER, 1, true),
+			BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 2, 0, 0, GOLD),
+				new EmptyBorder(8, 7, 9, 8))));
+
+		buttons = new JPanel(new GridLayout(1, 0, GAP, 0));
+		buttons.setOpaque(false);
+		buttons.add(done);
+		undo.setToolTipText("Bring back the last step you marked as done.");
+		replan.setToolTipText("Plan the route again from where you are standing.");
+		done.addActionListener(event -> actions.markDone(current));
+		undo.addActionListener(event -> actions.undo());
+		replan.addActionListener(event -> actions.planFromHere());
+
+		JPanel help = paddedColumn();
+		addRow(help, intro);
+		addRow(help, journey);
+		routeCard.setHelp(help, "About the woven quest steps");
+		routeCard.describe("Show or hide every step left on the way to your Quest point cape.");
+		routeCard.onToggle(this::refreshPage);
+		JPanel rows = surface(new BorderLayout());
+		rows.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
+		rows.add(list);
+		addRow(routeBody, topPager);
+		addRow(routeBody, rows);
+		addRow(routeBody, bottomPager);
+		gap(routeBody);
+
+		addRow(this, hero);
+		gap(this);
+		addRow(this, buttons);
+		gap(this);
+		addRow(this, replan);
+		replan.setMaximumSize(new Dimension(Integer.MAX_VALUE, replan.getPreferredSize().height));
+		gap(this);
+		addRow(this, nextStop);
+		gap(this);
+		addRow(this, routeCard);
+	}
+
+	void update(Planner.Result result)
+	{
+		var route = result.getRoute();
+		current = route.isEmpty() ? null : route.get(0);
+		hero.removeAll();
+		addRow(hero, label(current == null ? "ROUTE COMPLETE" : "NOW", GOLD, true));
+		if (current == null)
+		{
+			addRow(hero, prose(result.getLocked().isEmpty() ? "You have finished every quest for the Quest point cape."
+				: "Nothing is left to do until you train. Open Rewards to see which skills to raise."));
+		}
+		else
+		{
+			JPanel title = new JPanel(new BorderLayout(GAP, 0));
+			title.setOpaque(false);
+			title.add(new JLabel(sprites.quest()), BorderLayout.WEST);
+			title.add(prose(current.quest.name, MUTED, STRONG));
+			addRow(hero, title);
+			addRow(hero, prose(current.title, TEXT, new Font(Font.DIALOG, Font.BOLD, 15)));
+			addRow(hero, prose("◆ " + current.place, MUTED, new Font(Font.DIALOG, Font.ITALIC, 11)));
+			gap(hero);
+			addRow(hero, prose(current.text));
+		}
+		// The game always reports a finished quest, and later quests depend on it.
+		boolean last = current != null && current.id.equals(current.quest.finish);
+		done.setEnabled(current != null && !last);
+		done.setToolTipText(last ? "This finishes the quest. The route moves on when the game says so."
+			: "Move on yourself when the game does not report this step.");
+		if (result.isTicked()) buttons.add(undo);
+		else buttons.remove(undo);
+
+		nextStop.removeAll();
+		if (route.size() > 1)
+		{
+			JPanel preview = paddedColumn();
+			addRow(preview, prose(route.get(1).quest.name, GOLD, new Font(Font.DIALOG, Font.BOLD, 11)));
+			addRow(preview, prose(route.get(1).title));
+			addRow(nextStop, section("Next", preview));
+		}
+
+		entries = entries(result);
+		routeCard.setVisible(!entries.isEmpty());
+		intro.setText(intro(route));
+		updateJourney(result);
+		refreshPage();
+		revalidate();
+		repaint();
+	}
+
+	private static List<Entry> entries(Planner.Result result)
+	{
+		var entries = new ArrayList<Entry>();
+		for (Step step : result.getRoute())
+			entries.add(new Entry(step.quest, step.title, entries.isEmpty() ? State.CURRENT : State.UPCOMING, step.id.equals(step.quest.finish)));
+		var shown = new HashSet<String>();
+		result.getLocked().forEach((step, reason) -> {
+			if (shown.add(step.quest.id + reason)) entries.add(new Entry(step.quest, step.title + " · " + reason, State.LOCKED, false));
+		});
+		return entries;
+	}
+
+	private static String intro(List<Step> route)
+	{
+		long quests = route.stream().map(step -> step.quest).distinct().count();
+		return String.format(Locale.ENGLISH, "Your plan for the Quest point cape: %,d %s across %,d %s.\n\n"
+			+ "Steps from different quests are woven together, so jobs in the same area share a trip. "
+			+ "The aim is less walking than doing one quest at a time.\n\n"
+			+ "An open scroll marks the last step of a quest. Steps you can’t reach yet are at the end, with what they need.",
+			route.size(), route.size() == 1 ? "step" : "steps", quests, quests == 1 ? "quest" : "quests");
+	}
+
+	/** Uses the same result as the Rewards tab, so both name the same next quest. */
+	private void updateJourney(Planner.Result result)
+	{
+		journey.removeAll();
+		var reached = result.getRewards().getJourney();
+		int points = result.getProgress().getQuestPoints();
+		gap(journey);
+		addRow(journey, label("Where this gets you", GOLD, true));
+		addRow(journey, prose(reached.getCompleted().isEmpty() ? "You have " + points
+				+ " quest points. You need to train before you can finish another quest."
+			: "Finish these steps and put reward XP where the Rewards tab suggests, and you can go from " + points + " to "
+				+ reached.getQuestPoints() + " quest points without extra training. More steps appear as quests open up.", MUTED, SMALL));
+		gap(journey);
+		var blocker = reached.getBlocker();
+		if (blocker == null)
+		{
+			addRow(journey, prose("That covers every quest you need for the Quest point cape.", GREEN, SMALL));
+			return;
+		}
+		addRow(journey, label("What stops you next", GOLD, true));
+		addRow(journey, prose(blocker.getQuest().name, TEXT, STRONG));
+		if (blocker.getQuestPoints() != null)
+			addRow(journey, prose("It needs " + blocker.getQuestPoints() + " quest points.", MUTED, SMALL));
+		else addRow(journey, prose(blocker.getCombatLevel() == null ? "Train these skills to continue:"
+			: "It needs combat level " + blocker.getCombatLevel() + ". The quickest way there:", MUTED, SMALL));
+		blocker.getSkills().forEach(need -> addRow(journey, sprites.row(need.getSkill(), String.format(Locale.ENGLISH,
+			"%s to level %d (%,d XP)", need.getSkill().getName(), need.getLevel(), need.getTrainingXp()), TEXT)));
+	}
+
+	private void showPage(int next)
+	{
+		page = next;
+		refreshPage();
+		// Flipping from the lower pager should start the next page at its first step.
+		SwingUtilities.invokeLater(() -> topPager.scrollRectToVisible(new Rectangle(topPager.getSize())));
+	}
+
+	private void refreshPage()
+	{
+		if (!routeCard.isExpanded()) return;
+		int pages = Math.max(1, (entries.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+		page = Math.max(0, Math.min(page, pages - 1));
+		int start = page * PAGE_SIZE;
+		int end = Math.min(start + PAGE_SIZE, entries.size());
+		topPager.show(page, pages, start, end, entries.size());
+		bottomPager.show(page, pages, start, end, entries.size());
+		list.setStops(entries.subList(start, end));
+	}
+
+	/** Page controls shown above and below the steps. */
+	private final class Pager extends JPanel
+	{
+		private final JButton first = pageButton("«", "First steps");
+		private final JButton previous = pageButton("‹", "Previous steps");
+		private final JButton next = pageButton("›", "Next steps");
+		private final JButton last = pageButton("»", "Last steps");
+		private final JLabel range = label("", MUTED, false);
+		private int pages;
+
+		Pager()
+		{
+			super(new BorderLayout(4, 0));
+			setOpaque(false);
+			setBorder(new EmptyBorder(GAP, GAP, 0, GAP));
+			JPanel back = new JPanel(new GridLayout(1, 2, 3, 0));
+			back.setOpaque(false);
+			back.add(first);
+			back.add(previous);
+			JPanel forward = new JPanel(new GridLayout(1, 2, 3, 0));
+			forward.setOpaque(false);
+			forward.add(next);
+			forward.add(last);
+			range.setHorizontalAlignment(SwingConstants.CENTER);
+			range.setFont(SMALL);
+			add(back, BorderLayout.WEST);
+			add(range);
+			add(forward, BorderLayout.EAST);
+			first.addActionListener(event -> showPage(0));
+			previous.addActionListener(event -> showPage(page - 1));
+			next.addActionListener(event -> showPage(page + 1));
+			last.addActionListener(event -> showPage(pages - 1));
+		}
+
+		void show(int page, int pages, int start, int end, int total)
+		{
+			this.pages = pages;
+			setVisible(pages > 1);
+			range.setText(String.format("Page %d / %d", page + 1, pages));
+			range.setToolTipText(String.format("Steps %,d to %,d of %,d.", start + 1, end, total));
+			first.setEnabled(page > 0);
+			previous.setEnabled(page > 0);
+			next.setEnabled(page + 1 < pages);
+			last.setEnabled(page + 1 < pages);
+		}
+	}
+
+	private static JButton pageButton(String text, String name)
+	{
+		JButton button = button(text);
+		button.setToolTipText(name);
+		button.getAccessibleContext().setAccessibleName(name);
+		return button;
+	}
+}

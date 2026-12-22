@@ -1,0 +1,224 @@
+package com.questweaver;
+
+import com.google.gson.Gson;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.inject.Inject;
+import javax.swing.SwingUtilities;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.Skill;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.SpriteManager;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.util.Text;
+
+@PluginDescriptor(
+	name = "QuestWeaver",
+	description = "Weaves your remaining quests into one route and shows where to use quest XP",
+	tags = {"quest", "route", "planner", "cape", "lamp", "xp"}
+)
+public class QuestWeaverPlugin extends Plugin implements Actions
+{
+	private static final String GROUP = "questweaver";
+	/** Saved for each character. */
+	private static final String DONE = "doneSteps";
+	private static final String STARS = "starredSkills";
+	/** Reading every quest takes a moment, so it does not happen on every tick. */
+	private static final int TICKS_BETWEEN_READS = 3;
+	private static final int TUTORIAL_FINISHED = 1000;
+
+	@Inject
+	private Client client;
+	@Inject
+	private ClientThread clientThread;
+	@Inject
+	private ClientToolbar toolbar;
+	@Inject
+	private ConfigManager config;
+	@Inject
+	private Gson gson;
+	@Inject
+	private ItemManager items;
+	@Inject
+	private SkillIconManager skills;
+	@Inject
+	private SpriteManager sprites;
+
+	private Catalogue catalogue;
+	private ProgressReader reader;
+	private Planner planner;
+	private QuestWeaverPanel panel;
+	private NavigationButton button;
+
+	// The client thread owns these.
+	/** Steps the player marked as done, in order. */
+	private final Set<String> ticked = new LinkedHashSet<>();
+	private final Set<Skill> starred = EnumSet.noneOf(Skill.class);
+	private String profile;
+	private Progress planned;
+	private boolean planning;
+	private boolean changed;
+	private boolean restart;
+	private int ticks;
+
+	@Override
+	protected void startUp()
+	{
+		catalogue = new Catalogue(gson);
+		reader = new ProgressReader(client, catalogue);
+		planner = new Planner(catalogue);
+		panel = new QuestWeaverPanel(this, items, skills, sprites);
+		button = NavigationButton.builder().tooltip("QuestWeaver").icon(Theme.shieldImage()).priority(5).panel(panel).build();
+		toolbar.addNavigation(button);
+		clientThread.invoke(() -> signOut());
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		toolbar.removeNavigation(button);
+		planner.stop();
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		String key = config.getRSProfileKey();
+		if (key == null || client.getLocalPlayer() == null) return;
+		if (!key.equals(profile)) signIn(key);
+		if (planning || ++ticks < TICKS_BETWEEN_READS && !changed) return;
+		ticks = 0;
+		if (client.getVarpValue(VarPlayerID.TUTORIAL) < TUTORIAL_FINISHED)
+		{
+			SwingUtilities.invokeLater(() -> panel.disconnected("Your route starts when you reach the mainland."));
+			return;
+		}
+		Progress progress = reader.read();
+		if (!changed && progress.equals(planned)) return;
+		if (ticked.removeIf(id -> catalogue.step(id) == null || progress.done(catalogue.step(id)))) save(DONE, ticked);
+		var tile = WorldPoint.fromLocalInstance(client, client.getLocalPlayer().getLocalLocation());
+		planning = true;
+		planned = progress;
+		planner.plan(progress, new int[]{tile.getX(), tile.getY(), tile.getPlane()}, Set.copyOf(ticked), Set.copyOf(starred), restart,
+			result -> clientThread.invoke(() -> finish(key, result)));
+		changed = false;
+		restart = false;
+	}
+
+	private void finish(String key, Planner.Result result)
+	{
+		if (!key.equals(profile)) return;
+		planning = false;
+		if (result != null) SwingUtilities.invokeLater(() -> panel.update(result));
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() == GameState.LOGIN_SCREEN) signOut();
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		clientThread.invoke(() -> {
+			if (profile != null && !profile.equals(config.getRSProfileKey())) signOut();
+		});
+	}
+
+	private void signIn(String key)
+	{
+		signOut();
+		profile = key;
+		restart = true;
+		ticked.addAll(saved(DONE));
+		saved(STARS).forEach(name -> starred.add(Skill.valueOf(name)));
+		SwingUtilities.invokeLater(() -> panel.disconnected("Planning your route…"));
+	}
+
+	private void signOut()
+	{
+		planner.cancel();
+		profile = null;
+		planned = null;
+		planning = false;
+		changed = false;
+		ticked.clear();
+		starred.clear();
+		SwingUtilities.invokeLater(() -> panel.disconnected("Sign in to plan your route."));
+	}
+
+	private List<String> saved(String key)
+	{
+		String value = config.getRSProfileConfiguration(GROUP, key);
+		return value == null ? List.of() : Text.fromCSV(value);
+	}
+
+	private void save(String key, Set<?> values)
+	{
+		config.setRSProfileConfiguration(GROUP, key, values.stream().map(Object::toString).collect(Collectors.joining(",")));
+	}
+
+	/** Runs a change from the sidebar on the client thread, then plans again. */
+	private void change(Runnable action)
+	{
+		clientThread.invoke(() -> {
+			if (profile == null) return;
+			action.run();
+			changed = true;
+		});
+	}
+
+	@Override
+	public void markDone(Step step)
+	{
+		change(() -> {
+			ticked.add(step.id);
+			save(DONE, ticked);
+		});
+	}
+
+	@Override
+	public void undo()
+	{
+		change(() -> {
+			var ids = new ArrayList<>(ticked);
+			if (ids.isEmpty()) return;
+			ticked.remove(ids.get(ids.size() - 1));
+			save(DONE, ticked);
+		});
+	}
+
+	@Override
+	public void planFromHere()
+	{
+		change(() -> restart = true);
+	}
+
+	@Override
+	public void star(Skill skill, boolean star)
+	{
+		change(() -> {
+			if (star) starred.add(skill);
+			else starred.remove(skill);
+			save(STARS, starred);
+		});
+	}
+}

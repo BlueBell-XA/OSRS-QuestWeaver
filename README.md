@@ -1,43 +1,45 @@
-# QuestWeaver
+# QuestWeaver for RuneLite
 
-Work towards your **Quest point cape** without having to work out the next trip yourself. QuestWeaver reads your progress in RuneLite, groups nearby quest stops where it can, and shows you what to bring and where to go.
+Work towards your **Quest point cape** without having to work out the next trip yourself. QuestWeaver reads your progress in RuneLite and does two things:
 
-<p>
-  <img src="docs/images/trip.png" width="225" align="top" alt="QuestWeaver Trip showing the current instruction, what to pack, and the next stop">
-  <img src="docs/images/guide.png" width="225" align="top" alt="Sheep Shearer guide showing a crossed-out completed step, the current step, and an expanded tip">
-  <img src="docs/images/rewards.png" width="225" align="top" alt="QuestWeaver Rewards listing each skill the quest cape still needs, its target level, and how much is left to train">
-</p>
+- **Route** weaves the steps you have left in every quest into one order, so jobs in the same area share a trip.
+- **Rewards** shows where to use quest XP, and which skills you still need to train.
 
-*QuestWeaver’s sidebar with an example character.*
+It doesn’t explain each step in detail or mark things in the game. Use it next to a quest guide such as Quest Helper.
 
-## Get started
+This branch is the small version meant for the Plugin Hub. The full version, with its own quest guides and packing lists, is on `main`.
 
-QuestWeaver is in local testing. Use the [RuneLite development setup](runelite/README.md#run-the-development-client) to try the current build.
+> **Prototype.** The route and rewards work, but nobody has played through it on a live account yet.
 
-1. Sign in to your character and click the **QuestWeaver shield** in the RuneLite sidebar.
-2. Open **Trip** to see what to do now and what comes next. Expand **Woven quest steps** to browse every step left on the way to your Quest point cape. Steps from different quests are mixed together so nearby jobs share a trip, and an open scroll marks the last step of each quest. The **?** button beside the heading explains more, including how many quest points you can reach and what stops you next.
-3. Open your bank once so QuestWeaver can check what you already own. Your packing list shows what to carry, withdraw or obtain. QuestWeaver remembers the bank stock it has seen for the session.
+## How it works
 
-If you have stock Quest Helper enabled, switch it off while using QuestWeaver so you get one set of in-game guidance.
+The sidebar shows the step to do now, the next one, and the whole route under **Woven quest steps**. Steps you can’t reach yet are at the end of the list, with what they need.
 
-## Pick a quest from the catalogue
+The route moves on when a quest’s progress changes in the game. Some steps happen between two progress changes, so the game doesn’t report them. Press **Mark done** to move past one, and **Undo** to bring it back. **Plan from here** works out the route again from where you’re standing.
 
-Open **Quests**, search for a quest, and press its play button to be guided through that quest from start to finish. **Requirements** on each quest shows what you meet and what you still need. Use the filter icon beside the search box to narrow or reorder the list, or to show completed quests. **Requirements** and **Quest rewards** open inside the guide, and **Step tips** appears when the current step has extra details.
+In **Rewards**, star the skills you’d rather not train by hand. They get lamps and other choose-a-skill rewards first.
 
-Completed steps are crossed out as the guide observes your progress. **Now** marks the instruction to follow and **Next** shows the upcoming step when one is available. For supported NPC conversations, the suggested answer is tinted and shown with its keyboard number. You choose the answer yourself.
+## Build and run
 
-Use **Resume trip** to go back to the Cape route. You can close the guide view and reopen it without stopping the guide.
+You need Java 11 or newer.
 
-## Make quest XP count
+```
+gradle test
+gradle run
+```
 
-Open **Rewards** to see which skills still hold back your quest cape. Each one shows the level you need, the quest that needs it, and what’s left to train after your remaining quest rewards. Expand **Reward XP** to see which quests contribute.
+`gradle run` starts a RuneLite development client with the plugin switched on.
 
-When you have a lamp or a choose-a-skill reward, **XP to assign now** suggests where to use it, and the Rewards button glows until you’ve had a look. **Rewards to come** does the same for quests you haven’t finished. Star the skills you’d rather not train by hand and they’ll get reward XP first.
+| Where | What |
+| --- | --- |
+| `src/main/resources/com/questweaver/route.json` | Quests, steps, what comes before what, and transport |
+| `src/main/resources/com/questweaver/rewards.json` | Lamps and choose-a-skill rewards |
+| `Itinerary.java` | Which steps are open, and what holds up the rest |
+| `RouteSearch.java`, `Travel.java` | The order that needs the least travel |
+| `CapeJourney.java` | Where reward XP goes |
 
-## Help and credits
+The two data files were generated from the full version on `main` by the exporter in `tools/export`.
 
-- [Report a bug or suggest an improvement](https://github.com/BlueBell-XA/OSRS-QuestWeaver/issues). Include the quest, the instruction you were on, and what you expected to happen.
-- [Support QuestWeaver on Ko-fi](https://ko-fi.com/bluebell_downunder).
-- QuestWeaver’s guide engine and inherited quest content build on [Quest Helper by Zoinkwiz and contributors](https://github.com/Zoinkwiz/quest-helper) under the [BSD 2-Clause licence](runelite/LICENSE).
+## Credits
 
-[Development and testing](runelite/README.md) · [Project status](STATUS.md) · [Earlier Windows prototype](docs/windows-prototype.md)
+The step data was built on [Quest Helper](https://github.com/Zoinkwiz/quest-helper) by Zoinkwiz and contributors, under the BSD 2-Clause licence. See `LICENSE` and `COPYRIGHT-NOTICES`.
