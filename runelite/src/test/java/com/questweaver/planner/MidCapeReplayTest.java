@@ -84,9 +84,9 @@ class MidCapeReplayTest
 		game.touristProgress = 27;
 		game.completedFlags.add(VarbitID.TOURTRAP_ANA_VISIBLE_SHANTY_PASS);
 		game.client.xp.put(Skill.THIEVING, THIEVING_70 - 8_000);
-		assertTouristThievingAdvice(game.observe(), 3_350);
+		assertTouristThievingAdvice(game.observe());
 		game.claimFirstTouristReward();
-		assertTouristThievingAdvice(game.observe(), 0);
+		assertTouristThievingAdvice(game.observe());
 	}
 
 	private static final WorldPoint ONEIROMANCER = new WorldPoint(2151, 3867, 0);
@@ -1311,14 +1311,14 @@ class MidCapeReplayTest
 		game.raiseBarrelAndEscape();
 		var bothChoices = game.observe();
 		assertTrue(queuedIndex(bothChoices, Stop.TOUR_FINISH) >= 0);
-		assertTouristThievingAdvice(bothChoices, 3_350);
+		assertTouristThievingAdvice(bothChoices);
 		assertEquals(THIEVING_70 - 8_000, game.client.observedXp(Skill.THIEVING));
 		game.claimFirstTouristReward();
 		var firstChoice = game.observe();
 		assertTrue(queuedIndex(firstChoice, Stop.TOUR_FINISH) >= 0);
 		assertEquals(207, firstChoice.getQuestPoints().getObserved());
 		assertEquals(THIEVING_70 - 3_350, game.client.observedXp(Skill.THIEVING));
-		assertTouristThievingAdvice(firstChoice, 0);
+		assertTouristThievingAdvice(firstChoice);
 		game.finishTouristTrap();
 		var touristDone = game.observe();
 		assertEquals(-1, queuedIndex(touristDone, Stop.TOUR_FINISH));
@@ -2477,7 +2477,7 @@ class MidCapeReplayTest
 		return trip.getCurrent() != null && trip.getCurrent().getQuest() == quest;
 	}
 
-	private static void assertTouristThievingAdvice(TripPresentation trip, int remainingXp)
+	private static void assertTouristThievingAdvice(TripPresentation trip)
 	{
 		var recommendations = trip.getLampRecommendations().stream()
 			.filter(advice -> advice.getReward() == QuestLampPlan.Reward.TOURIST)
@@ -2485,8 +2485,8 @@ class MidCapeReplayTest
 		assertEquals(1, recommendations.size(), trip.getLampRecommendations()::toString);
 		var recommendation = recommendations.get(0);
 		assertEquals(Skill.THIEVING, recommendation.getTarget().getSkill());
-		assertEquals(70, recommendation.getTarget().getLevel());
-		assertEquals(remainingXp, recommendation.getRemainingXp());
+		// Set XP from quests that are already open covers Thieving, so the choice goes to the lowest skill it accepts.
+		assertNull(recommendation.getTarget().getCheckpoint());
 	}
 
 	private static int queuedIndex(TripPresentation trip, Stop stop)

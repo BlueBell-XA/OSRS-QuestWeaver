@@ -101,6 +101,8 @@ final class CapeJourney
 	private final Set<QuestHelperQuest> claiming;
 	private final Set<Skill> preferred;
 	private final Set<Skill> usable;
+	/** Use rewards in hand whenever they are enough, even if later rewards would fit the gap more closely. */
+	private final boolean handFirst;
 	private final Map<Skill, Goal> goals = new EnumMap<>(Skill.class);
 	/** Set quest XP for each skill, with the XP the player had just before it. */
 	private final Map<Skill, Map<Contribution, Integer>> questXp = new EnumMap<>(Skill.class);
@@ -113,8 +115,9 @@ final class CapeJourney
 	private Journey journey;
 
 	CapeJourney(Map<Skill, Integer> experience, Set<QuestHelperQuest> unfinished, int questPoints,
-		Map<QuestLampPlan.Reward, Integer> held, Set<Skill> usable, Set<Skill> preferred)
+		Map<QuestLampPlan.Reward, Integer> held, Set<Skill> usable, Set<Skill> preferred, boolean handFirst)
 	{
+		this.handFirst = handFirst;
 		for (Skill skill : Skill.values()) if (skill != OVERALL) start.put(skill, experience.getOrDefault(skill, 0));
 		xp.putAll(start);
 		open.addAll(unfinished);
@@ -137,6 +140,8 @@ final class CapeJourney
 
 	Plan plan()
 	{
+		// A star claims the rewards in hand straight away, even if set XP would get there later.
+		while (spendOnStars());
 		while (true)
 		{
 			finishOpenQuests();
@@ -403,7 +408,8 @@ final class CapeJourney
 		if (chosen.stream().allMatch(reward -> reward.held != null)) return chosen;
 		// A reward in hand works now, so use it instead of one still to be earned when it costs no more.
 		var inHand = pick(skill, target, available.stream().filter(reward -> reward.held != null).collect(Collectors.toList()));
-		return reaches(skill, target, inHand) && total(inHand) <= total(chosen) && breadth(inHand) <= breadth(chosen) ? inHand : chosen;
+		return reaches(skill, target, inHand) && (handFirst || total(inHand) <= total(chosen) && breadth(inHand) <= breadth(chosen))
+			? inHand : chosen;
 	}
 
 	private static int total(List<Reward> chosen)

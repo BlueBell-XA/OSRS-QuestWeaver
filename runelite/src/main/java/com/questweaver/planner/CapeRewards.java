@@ -408,6 +408,11 @@ final class CapeRewards
 		/** Advice for the rewards in {@code ready} that can be used straight away. */
 		List<QuestLampPlan.Recommendation> recommendations;
 		Journey journey;
+
+		private long trainingXp()
+		{
+			return needs.stream().mapToLong(SkillNeed::getTrainingXp).sum();
+		}
 	}
 
 	/**
@@ -418,6 +423,10 @@ final class CapeRewards
 	static Plan plan(Map<Skill, Integer> experience, Set<QuestHelperQuest> unfinished, int questPoints,
 		Map<QuestLampPlan.Reward, Integer> held, Set<Skill> usable, Set<Skill> preferred)
 	{
-		return new CapeJourney(experience, unfinished, questPoints, held, usable, preferred).plan();
+		var plan = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, false).plan();
+		if (plan.ready.stream().allMatch(choice -> choice.spare.isEmpty())) return plan;
+		// A reward in hand should not go spare while a later one opens a quest. Swap them if that costs the player nothing.
+		var handFirst = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, true).plan();
+		return handFirst.trainingXp() <= plan.trainingXp() && handFirst.journey.questPoints >= plan.journey.questPoints ? handFirst : plan;
 	}
 }
