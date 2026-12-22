@@ -190,6 +190,7 @@ public class ShieldOfArravBlackArmGang extends BasicQuestHelper
 			"Ask Curator Haig in the Varrock Museum for additional certificate halves.");
 
 		talkToRoald = new NpcStep(this, NpcID.KING_ROALD, new WorldPoint(3222, 3473, 0), "Talk to King Roald in Varrock Castle to finish the quest.", certificate);
+		((NpcStep) talkToRoald).addAlternateNpcs(NpcID.KING_ROALD_CUTSCENE);
 
 	}
 

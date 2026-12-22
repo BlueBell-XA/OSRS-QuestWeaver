@@ -126,11 +126,11 @@ public class WesternMedium extends ComplexStateQuestHelper
 		eagleFeldipTask.addStep(inEagleArea, eagleFeldip);
 		doMedium.addStep(notEagleFeldip, eagleFeldipTask);
 
-		spinedLarupiaTask = new ConditionalStep(this, spinedLarupia);
-		doMedium.addStep(notSpinedLarupia, spinedLarupiaTask);
-
 		gliderToFeldipTask = new ConditionalStep(this, gliderToFeldip);
 		doMedium.addStep(notGliderToFeldip, gliderToFeldipTask);
+
+		spinedLarupiaTask = new ConditionalStep(this, spinedLarupia);
+		doMedium.addStep(notSpinedLarupia, spinedLarupiaTask);
 
 		apeBassTask = new ConditionalStep(this, moveToApeBass);
 		apeBassTask.addStep(inApeAtoll, apeBass);
@@ -417,22 +417,23 @@ public class WesternMedium extends ComplexStateQuestHelper
 		agiSteps.setLockingStep(agiShortcutTask);
 		allSteps.add(agiSteps);
 
-		PanelDetails eagleSteps = new PanelDetails("Eagle To Feldip Hills", Arrays.asList(moveToEagle, eagleFeldip));
+		PanelDetails eagleSteps = new PanelDetails("Eagle To Feldip Hills", Arrays.asList(moveToEagle, eagleFeldip),
+			eaglesPeak, rope);
 		eagleSteps.setDisplayCondition(notEagleFeldip);
 		eagleSteps.setLockingStep(eagleFeldipTask);
 		allSteps.add(eagleSteps);
-
-		PanelDetails laruSteps = new PanelDetails("Spined Larupia", Collections.singletonList(spinedLarupia),
-			new SkillRequirement(Skill.HUNTER, 31, true), teasingStick, knife, logs);
-		laruSteps.setDisplayCondition(notSpinedLarupia);
-		laruSteps.setLockingStep(spinedLarupiaTask);
-		allSteps.add(laruSteps);
 
 		PanelDetails gliderSteps = new PanelDetails("Glider To Feldip Hills", Collections.singletonList(gliderToFeldip),
 			grandTree, oneSmallFavour);
 		gliderSteps.setDisplayCondition(notGliderToFeldip);
 		gliderSteps.setLockingStep(gliderToFeldipTask);
 		allSteps.add(gliderSteps);
+
+		PanelDetails laruSteps = new PanelDetails("Spined Larupia", Collections.singletonList(spinedLarupia),
+			new SkillRequirement(Skill.HUNTER, 31, true), teasingStick, knife, logs);
+		laruSteps.setDisplayCondition(notSpinedLarupia);
+		laruSteps.setLockingStep(spinedLarupiaTask);
+		allSteps.add(laruSteps);
 
 		PanelDetails bassSteps = new PanelDetails("Bass On Ape Atoll", Arrays.asList(moveToApeBass, apeBass),
 			new SkillRequirement(Skill.FISHING, 46, true), monkeyMadnessI, bigFishingNet);

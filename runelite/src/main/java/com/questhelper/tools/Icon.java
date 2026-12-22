@@ -44,7 +44,7 @@ public enum Icon
 	ICON_BACKGROUND(32, 32),
 	INFO_ICON(15, 15),
 	QUEST_ICON(20, 20),
-	HCW_RESET(16, 16),
+	RESET(16, 16),
 	DRAG(18, 12);
 
 	private final BufferedImage image;
@@ -107,7 +107,7 @@ public enum Icon
 					g.drawLine(7, 7, 13, 7);
 					g.drawLine(7, 11, 13, 11);
 					break;
-				case HCW_RESET:
+				case RESET:
 					g.drawArc(3, 3, 10, 10, 130, 285);
 					g.drawPolyline(new int[]{3, 3, 7}, new int[]{2, 6, 6}, 3);
 					break;

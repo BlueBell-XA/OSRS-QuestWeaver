@@ -469,7 +469,7 @@ public class KingsRansom extends BasicQuestHelper
 			grabOrLockpick));
 		allSteps.add(new PanelDetails("Saving Arthur", Arrays.asList(enterFortress, enterWallInFortress, goDownToArthur,
 			freeArthur, talkToArthur, talkToArthurInCamelot), bronzeMed, ironChain, blackKnightHelm, blackKnightBody,
-			blackKnightLeg, granite, animateRock));
+			blackKnightLeg, holyGrail, granite, animateRock));
 
 		return allSteps;
 	}

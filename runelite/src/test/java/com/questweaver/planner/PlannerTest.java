@@ -7,7 +7,6 @@ import static org.mockito.Mockito.*;
 import com.questhelper.questinfo.QuestVarbits;
 import com.questweaver.planner.LumbridgeTrip.Stop;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -440,46 +439,6 @@ class PlannerTest
 			assertEquals(1, inventory.size());
 			assertEquals(ItemID.COINS, inventory.get(0).itemId);
 		}
-	}
-
-	@Test
-	void eligibleMoonsUnlocksShadowsAndApproachesGlouphrieAtTheLevel52Floor()
-	{
-		var xp = characterExperience(52);
-		// Moons' Fishing award can satisfy a second Shadows gate as well as Slayer.
-		xp.put(Skill.FISHING, Experience.getXpForLevel(45) - 4_000);
-		var completed = Set.of(CHILDREN_OF_THE_SUN, TWILIGHTS_PROMISE, A_PORCINE_OF_INTEREST, X_MARKS_THE_SPOT,
-			THE_EYES_OF_GLOUPHRIE, THE_GRAND_TREE, TREE_GNOME_VILLAGE, WATERFALL_QUEST);
-		var result = SlayerForecast.forecast(xp, completed, false);
-		assertEquals(List.of(PERILOUS_MOON, SHADOWS_OF_CUSTODIA, THE_HEART_OF_DARKNESS),
-			result.order.stream().map(source -> source.quest).collect(Collectors.toList()));
-		assertEquals(Experience.getXpForLevel(52), result.confirmed);
-		assertEquals(result.confirmed + 58_000, result.projected);
-		assertEquals(2_380, result.trainingXp());
-		assertTrue(result.otherPathGatesMet);
-	}
-
-	@Test
-	void secondCharacterDoesNotGetCompletedOrSelfUnlockingRewards()
-	{
-		var xp = characterExperience(53);
-		var completed = Set.of(CHILDREN_OF_THE_SUN, PERILOUS_MOON, THE_HEART_OF_DARKNESS, A_PORCINE_OF_INTEREST);
-		var result = SlayerForecast.forecast(xp, completed, true);
-		assertEquals(List.of(X_MARKS_THE_SPOT), result.order.stream().map(s -> s.quest).collect(Collectors.toList()));
-		assertEquals(result.confirmed + 300, result.projected);
-		assertTrue(result.trainingXp() > 2_380);
-		assertFalse(result.otherPathGatesMet);
-	}
-
-	private static EnumMap<Skill, Integer> characterExperience(int slayer)
-	{
-		var result = new EnumMap<Skill, Integer>(Skill.class);
-		for (Skill skill : Skill.values())
-		{
-			result.put(skill, Experience.getXpForLevel(60));
-		}
-		result.put(Skill.SLAYER, Experience.getXpForLevel(slayer));
-		return result;
 	}
 
 	private static boolean contains(TripSupplies.Pack pack, TripSupplies.Action action, int id, int quantity)

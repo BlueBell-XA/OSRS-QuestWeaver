@@ -309,7 +309,7 @@ public class LumbridgeHard extends ComplexStateQuestHelper
 			"Enter the cosmic altar.", cosmicAccessOrAbyss.highlighted());
 		moveToCosmic.addIcon(ItemID.COSMIC_TALISMAN);
 		cosmics = new ObjectStep(this, ObjectID.COSMIC_ALTAR, new WorldPoint(2142, 4833, 0),
-			"Craft 56 cosmic runes.", essence);
+			"Craft 56 cosmic runes at once. Essence in pouches only counts if you empty them first, so either bring 28 essence with a tiara, or enter with a talisman, drop it, and refill from your pouches.", essence);
 		belladonna = new ObjectStep(this, ObjectID.FARMING_BELLADONNA_PATCH, new WorldPoint(3087, 3355, 0),
 			"Grow and pick some belladonna from the Draynor Manor farming patch. " +
 				"If you're waiting for it to grow and want to complete further tasks, use the tick box on panel.",

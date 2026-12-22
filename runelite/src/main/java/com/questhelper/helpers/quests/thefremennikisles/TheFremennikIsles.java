@@ -90,7 +90,7 @@ public class TheFremennikIsles extends BasicQuestHelper
 	//Items Required
 	ItemRequirement tuna, mithrilOre, coal, tinOre, jesterHat, jesterTights, jesterTop, jesterBoots, equipJesterHat,
 		equipJesterTights, equipJesterTop, equipJesterBoots, arcticLogs8, splitLogs8,
-		knife, rope8, rope4, splitLogs4, yakTop, yakBottom, royalDecree, roundShield, yakTopWorn, yakBottomWorn,
+		knife, rope8, rope4, splitLogs4, yakTop, yakBottom, royalDecree, roundShield,
 		shieldWorn, meleeWeapon, food, head, needle, thread, coins15, bronzeNail, hammer, rope, axe, rope9;
 
 	Requirement inIslands, inJatizso, inNeitiznot, inTrollLands, hasJesterOutfit, jestering1, repairedBridge1,
@@ -332,14 +332,12 @@ public class TheFremennikIsles extends BasicQuestHelper
 	protected void setupRequirements()
 	{
 		needle = new ItemRequirement("Needle", ItemID.NEEDLE).isNotConsumed();
-		thread = new ItemRequirement("Thread", ItemID.THREAD);
+		thread = new ItemRequirement("Thread", ItemID.THREAD, 2);
 		coins15 = new ItemRequirement("Coins", ItemCollections.COINS, 15);
 		bronzeNail = new ItemRequirement("Bronze nail", ItemID.NAILS_BRONZE);
 		hammer = new ItemRequirement("Hammer", ItemCollections.HAMMER).isNotConsumed();
 		rope = new ItemRequirement("Rope", ItemID.ROPE);
 		rope9 = new ItemRequirement("Rope", ItemID.ROPE, 9);
-		yakTopWorn = new ItemRequirement("Yak-hide armour (top)", ItemID.YAK_HIDE_ARMOUR_BODY, 1, true).isNotConsumed();
-		yakBottomWorn = new ItemRequirement("Yak-hide armour (bottom)", ItemID.YAK_HIDE_ARMOUR_GREAVES, 1, true).isNotConsumed();
 		shieldWorn = new ItemRequirement("Neitiznot shield", ItemID.FREMMENIK_ROUND_SHIELD, 1, true).isNotConsumed();
 		meleeWeapon = new ItemRequirement("Melee gear", -1, -1).isNotConsumed();
 		meleeWeapon.setDisplayItemId(BankSlotIcons.getCombatGear());
@@ -585,7 +583,7 @@ public class TheFremennikIsles extends BasicQuestHelper
 		makeShield = new NpcStep(this, NpcID.FRIS_R_BURGHER_CROWN, new WorldPoint(2335, 3800, 0), "Talk to Mawnis with a Neitiznot Shield.", roundShield);
 
 		enterCave = new ObjectStep(this, ObjectID.FRIS_TROLL_TRAPDOOR_R2, new WorldPoint(2402, 3890, 0),
-			"Enter the cave in the north east of the islands. Be prepared in your yak armour, Neitiznot shield, and a melee weapon.", yakTopWorn, yakBottomWorn, shieldWorn, meleeWeapon, food);
+			"Enter the cave in the north east of the islands. Be prepared with your best armour, the Neitiznot shield, and a melee weapon. You no longer need the yak-hide armour.", shieldWorn, meleeWeapon, food);
 
 		killTrolls = new KillTrolls(this);
 		enterKingRoom = new ObjectStep(this, ObjectID.FRISB_BRIDGE_6_N, new WorldPoint(2385, 10263, 1), "Cross the rope bridge. Be prepared to fight the Ice Troll King. Use the Protect from Magic prayer for the fight.");

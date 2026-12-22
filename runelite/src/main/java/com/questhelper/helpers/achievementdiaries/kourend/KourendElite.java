@@ -42,6 +42,7 @@ import com.questhelper.requirements.zone.ZoneRequirement;
 import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import static com.questhelper.requirements.util.LogicHelper.or;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
@@ -156,7 +157,7 @@ public class KourendElite extends ComplexStateQuestHelper
 		chisel = new ItemRequirement("Chisel", ItemCollections.CHISEL)
 			.showConditioned(new Conditions(LogicType.OR, notCraftBloodRune, notCreateTeleport)).isNotConsumed();
 		chisel.setTooltip("One can be found in the Arceuus essence mine.");
-		axe = new ItemRequirement("Any axe", ItemCollections.AXES).showConditioned(notChopRedwood).isNotConsumed();
+		axe = new ItemRequirement("Any axe", ItemCollections.AXES).showConditioned(or(notChopRedwood, notFletchBattlestaff)).isNotConsumed();
 		darkTotem = new ItemRequirement("Dark Totem", ItemID.CATA_TOTEM).showConditioned(notDefeatSkotizo);
 		totemBase = new ItemRequirement("Dark totem base", ItemID.CATA_TOTEM1);
 		totemMiddle = new ItemRequirement("Dark totem middle", ItemID.CATA_TOTEM2);

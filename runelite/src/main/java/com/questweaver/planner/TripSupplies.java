@@ -2932,7 +2932,7 @@ public final class TripSupplies
 			case CheckpointId.IKOV_LIGHTEN: case CheckpointId.IKOV_BRIDGE:
 				reserve = ikovLucienPendant(packing);
 				if (route.ikov.hasBoots)
-					takeOneOf(packing, List.of(ItemID.IKOV_BOOTSOFLIGHTNESS), ItemID.IKOV_BOOTSOFLIGHTNESS,
+					takeOneOf(packing, List.of(ItemID.IKOV_BOOTSOFLIGHTNESS, ItemID.IKOV_BOOTSOFLIGHTNESSWORN), ItemID.IKOV_BOOTSOFLIGHTNESS,
 						"Boots of Lightness", "Collect another pair from the west basement", true);
 				if (stop == LumbridgeTrip.Stop.IKOV_BRIDGE) reserve++;
 				instructions.add("Equip weight-reducing gear and check that your displayed weight is −1 kg or less.");
@@ -3376,7 +3376,7 @@ public final class TripSupplies
 				instructions.add("Bring healing and prayer restoration for the maze. Turn auto-retaliate off before entering.");
 				break;
 			case CheckpointId.D2_OTTO:
-				reserve = takeOneOf(packing, ItemCollections.BOWS.getItems(), ItemID.SHORTBOW, "strung bow", "Buy a shortbow from an archery shop", true)
+				reserve = takeOneOf(packing, ItemCollections.FIRELIGHTING_BOWS.getItems(), ItemID.SHORTBOW, "strung bow", "Buy a shortbow from an archery shop", true)
 					+ questItem(packing, ItemID.OAK_LOGS, "oak logs", "Chop an oak or withdraw one set of logs");
 				break;
 			case CheckpointId.D2_FORGE_LIGHT:
@@ -4357,11 +4357,6 @@ public final class TripSupplies
 			case CheckpointId.DS_ELVARG:
 				reserve = takeOneOf(packing, List.of(ItemID.ANTIDRAGONBREATHSHIELD), ItemID.ANTIDRAGONBREATHSHIELD,
 					"anti-dragon shield", "Ask Duke Horacio in Lumbridge Castle for the shield", true);
-				if (stop == LumbridgeTrip.Stop.DS_SAIL && progress == 8 && !route.dragon.shortcut)
-				{
-					reserve += dragonRepairs(packing, route.dragon.hullRepairs, route.members);
-					instructions.add("Repair the rebuilt hull if needed before asking Ned to sail again.");
-				}
 				instructions.add("Equip the shield before facing Elvarg. Bring food and leave a slot for the head.");
 				reserve++;
 				break;
@@ -11329,7 +11324,10 @@ public final class TripSupplies
 		if (missing > 0)
 			packing.entries.add(new Entry(packing.items.ironman ? Action.OBTAIN : Action.BUY, id, missing, label,
 				packing.items.ironman ? source : "Buy at the Grand Exchange or obtain directly"));
-		return missing;
+		// Eblis accepts notes, so missing materials need one slot unless they can join a noted stack.
+		boolean notedStack = packing.items.banked(id) > 0
+			|| packing.items.inventory.stream().anyMatch(item -> item.itemId == noted && item.noted);
+		return missing > 0 && !notedStack ? 1 : 0;
 	}
 
 	private static int ancientSmokeMask(TripPacking packing, AncientTreasureProgress ancient)
@@ -11533,6 +11531,7 @@ public final class TripSupplies
 	{
 		int reserve = temple.missingKeys.size();
 		boolean needsDyeableMail = false;
+		boolean hasDyeableMail = false;
 		for (var tribe : GoblinTempleProgress.TRIBES)
 		{
 			if (!temple.missingKeys.contains(tribe))
@@ -11542,7 +11541,12 @@ public final class TripSupplies
 			else if (packing.items.equipment.stream().noneMatch(stack -> stack.itemId == tribe.mail)
 				&& packing.take(tribe.mail, 1, tribe.colour + " goblin mail") == 0)
 			{
-				if (tribe.stop == LumbridgeTrip.Stop.LOTG_BLACK_KEY) reserve += goblinBlackMail(packing);
+				if (tribe.stop == LumbridgeTrip.Stop.LOTG_BLACK_KEY)
+				{
+					// The mail dyed black can be dyed again for the other priests.
+					reserve += goblinBlackMail(packing);
+					hasDyeableMail = true;
+				}
 				else if (tribe.stop == LumbridgeTrip.Stop.LOTG_WHITE)
 					reserve += questItem(packing, tribe.mail, "white goblin mail", "Have Aggie bleach black mail using a Hemenster whitefish");
 				else
@@ -11552,7 +11556,7 @@ public final class TripSupplies
 				}
 			}
 		}
-		if (needsDyeableMail && packing.take(ItemID.GOBLIN_ARMOUR, 1, "brown goblin mail") == 0) reserve++;
+		if (needsDyeableMail && !hasDyeableMail && packing.take(ItemID.GOBLIN_ARMOUR, 1, "brown goblin mail") == 0) reserve++;
 		return reserve;
 	}
 

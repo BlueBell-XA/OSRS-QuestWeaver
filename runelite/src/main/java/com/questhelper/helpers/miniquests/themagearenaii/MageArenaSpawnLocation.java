@@ -41,9 +41,8 @@ public enum MageArenaSpawnLocation
 	NORTH_LAVA_DRAGON_2(new WorldPoint(3233, 3867, 0), "North of the Lava Dragon Isle."),
 	NORTH_LAVA_DRAGON_3(new WorldPoint(3220, 3867, 0), "North of the Lava Dragon Isle."),
 	NORTH_WEST_LAVA_DRAGON(new WorldPoint(3140, 3868, 0), "North west of the Lava Dragon Isle."),
-	NORTH_WEST_LAVA_DRAGON_3(new WorldPoint(3169, 3865, 0), "North west of the Lava Dragon Isle."),
+	NORTH_WEST_LAVA_DRAGON_3(new WorldPoint(3170, 3865, 0), "North west of the Lava Dragon Isle."),
 	NORTH_EAST_LAVA_DRAGON(new WorldPoint(3238, 3894, 0), "North east of the Lava Dragon Isle."),
-	NORTH_EAST_LAVA_DRAGON_2(new WorldPoint(3247, 3859, 0), "North east of the Lava Dragon Isle."), // Incorrect?
 	NORTH_EAST_LAVA_DRAGON_3(new WorldPoint(3262, 3887, 0), "North east of the Lava Dragon Isle."),
 	NORTH_EAST_LAVA_DRAGON_4(new WorldPoint(3247, 3862, 0), "North east of the Lava Dragon Isle."),
 	WEST_LAVA_DRAGON(new WorldPoint(3146, 3895, 0), "West of the Lava Dragon Isle."),
@@ -51,6 +50,7 @@ public enum MageArenaSpawnLocation
 	EAST_DEMONIC_RUINS(new WorldPoint(3314, 3876, 0), "East of the Demonic Ruins."),
 	EAST_LAVA_DRAGON_ISLE(new WorldPoint(3246, 3834, 0), "East of the Lava Dragon Isle."),
 	EAST_LAVA_DRAGON_ISLE_2(new WorldPoint(3279, 3823, 0), "East of the Lava Dragon Isle."),
+	EAST_LAVA_DRAGON_ISLE_3(new WorldPoint(3251, 3822, 0), "East of the Lava Dragon Isle."),
 	SOUTH_EAST_LAVA_DRAGON_ISLE(new WorldPoint(3266, 3814, 0), "South east of the Lava Dragon Isle."),
 	EAST_ROGUE(new WorldPoint(3306, 3936, 0), "East of the Rogues' Castle."),
 	EAST_ROGUE_2(new WorldPoint(3335, 3902, 0), "East of the Rogues' Castle."),

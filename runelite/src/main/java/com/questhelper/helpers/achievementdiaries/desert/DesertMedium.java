@@ -285,7 +285,7 @@ public class DesertMedium extends ComplexStateQuestHelper
 	{
 		List<Requirement> reqs = new ArrayList<>();
 		reqs.add(new SkillRequirement(Skill.AGILITY, 30, true));
-		reqs.add(new SkillRequirement(Skill.CONSTRUCTION, 20, false));
+		reqs.add(new SkillRequirement(Skill.CONSTRUCTION, 20, true));
 		reqs.add(new SkillRequirement(Skill.HERBLORE, 36, true));
 		reqs.add(new SkillRequirement(Skill.HUNTER, 47, true));
 		reqs.add(new SkillRequirement(Skill.SLAYER, 22, true));
@@ -396,7 +396,7 @@ public class DesertMedium extends ComplexStateQuestHelper
 		allSteps.add(eagleSteps);
 
 		PanelDetails teleportToPollnivneachSteps = new PanelDetails("Pollnivneach House",
-			Collections.singletonList(tpPollnivneach), new SkillRequirement(Skill.CONSTRUCTION, 20, false), teleToHouse,
+			Collections.singletonList(tpPollnivneach), new SkillRequirement(Skill.CONSTRUCTION, 20, true), teleToHouse,
 			scrollOfRedir);
 		teleportToPollnivneachSteps.setDisplayCondition(notTPPollnivneach);
 		teleportToPollnivneachSteps.setLockingStep(tpPollnivneachTask);

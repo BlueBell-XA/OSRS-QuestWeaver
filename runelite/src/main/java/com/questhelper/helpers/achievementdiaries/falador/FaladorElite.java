@@ -191,7 +191,7 @@ public class FaladorElite extends ComplexStateQuestHelper
 		goUpFaladorCastle2 = new ObjectStep(this, ObjectID.FAI_FALADOR_CASTLE_STAIRS, new WorldPoint(2985, 3338, 1),
 			"Go up the staircase west of the ladder on the 1st floor.", coins1920);
 		purchaseWhite2hSword = new NpcStep(this, NpcID.SIR_VYVIN, new WorldPoint(2981, 3338, 2),
-			"Speak to Sir Vyvin to purchase a White 2H Sword.", coins1920);
+			"Speak to Sir Vyvin to purchase a White 2H Sword. You need the rank of White Knight Master, which takes 1,300 Black Knight kills after Wanted!.", coins1920);
 		purchaseWhite2hSword.addDialogStep("Do you have anything to trade?");
 
 		//Step 3 - Magic Roots
@@ -275,6 +275,12 @@ public class FaladorElite extends ComplexStateQuestHelper
 		req.add(wanted);
 
 		return req;
+	}
+
+	@Override
+	public List<String> getNotes()
+	{
+		return List.of("Buying the White 2h sword needs the rank of White Knight Master, which takes 1,300 Black Knight kills.");
 	}
 
 	@Override

@@ -805,6 +805,7 @@ public class DragonSlayerII extends BasicQuestHelper
 		talkToDallasAfterDiary = new NpcStep(this, NpcID.DALLAS_JONES, new WorldPoint(3549, 10419, 0), "Talk to Dallas again.");
 
 		talkToBob = new NpcStep(this, NpcID.DEATH_GROWNCAT_BLACK_VIS, "Wear the catspeak amulet (e), use Locate to find Bob, and talk to him. He's often in Catherby Archery Shop or at the Varrock Anvil.", catspeakAmulet);
+		((NpcStep) talkToBob).addAlternateNpcs(NpcID.DEATH_GROWNCAT_BLACK);
 		talkToSphinx = new NpcStep(this, NpcID.ICS_LITTLE_SPHINX, new WorldPoint(3301, 2785, 0), "Talk to the Sphinx in Sophanem.");
 		talkToSphinx.addDialogStep("Ask the Sphinx for help with Bob's memories.");
 		// Sphinx allows you to always talk to cats: 6144 0->1, 6145 1->0
@@ -901,7 +902,7 @@ public class DragonSlayerII extends BasicQuestHelper
 		searchStoneChestForVorkathKey = new ObjectStep(this, ObjectID.UNGAEL_LAB_CHEST_OPEN_QUEST, new WorldPoint(2293, 10467, 0), "Search the stone chest in the room for the key piece.");
 
 		// Karamja key piece
-		enterKharaziMaze = new ObjectStep(this, ObjectID.DS2_MAZE_ENTRANCE, new WorldPoint(2944, 2895, 0), "Go down the staircase in the south east of the Kharazi Jungle. MAKE SURE TO HAVE AUTO-RETALIATE OFF BEFORE ENTERING.");
+		enterKharaziMaze = new ObjectStep(this, ObjectID.DS2_MAZE_ENTRANCE, new WorldPoint(2944, 2895, 0), "Go down the staircase in the south east of the Kharazi Jungle. With 79 Agility you can use the vine shortcut into the jungle instead of bringing an axe and machete. MAKE SURE TO HAVE AUTO-RETALIATE OFF BEFORE ENTERING.");
 		ObjectStep getToCentreOfMazeRealStep = new ObjectStep(this, ObjectID.DS2_MAZE_PLINTH_MIDDLE, new WorldPoint(2848, 9248, 0),
 			"Navigate to the middle of the maze, disarming any traps in the way.");
 		getToCentreOfMazeRealStep.setLinePoints(Arrays.asList(
@@ -1292,7 +1293,8 @@ public class DragonSlayerII extends BasicQuestHelper
 		req.add(new SkillRequirement(Skill.THIEVING, 60));
 		req.add(new SkillRequirement(Skill.CONSTRUCTION, 50));
 		req.add(new SkillRequirement(Skill.HITPOINTS, 50));
-		req.add(new ItemRequirement("Unlocked the Ancient Caverns during Barbarian Training", -1, -1));
+		req.add(new VarbitRequirement(VarbitID.BRUT_CRAFT_SHIP, Operation.GREATER_EQUAL, 1,
+			"Started the pyre ship portion of the Barbarian Training miniquest"));
 		return req;
 	}
 }

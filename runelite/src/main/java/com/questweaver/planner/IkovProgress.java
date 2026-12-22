@@ -54,7 +54,7 @@ final class IkovProgress
 		int selectedBow = select(bows(ranged), items, owns);
 		thrown = selectedThrown != 0 || selectedBow == 0;
 		weapon = selectedThrown != 0 ? selectedThrown : selectedBow != 0 ? selectedBow : ItemID.BRONZE_KNIFE;
-		hasBoots = owns.test(ItemID.IKOV_BOOTSOFLIGHTNESS);
+		hasBoots = owns.test(ItemID.IKOV_BOOTSOFLIGHTNESS) || owns.test(ItemID.IKOV_BOOTSOFLIGHTNESSWORN);
 		hasStaff = owns.test(ItemID.IKOV_STAFFOFARMARDYL);
 		hasShortcut = owns.test(ItemID.IKOV_SHINYKEY);
 		boolean nearBracket = stage >= 10 && stage <= 30 && player != null && player.distanceTo2D(BRACKET) <= 23;

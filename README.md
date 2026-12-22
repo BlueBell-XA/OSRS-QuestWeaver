@@ -5,7 +5,7 @@ Work towards your **Quest point cape** without having to work out the next trip 
 <p>
   <img src="docs/images/trip.png" width="225" align="top" alt="QuestWeaver Trip showing the current instruction, what to pack, and the next stop">
   <img src="docs/images/guide.png" width="225" align="top" alt="Sheep Shearer guide showing a crossed-out completed step, the current step, and an expanded tip">
-  <img src="docs/images/rewards.png" width="225" align="top" alt="QuestWeaver Rewards showing confirmed Slayer XP, projected quest XP, and how much is left to train">
+  <img src="docs/images/rewards.png" width="225" align="top" alt="QuestWeaver Rewards listing each skill the quest cape still needs, its target level, and how much is left to train">
 </p>
 
 *QuestWeaver’s sidebar with an example character.*
@@ -15,14 +15,14 @@ Work towards your **Quest point cape** without having to work out the next trip 
 QuestWeaver is in local testing. Use the [RuneLite development setup](runelite/README.md#run-the-development-client) to try the current build.
 
 1. Sign in to your character and click the **QuestWeaver shield** in the RuneLite sidebar.
-2. Open **Trip** to see what to do now and what comes next. Expand **Trip route** to browse the itinerary. Long routes have a page selector.
+2. Open **Trip** to see what to do now and what comes next. Expand **Woven quest steps** to browse every step left on the way to your Quest point cape. Steps from different quests are mixed together so nearby jobs share a trip.
 3. Open your bank once so QuestWeaver can check what you already own. Your packing list shows what to carry, withdraw or obtain. QuestWeaver remembers the bank stock it has seen for the session.
 
 If you have stock Quest Helper enabled, switch it off while using QuestWeaver so you get one set of in-game guidance.
 
 ## Pick a quest from the catalogue
 
-Open **Quests**, search for a quest, and choose **Guide**. Use the filter icon beside the search box to narrow or reorder the list. **Requirements** and **Quest rewards** open inside the guide, and **Step tips** appears when the current step has extra details.
+Open **Quests**, search for a quest, and press its play button to be guided through that quest from start to finish. **Requirements** on each quest shows what you meet and what you still need. Use the filter icon beside the search box to narrow or reorder the list, or to show completed quests. **Requirements** and **Quest rewards** open inside the guide, and **Step tips** appears when the current step has extra details.
 
 Completed steps are crossed out as the guide observes your progress. **Now** marks the instruction to follow and **Next** shows the upcoming step when one is available. For supported NPC conversations, the suggested answer is tinted and shown with its keyboard number. You choose the answer yourself.
 
@@ -30,7 +30,9 @@ Use **Resume trip** to go back to the Cape route. You can close the guide view a
 
 ## Make quest XP count
 
-Open **Rewards** to see the XP you’ve already earned, the XP available from eligible quests and how much you’d still need to train. Expand **Quest XP sources** to see which quests contribute. **XP priority** lets you tell QuestWeaver which skills to favour for flexible rewards such as lamps.
+Open **Rewards** to see which skills still hold back your quest cape. Each one shows the level you need, the quest that needs it, and what’s left to train after your remaining quest rewards. Expand **Reward XP** to see which quests contribute.
+
+When you have a lamp or a choose-a-skill reward, **XP to assign now** suggests where to use it, and the Rewards button glows until you’ve had a look. **Rewards to come** does the same for quests you haven’t finished. Star the skills you’d rather not train by hand and they’ll get reward XP first.
 
 ## Help and credits
 

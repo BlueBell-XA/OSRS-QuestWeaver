@@ -33,6 +33,11 @@ import java.awt.*;
 
 public final class DropdownRenderer extends DefaultListCellRenderer
 {
+	public DropdownRenderer()
+	{
+		JusticiarTheme.smoothText(this, 12);
+	}
+
 	@Override
 	public Component getListCellRendererComponent(JList<?> list, Object o, int i, boolean isSelected, boolean b1) {
 		setBackground(JusticiarTheme.BASE);

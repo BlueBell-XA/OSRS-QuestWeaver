@@ -158,6 +158,7 @@ public class QuestWeaverPlugin extends Plugin
 	private TripController trip;
 	private volatile boolean running;
 	private boolean sessionReady;
+	private String sessionProfile;
 	private boolean guideOverlaysActive;
 
 	private final Collection<String> configEvents = Arrays.asList("orderListBy", "filterListBy", "questDifficulty", "showCompletedQuests");
@@ -229,6 +230,7 @@ public class QuestWeaverPlugin extends Plugin
 		playerStateManager.emptyState();
 		playerStateManager.setUnknownInitialState();
 		sessionReady = false;
+		sessionProfile = null;
 	}
 
 	private void setGuideOverlays(boolean active)
@@ -260,9 +262,14 @@ public class QuestWeaverPlugin extends Plugin
 			.anyMatch(plugin -> "Quest Helper".equals(plugin.getName()) && pluginManager.isPluginEnabled(plugin));
 	}
 
-	public void suspendTripForManualGuide()
+	public boolean suspendTripForManualGuide()
 	{
-		trip.suspendForManualGuide();
+		return trip.suspendForManualGuide();
+	}
+
+	public void resumeTripAfterFailedGuide()
+	{
+		trip.resumeAfterFailedGuide();
 	}
 
 	@Subscribe
@@ -305,6 +312,7 @@ public class QuestWeaverPlugin extends Plugin
 			questManager.setupRequirements();
 			questManager.setupOnLogin();
 			sessionReady = true;
+			sessionProfile = configManager.getRSProfileKey();
 		}
 		boolean conflict = stockHelperEnabled();
 		if (conflict)
@@ -358,7 +366,9 @@ public class QuestWeaverPlugin extends Plugin
 	{
 		final GameState state = event.getGameState();
 
-		if (state != GameState.LOGGED_IN && state != GameState.LOADING)
+		// A world hop or a brief connection loss keeps the same character signed in.
+		if (state != GameState.LOGGED_IN && state != GameState.LOADING
+			&& state != GameState.HOPPING && state != GameState.CONNECTION_LOST)
 		{
 			resetSession();
 			SwingUtilities.invokeLater(() -> panel.refresh(Collections.emptyList(), true, new HashMap<>()));
@@ -369,7 +379,9 @@ public class QuestWeaverPlugin extends Plugin
 	private void onRuneScapeProfileChanged(RuneScapeProfileChanged ev)
 	{
 		clientThread.invoke(() -> {
-			if (running)
+			// The key can be briefly unset while changing worlds. Signing out resets the session separately.
+			String profile = configManager.getRSProfileKey();
+			if (running && profile != null && !profile.equals(sessionProfile))
 			{
 				resetSession();
 			}
@@ -395,11 +407,6 @@ public class QuestWeaverPlugin extends Plugin
 			&& client.getGameState() == GameState.LOGGED_IN)
 		{
 			questBankManager.clearBanks();
-		}
-
-		if (event.getVarbitId() == VarbitID.HC_MAIN)
-		{
-			panel.updateHardcoreWorldState(event.getValue() != 0);
 		}
 
 		QuestContainerManager.updateRunePouch(client, event.getVarbitId());

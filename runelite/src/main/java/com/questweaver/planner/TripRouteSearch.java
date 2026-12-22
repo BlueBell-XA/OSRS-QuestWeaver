@@ -19,6 +19,7 @@ final class TripRouteSearch
 	private CompletableFuture<Route> pending;
 	private AtomicBoolean cancelled;
 	private Route result;
+	private SearchInput resultInput;
 	private boolean failed;
 
 	TripRouteSearch(Executor executor)
@@ -30,7 +31,16 @@ final class TripRouteSearch
 	{
 		if (submitted == null || !submitted.canReuseAt(current, WALKING_MARGIN))
 		{
+			// Keep the last route on screen while a move or item change is recalculated. Quest progress invalidates it.
+			boolean keep = result != null && resultInput.hasSameCheckpoints(current);
+			var previousResult = result;
+			var previousInput = resultInput;
 			clear();
+			if (keep)
+			{
+				result = previousResult;
+				resultInput = previousInput;
+			}
 			submitted = current;
 			var token = new AtomicBoolean();
 			cancelled = token;
@@ -41,10 +51,13 @@ final class TripRouteSearch
 			try
 			{
 				result = pending.join();
+				resultInput = submitted;
 			}
 			catch (CompletionException e)
 			{
 				failed = true;
+				result = null;
+				resultInput = null;
 				log.warn("Unable to calculate QuestWeaver route", e.getCause());
 			}
 			pending = null;
@@ -74,6 +87,7 @@ final class TripRouteSearch
 		cancelled = null;
 		submitted = null;
 		result = null;
+		resultInput = null;
 		failed = false;
 	}
 }

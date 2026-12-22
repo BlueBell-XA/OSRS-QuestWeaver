@@ -26,24 +26,44 @@ package com.questhelper.panel;
 
 import static com.questweaver.planner.JusticiarTheme.*;
 
+import com.questhelper.QuestHelperConfig;
 import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestDetails;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import lombok.Getter;
+import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.QuestState;
 
 public class QuestSelectPanel extends JPanel
 {
+	private static final Icon PLAY = new Icon()
+	{
+		@Override public int getIconWidth() { return 12; }
+		@Override public int getIconHeight() { return 12; }
+
+		@Override
+		public void paintIcon(Component component, Graphics graphics, int x, int y)
+		{
+			Graphics2D g = (Graphics2D) graphics.create();
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g.setColor(BLUE);
+			g.fillPolygon(new int[]{x + 2, x + 11, x + 2}, new int[]{y + 1, y + 6, y + 11}, 3);
+			g.dispose();
+		}
+	};
+
 	@Getter
 	private final List<String> keywords = new ArrayList<>();
 
@@ -53,7 +73,7 @@ public class QuestSelectPanel extends JPanel
 	public QuestSelectPanel(QuestWeaverPlugin plugin, QuestHelperPanel sidebar, QuestHelper questHelper,
 		QuestState questState, boolean showMiniquestPrefix)
 	{
-		super(new BorderLayout(4, 0));
+		super(new BorderLayout(6, 2));
 		this.questHelper = questHelper;
 		keywords.addAll(questHelper.getQuest().getKeywords());
 
@@ -62,33 +82,53 @@ public class QuestSelectPanel extends JPanel
 		{
 			name = "MQ: " + name;
 		}
+		boolean finished = questState == QuestState.FINISHED;
+		boolean started = questState == QuestState.IN_PROGRESS;
 
 		setBackground(SURFACE);
-		setBorder(BorderFactory.createCompoundBorder(new LineBorder(STEEL, 1, true), new EmptyBorder(5, 6, 5, 6)));
-		JPanel info = column();
-		info.add(prose(name, TEXT, new Font(Font.DIALOG, Font.BOLD, 12)));
-		String state = questState == QuestState.FINISHED ? "Complete"
-			: questState == QuestState.IN_PROGRESS ? "In progress" : "Not started";
-		JLabel status = label(state, questState == QuestState.FINISHED ? GREEN : questState == QuestState.IN_PROGRESS
-			? GOLD : MUTED, false);
-		info.add(status);
-		add(info);
+		setBorder(BorderFactory.createCompoundBorder(new LineBorder(HEADER, 1, true),
+			BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(0, 3, 0, 0, finished ? GREEN : started ? GOLD : STEEL),
+				new EmptyBorder(5, 7, 4, 5))));
 
-		JPanel controls = column();
-		JButton start = button("Guide");
-		start.setToolTipText("Start " + name + " guidance");
+		JPanel title = new JPanel(new GridBagLayout());
+		title.setOpaque(false);
+		GridBagConstraints centred = new GridBagConstraints();
+		centred.weightx = 1;
+		centred.fill = GridBagConstraints.HORIZONTAL;
+		title.add(prose(name, TEXT, new Font(Font.DIALOG, Font.BOLD, 12)), centred);
+		add(title);
+
+		JButton start = button("");
+		start.setIcon(PLAY);
+		start.setBorder(new EmptyBorder(5, 6, 5, 6));
+		start.setToolTipText((started ? "Continue " : finished ? "Open the guide for " : "Start ") + name);
+		start.getAccessibleContext().setAccessibleName("Guide me through " + name);
 		start.addActionListener(event -> sidebar.setSelectedQuest(questHelper));
+		JPanel controls = new JPanel(new GridBagLayout());
+		controls.setOpaque(false);
 		controls.add(start);
 		add(controls, BorderLayout.EAST);
 
+		JPanel footer = column();
+		JPanel summary = new JPanel(new BorderLayout(4, 0));
+		summary.setOpaque(false);
+		summary.setAlignmentX(Component.LEFT_ALIGNMENT);
+		JLabel status = label(finished ? "Complete" : started ? "In progress" : "Not started",
+			finished ? GREEN : started ? GOLD : MUTED, false);
+		status.setFont(new Font(Font.DIALOG, Font.PLAIN, 11));
+		summary.add(status, BorderLayout.WEST);
+		JButton requirements = link("Requirements  ›");
+		requirements.setToolTipText("Check this quest's skill, item and combat requirements.");
+		summary.add(requirements, BorderLayout.EAST);
+		footer.add(summary);
 		JPanel details = column();
+		details.setAlignmentX(Component.LEFT_ALIGNMENT);
 		details.setVisible(false);
-		add(details, BorderLayout.SOUTH);
+		footer.add(details);
+		add(footer, BorderLayout.SOUTH);
 
 		// Initialise and read only on demand. Browsing leaves the active in-game guide alone.
-		JButton requirements = button("Requirements  ›");
-		requirements.setToolTipText("Check this quest's skill, item and combat requirements.");
-		info.add(requirements);
 		requirements.addActionListener(event -> {
 			boolean open = !details.isVisible();
 			details.setVisible(open);
@@ -100,44 +140,58 @@ public class QuestSelectPanel extends JPanel
 			details.removeAll();
 			details.add(prose("Reading requirements…"));
 			plugin.getClientThread().invokeLater(() -> {
-				if (plugin.getClient().getGameState() != GameState.LOGGED_IN)
+				Client client = plugin.getClient();
+				if (client.getGameState() != GameState.LOGGED_IN)
 				{
-					SwingUtilities.invokeLater(() -> showRequirements(details, List.of("Sign in to read requirements.")));
+					SwingUtilities.invokeLater(() -> showRequirements(details,
+						Map.of("", List.of(new Line("Sign in to read requirements.", MUTED)))));
 					return;
 				}
 				questHelper.initializeRequirements();
-				var lines = new ArrayList<String>();
-				append(lines, questHelper.getGeneralRequirements());
-				append(lines, questHelper.getItemRequirements());
-				if (questHelper.getCombatRequirements() != null)
-				{
-					lines.addAll(questHelper.getCombatRequirements());
-				}
-				SwingUtilities.invokeLater(() -> showRequirements(details, lines));
+				var groups = new LinkedHashMap<String, List<Line>>();
+				groups.put("Skills and quests", lines(questHelper.getGeneralRequirements(), client, plugin.getConfig()));
+				groups.put("Items", lines(questHelper.getItemRequirements(), client, plugin.getConfig()));
+				var enemies = questHelper.getCombatRequirements();
+				groups.put("Enemies to defeat", enemies == null ? List.of()
+					: enemies.stream().map(enemy -> new Line(enemy, TEXT)).collect(Collectors.toList()));
+				groups.values().removeIf(List::isEmpty);
+				SwingUtilities.invokeLater(() -> showRequirements(details, groups));
 			});
 		});
 	}
 
-	private static void append(List<String> lines, List<? extends Requirement> requirements)
+	@lombok.Value
+	private static class Line
 	{
-		if (requirements != null)
-		{
-			lines.addAll(requirements.stream().filter(Objects::nonNull).map(Requirement::getDisplayText)
-				.collect(Collectors.toList()));
-		}
+		String text;
+		Color colour;
 	}
 
-	private static void showRequirements(JPanel details, List<String> lines)
+	/** Uses the same met and unmet colours as the open guide. */
+	private static List<Line> lines(List<? extends Requirement> requirements, Client client, QuestHelperConfig config)
+	{
+		return requirements == null ? List.of() : requirements.stream().filter(Objects::nonNull)
+			.filter(requirement -> requirement.shouldDisplayText(client))
+			.map(requirement -> new Line(requirement.getDisplayText(), requirement.getColor(client, config)))
+			.collect(Collectors.toList());
+	}
+
+	private static void showRequirements(JPanel details, Map<String, List<Line>> groups)
 	{
 		details.removeAll();
-		if (lines.isEmpty())
+		if (groups.isEmpty())
 		{
-			details.add(prose("No requirements listed by Quest Helper."));
+			details.add(prose("This quest has no listed requirements."));
 		}
-		else
-		{
-			lines.forEach(line -> details.add(prose("• " + line)));
-		}
+		groups.forEach((heading, lines) -> {
+			if (!heading.isEmpty())
+			{
+				var title = prose(heading, MUTED, new Font(Font.DIALOG, Font.BOLD, 11));
+				title.setBorder(new EmptyBorder(4, 0, 1, 0));
+				details.add(title);
+			}
+			lines.forEach(line -> details.add(prose(line.getText(), line.getColour(), new Font(Font.DIALOG, Font.PLAIN, 12))));
+		});
 		details.revalidate();
 		details.repaint();
 	}

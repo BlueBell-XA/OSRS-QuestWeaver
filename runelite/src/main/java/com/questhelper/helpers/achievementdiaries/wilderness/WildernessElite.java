@@ -367,13 +367,14 @@ public class WildernessElite extends ComplexStateQuestHelper
 		crabSteps.setLockingStep(darkCrabTask);
 		allSteps.add(crabSteps);
 
-		PanelDetails chestSteps = new PanelDetails("Rogues' Castle Chest", Collections.singletonList(roguesChest));
+		PanelDetails chestSteps = new PanelDetails("Rogues' Castle Chest", Collections.singletonList(roguesChest),
+			new SkillRequirement(Skill.THIEVING, 84, true));
 		chestSteps.setDisplayCondition(notRoguesChest);
 		chestSteps.setLockingStep(roguesChestTask);
 		allSteps.add(chestSteps);
 
 		PanelDetails mageSteps = new PanelDetails("Spiritual Mage", Arrays.asList(moveToGodWars1, moveToGodWars2,
-			spiritMage), enterGodwars, combatGear, food, godEquip);
+			spiritMage), new SkillRequirement(Skill.SLAYER, 83, true), enterGodwars, combatGear, food, godEquip);
 		mageSteps.setDisplayCondition(notSpiritMage);
 		mageSteps.setLockingStep(spiritMageTask);
 		allSteps.add(mageSteps);

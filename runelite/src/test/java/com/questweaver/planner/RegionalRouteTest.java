@@ -4111,7 +4111,9 @@ class RegionalRouteTest
 		assertTrue(TripSupplies.regionalPack(funded, DS_LOZAR, otherBook).entries.stream().anyMatch(e -> e.getItemId() == ItemID.COINS));
 
 		when(client.getVarpValue(VarPlayerID.DRAGONQUEST)).thenReturn(8);
-		assertEquals(DS_SAIL, new RegionalRoute(client, funded, DS_SAIL.destination).extend(empty(), Set.of()).chains.get(0).get(0));
+		// Leaving Crandor without opening the shortcut unlocks it, so the ship is not needed again.
+		assertEquals(DS_VOLCANO, new RegionalRoute(client, funded, DS_SAIL.destination).extend(empty(), Set.of()).chains.get(0).get(0));
+		assertEquals(DS_SHORTCUT, new RegionalRoute(client, funded, DS_SHORTCUT.destination).extend(empty(), Set.of()).chains.get(0).get(0));
 		when(client.getVarpValue(VarPlayerID.DRAGONQUESTVAR)).thenReturn(1 << 6);
 		assertEquals(DS_VOLCANO, new RegionalRoute(client, funded, DS_SAIL.destination).extend(empty(), Set.of()).chains.get(0).get(0));
 		assertEquals(DS_ELVARG, new RegionalRoute(client, funded, DS_ELVARG.destination).extend(empty(), Set.of()).chains.get(0).get(0));
@@ -10095,7 +10097,7 @@ class RegionalRouteTest
 	void deviousMindsRepairsDegradedPouchesAndReplacesAnOrbBeforeReloading()
 	{
 		statuses.put(DEVIOUS_MINDS, 0);
-		when(client.getVarbitValue(VarbitID.DEVIOUS_MAIN)).thenReturn(40);
+		when(client.getVarbitValue(VarbitID.DEVIOUS_MAIN)).thenReturn(30);
 		var damaged = new TripSupplies.Snapshot(List.of(stack(ItemID.RCU_POUCH_LARGE_DEGRADE)), List.of(),
 			Optional.of(List.of()), true);
 		var region = new RegionalRoute(client, damaged, DEV_ORB.destination);
@@ -10133,6 +10135,18 @@ class RegionalRouteTest
 			List.of(), Optional.empty(), true);
 		var inside = new RegionalRoute(client, carried, DEV_EXIT.destination);
 		assertEquals(DEV_EXIT, inside.interiorStop(inside.extend(empty(), Set.of()).chains));
+	}
+
+	@Test
+	void deviousMindsSendsThePlayerToTheHighPriestAfterTheAltarCutscene()
+	{
+		statuses.put(DEVIOUS_MINDS, 0);
+		when(client.getVarbitValue(VarbitID.DEVIOUS_MAIN)).thenReturn(40);
+		var spent = new TripSupplies.Snapshot(List.of(stack(ItemID.RCU_POUCH_LARGE)), List.of(),
+			Optional.of(List.of()), true);
+		var plan = new RegionalRoute(client, spent, DEV_ALTAR.destination).extend(empty(), Set.of());
+		assertTrue(plan.chains.stream().anyMatch(chain -> chain.size() >= 3 && chain.subList(0, 3)
+			.equals(List.of(DEV_ALTAR, DEV_LEAVE, DEV_BODY))));
 	}
 
 	@Test

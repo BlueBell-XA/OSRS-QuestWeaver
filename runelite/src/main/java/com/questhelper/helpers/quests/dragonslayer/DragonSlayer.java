@@ -78,7 +78,7 @@ public class DragonSlayer extends BasicQuestHelper
 		killSkeleton, openYellowDoor, goDownSkeletonLadder, goDownLadderRoomLadder, goDownBasementEntryLadder, openBlueDoor, killZombie,
 		killMelzar, openMagntaDoor, killLesserDemon, openGreenDoor, openMelzarChest, goUpToDukeHoracio, getShield, talkToKlarense, boardShip1, boardShip2, boardShip3,
 		goDownShipLadder, repairShip, repairShip2, repairShip3, repairMap, talkToNed, boardShipToGo, talkToNedOnShip, enterCrandorHole, unlockShortcut,
-		returnThroughShortcut, enterElvargArea, goDownIntoKaramjaVolcano, repairShipAgainAndSail, killElvarg, finishQuest;
+		returnThroughShortcut, enterElvargArea, goDownIntoKaramjaVolcano, killElvarg, finishQuest;
 
 	//Zones
 	Zone dwarvenMines, melzarsMaze, melzarsBasement, ratRoom1, ratRoom2, ratRoom3, postRatRoom1, postRatRoom2, ghostRoom1, ghostRoom2,
@@ -172,13 +172,12 @@ public class DragonSlayer extends BasicQuestHelper
 		goToCrandor.addStep(onShipDeck, talkToNedOnShip);
 		steps.put(7, goToCrandor);
 
-		ConditionalStep killingElvarg = new ConditionalStep(this, repairShipAgainAndSail);
+		ConditionalStep killingElvarg = new ConditionalStep(this, goDownIntoKaramjaVolcano);
 		killingElvarg.addStep(inElvargArea, killElvarg);
 		killingElvarg.addStep(new Conditions(inCrandorUnderground, unlockedShortcut), enterElvargArea);
-		killingElvarg.addStep(new Conditions(inKaramjaVolcano, unlockedShortcut), returnThroughShortcut);
+		killingElvarg.addStep(inKaramjaVolcano, returnThroughShortcut);
 		killingElvarg.addStep(inCrandorUnderground, unlockShortcut);
 		killingElvarg.addStep(onCrandorSurface, enterCrandorHole);
-		killingElvarg.addStep(unlockedShortcut, goDownIntoKaramjaVolcano);
 
 		steps.put(8, killingElvarg);
 
@@ -460,8 +459,7 @@ public class DragonSlayer extends BasicQuestHelper
 
 		enterElvargArea = new ObjectStep(this, ObjectID.DRAGON_SLAYER_QIP_STALAGTITE_JUMP, new WorldPoint(2846, 9635, 0), "Enter Elvarg's area and kill her.", antidragonShieldEquipped);
 		goDownIntoKaramjaVolcano = new ObjectStep(this, ObjectID.VOLCANO_ENTRANCE, new WorldPoint(2857, 3169, 0), "Prepare to fight Elvarg again, and go to the Karamja volcano and enter it.", antidragonShieldEquipped, combatGear);
-		repairShipAgainAndSail = new DetailedQuestStep(this, "As you did not unlock the shortcut, you will need to repair your ship again and sail to Crandor.", planks3, nails90, hammer);
-		enterElvargArea.addSubSteps(goDownIntoKaramjaVolcano, repairShipAgainAndSail);
+		enterElvargArea.addSubSteps(goDownIntoKaramjaVolcano);
 
 		killElvarg = new NpcStep(this, NpcID.ELVARG_ALIVE, new WorldPoint(2855, 9637, 0), "Kill Elvarg.");
 

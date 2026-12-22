@@ -509,6 +509,12 @@ public class TheFremennikExiles extends BasicQuestHelper
 	}
 
 	@Override
+	public List<Requirement> getGeneralRecommended()
+	{
+		return List.of(new SkillRequirement(Skill.MINING, 60, true, "60 Mining to mine the lunar ore yourself"));
+	}
+
+	@Override
 	public List<ItemRequirement> getItemRecommended()
 	{
 		return Arrays.asList(food, rellekkaTeleport, restorePot);

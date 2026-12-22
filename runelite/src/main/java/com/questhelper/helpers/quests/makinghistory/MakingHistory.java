@@ -103,7 +103,7 @@ public class MakingHistory extends BasicQuestHelper
 		steps.put(0, talkToJorral);
 
 		keySteps = new ConditionalStep(this, talkToSilverMerchant);
-		keySteps.addStep(chest, openChest);
+		keySteps.addStep(chest.alsoCheckBank(), openChest);
 		keySteps.addStep(gotKey, dig);
 		keySteps.setLockingCondition(finishedKey);
 
@@ -236,7 +236,7 @@ public class MakingHistory extends BasicQuestHelper
 		handedInEverything = new Conditions(handedInJournal, handedInScroll, talkedToDron);
 		finishedFrem = talkedToDron;
 		finishedGhost = new Conditions(LogicType.OR, handedInScroll, gotScroll);
-		finishedKey = new Conditions(LogicType.OR, handedInJournal, journal);
+		finishedKey = new Conditions(LogicType.OR, handedInJournal, journal.alsoCheckBank());
 	}
 
 	public void setupSteps()
@@ -339,7 +339,7 @@ public class MakingHistory extends BasicQuestHelper
 		PanelDetails ghostPanel = new PanelDetails("Find the scroll", Arrays.asList(talkToDroalak, talkToMelina, returnToDroalak), saphAmulet, ghostSpeakAmulet, portPhasmatysEntry);
 		ghostPanel.setLockingStep(ghostSteps);
 
-		PanelDetails finishingPanel = new PanelDetails("Finishing off", Arrays.asList(returnToJorral, talkToLathas, finishQuest));
+		PanelDetails finishingPanel = new PanelDetails("Finishing off", Arrays.asList(returnToJorral, talkToLathas, finishQuest), scroll, journal);
 
 		allSteps.add(chestPanel);
 		allSteps.add(fremPanel);

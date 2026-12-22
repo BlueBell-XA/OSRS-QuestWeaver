@@ -26,10 +26,13 @@
 package com.questhelper.config;
 
 import com.questhelper.QuestHelperConfig;
+import com.questhelper.helpers.achievementdiaries.lumbridgeanddraynor.LumbridgeElite;
+import com.questhelper.questhelpers.QuestDetails;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
+import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 
 import java.util.Arrays;
@@ -53,10 +56,17 @@ public class SkillFiltering
 		{
 			return false;
 		}
+		// The quest cape task needs every quest, which isn't listed as individual quest requirements.
+		if (questHelper instanceof LumbridgeElite && !everyQuestPassesSkillFilter())
+		{
+			return false;
+		}
 		List<QuestRequirement> questRequirements = questHelper.getGeneralRequirements() != null
 			? questHelper.getGeneralRequirements().stream()
 			.filter(QuestRequirement.class::isInstance)
 			.map(QuestRequirement.class::cast)
+			// A quest you only need to start can be left unfinished, so its rewards don't matter.
+			.filter(requirement -> requirement.getRequiredState() != QuestState.IN_PROGRESS)
 			.collect(Collectors.toList())
 			: Collections.emptyList();
 
@@ -71,6 +81,14 @@ public class SkillFiltering
 				.map(QuestHelperQuest::getQuestHelper)
 				.allMatch(SkillFiltering::passesSkillFilter);
 		}
+	}
+
+	private static boolean everyQuestPassesSkillFilter()
+	{
+		return Arrays.stream(QuestHelperQuest.values())
+			.filter(quest -> quest.getQuestType() == QuestDetails.Type.F2P || quest.getQuestType() == QuestDetails.Type.P2P)
+			.map(QuestHelperQuest::getQuestHelper)
+			.allMatch(SkillFiltering::questPassesSkillFilter);
 	}
 
 	public static boolean questPassesSkillFilter(QuestHelper questHelper)

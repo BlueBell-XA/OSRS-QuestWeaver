@@ -201,7 +201,8 @@ public class MerlinsCrystal extends BasicQuestHelper
 		morganNearby = new NpcCondition(NpcID.MORGAN_LE_FAYE);
 		clearedHive = new ObjectCondition(ObjectID.BEEHIVE);
 		beggarNearby = new NpcCondition(NpcID.LAKE_BEGGAR);
-		talkedToLady = new Conditions(true, new DialogRequirement(questHelperPlugin.getPlayerStateManager().getPlayerName(), "Ok. That seems easy enough.", false));
+		talkedToLady = new Conditions(true, LogicType.OR, new DialogRequirement("Ok. That seems easy enough.", "travel to Port Sarim"),
+			new ZoneRequirement(new Zone(new WorldPoint(3013, 3243, 0), new WorldPoint(3020, 3251, 1))));
 		hasReadSpell = new Conditions(true, LogicType.AND, WidgetTextRequirement.messageBox("You find a small inscription"));
 		thrantaxNearby = new NpcCondition(NpcID.THRANTAX);
 	}
@@ -222,7 +223,7 @@ public class MerlinsCrystal extends BasicQuestHelper
 
 		goBackDownStairsCamelot = new ObjectStep(this, ObjectID.KR_CAM_WOODENSTAIRSTOP, new WorldPoint(2751, 3512, 1), "Hide in Arhein's crate behind the Candle Maker's shop in Catherby.");
 
-		hideInArheinCrate = new ObjectStep(this, ObjectID.MERLINCRATE_EMPTY, new WorldPoint(2801, 3442, 0), "Hide in Arhein's crate behind the Candle Maker's shop in Catherby.");
+		hideInArheinCrate = new ObjectStep(this, ObjectID.MERLINCRATE_EMPTY, new WorldPoint(2801, 3442, 0), "Hide in Arhein's crate behind the Candle Maker's shop in Catherby. If you still need a bucket of wax, first pick up the insect repellent in the house just north of the bank.");
 		hideInArheinCrate.addSubSteps(goBackDownStairsCamelot);
 		hideInArheinCrate.addDialogStep("Yes.");
 

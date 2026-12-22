@@ -298,8 +298,12 @@ public class BelowIceMountain extends BasicQuestHelper
 		steps.put(10, recruitment);
 		steps.put(15, recruitment);
 
-		steps.put(20, goToDungeon);
-		steps.put(25, goToDungeon);
+		// The quest can move on while Checkal still has to be shown the flex
+		var headToDungeon = new ConditionalStep(this, goToDungeon);
+		headToDungeon.addStep(needFlex, talkToAtlas);
+		headToDungeon.addStep(haveFlex, flexCheckal);
+		steps.put(20, headToDungeon);
+		steps.put(25, headToDungeon);
 		steps.put(30, reenterDungeon);
 
 		var guardian = new ConditionalStep(this, reenterDungeon);

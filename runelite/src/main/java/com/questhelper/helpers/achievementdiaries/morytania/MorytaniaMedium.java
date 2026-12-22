@@ -341,7 +341,7 @@ public class MorytaniaMedium extends ComplexStateQuestHelper
 	{
 		List<Requirement> reqs = new ArrayList<>();
 		reqs.add(new SkillRequirement(Skill.AGILITY, 40, true));
-		reqs.add(new SkillRequirement(Skill.COOKING, 40, false));
+		reqs.add(new SkillRequirement(Skill.COOKING, 40, true));
 		reqs.add(new SkillRequirement(Skill.HERBLORE, 22, true));
 		reqs.add(new SkillRequirement(Skill.HUNTER, 29, true));
 		reqs.add(new SkillRequirement(Skill.SLAYER, 42, true));
@@ -450,7 +450,7 @@ public class MorytaniaMedium extends ComplexStateQuestHelper
 		allSteps.add(feverSteps);
 
 		PanelDetails troubleSteps = new PanelDetails("Trouble Brewing", Arrays.asList(moveToCapt, moveToMos, troubleBrewing),
-			new SkillRequirement(Skill.COOKING, 40, false), cabinFever);
+			new SkillRequirement(Skill.COOKING, 40, true), cabinFever);
 		troubleSteps.setDisplayCondition(notTroubleBrewing);
 		troubleSteps.setLockingStep(troubleBrewingTask);
 		allSteps.add(troubleSteps);

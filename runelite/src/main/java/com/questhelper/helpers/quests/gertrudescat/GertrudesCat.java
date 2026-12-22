@@ -120,6 +120,7 @@ public class GertrudesCat extends BasicQuestHelper
 
 		sardineHighlighted = new ItemRequirement("Raw Sardine", ItemID.RAW_SARDINE).highlighted().hideConditioned(hasGivenFluffsMilkAndSardine);
 
+		sardineHighlighted.setTooltip("If you can't fish one, you can buy one from Gerrant's Fishy Business in Port Sarim.");
 		seasonedSardine = new ItemRequirement("Seasoned Sardine", ItemID.SEASONED_SARDINE).hideConditioned(hasGivenFluffsMilkAndSardine);
 		seasonedSardine.setTooltip("Can be created by using a sardine on Doogle leaves(South of Gertrudes House)");
 		seasonedSardineHighlighted = seasonedSardine.highlighted();

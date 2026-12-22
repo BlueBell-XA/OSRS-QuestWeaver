@@ -168,6 +168,9 @@ public class IcthlarinsLittleHelper extends BasicQuestHelper
 		prepareItems.addStep(new Conditions(inSoph, talkedToEmbalmer, givenOrHaveLinen), fillBucketWithWater);
 		prepareItems.addStep(new Conditions(inSoph, talkedToEmbalmer), buyLinen);
 		prepareItems.addStep(new Conditions(inSoph), talkToEmbalmer);
+		// The lake is outside the city, so keep pointing at it once the player has left to fill their bucket.
+		prepareItems.addStep(new Conditions(talkedToEmbalmer, givenOrHaveLinen, bucket,
+			new Conditions(LogicType.NOR, givenOrHaveSalt), new Conditions(LogicType.NOR, bucketOfSaltwater)), fillBucketWithWater);
 
 		steps.put(15, prepareItems);
 
@@ -341,7 +344,7 @@ public class IcthlarinsLittleHelper extends BasicQuestHelper
 		pickUpHetJar = new ObjectStep(this, ObjectID.ICS_LITTLE_POT_LIVER_MULTI, new WorldPoint(3286, 9194, 0), "Attempt to pick up the Het Canopic Jar, and kill Apparition (level 81) when they appear. They will attack with melee.");
 
 		pickUpAnyJar = new ObjectStep(this, ObjectID.ICS_LITTLE_POT_LIVER_MULTI, "Try picking up the canopic jars in the north " +
-			"west room until a level 75-81 enemy spawns. Kill them. You can safespot them on the central table.");
+			"west room until a level 75-81 enemy spawns. Kill them.");
 		pickUpAnyJar.addAlternateObjects(ObjectID.ICS_LITTLE_POT_LUNGS_MULTI, ObjectID.ICS_LITTLE_POT_STOMACH_MULTI, ObjectID.ICS_LITTLE_POT_INTESTINES_MULTI);
 		pickUpAnyJar.addSubSteps(pickUpCrondisJar, pickUpScarabasJar, pickUpApmekenJar, pickUpHetJar);
 

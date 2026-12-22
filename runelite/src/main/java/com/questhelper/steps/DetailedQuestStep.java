@@ -1119,7 +1119,9 @@ public class DetailedQuestStep extends QuestStep
 		{
 			addNpcToListGivenMatchingID(npc, this::npcPassesChecks, npcs);
 		}
-		var playerWorldView = client.getLocalPlayer().getWorldView();
+		var localPlayer = client.getLocalPlayer();
+		if (localPlayer == null) return;
+		var playerWorldView = localPlayer.getWorldView();
 		if (playerWorldView == null || playerWorldView.npcs() == null) return;
 		for (NPC npc : playerWorldView.npcs())
 		{

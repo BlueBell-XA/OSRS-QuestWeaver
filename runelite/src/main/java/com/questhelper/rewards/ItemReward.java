@@ -24,12 +24,17 @@
  */
 package com.questhelper.rewards;
 
+import lombok.Getter;
+import net.runelite.client.util.QuantityFormatter;
+
 import javax.annotation.Nonnull;
 
 public class ItemReward implements Reward
 {
 	private final String name;
+	@Getter
 	private final int itemID;
+	@Getter
 	private final int quantity;
 
 	public ItemReward(String name, int itemID, int quantity)
@@ -65,7 +70,7 @@ public class ItemReward implements Reward
 		String text = "";
 		if (quantity > 1)
 		{
-			text = quantity + " x ";
+			text = QuantityFormatter.formatNumber(quantity) + " × ";
 		}
 		text += getName();
 		return text;

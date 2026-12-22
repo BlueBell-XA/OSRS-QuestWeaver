@@ -456,7 +456,7 @@ class LumbridgeGuideTest extends MockedTest
 		QuestContainerManager.clear();
 		try
 		{
-			when(client.getVarbitValue(VarbitID.DEVIOUS_MAIN)).thenReturn(40);
+			when(client.getVarbitValue(VarbitID.DEVIOUS_MAIN)).thenReturn(30);
 			manager.startTripQuest(helper);
 			assertTrue(String.join(" ", activeStep(helper).getText()).contains("replacement orb"));
 

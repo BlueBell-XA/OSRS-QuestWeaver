@@ -76,6 +76,23 @@ public enum TeleportCollections
 
 				return new ItemRequirements(LogicType.OR, "Teleport to Falador. Falador teleport tablet/spell", faladorTele, faladorRunes);
 			}
+		},
+	CIVITAS_ILLA_FORTIS_TELEPORT()
+		{
+			@Override
+			public ItemRequirement getItemRequirement()
+			{
+				TeleportItemRequirement fortisTele = new TeleportItemRequirement("Civitas illa Fortis teleport tablet",
+					ItemID.POH_TABLET_FORTISTELEPORT);
+
+				ItemRequirement fortisRunes = new ItemRequirements("Civitas illa Fortis teleport runes",
+					new ItemRequirement("Law rune", ItemID.LAWRUNE, 2),
+					new ItemRequirement("Earth rune", ItemID.EARTHRUNE, 1),
+					new ItemRequirement("Fire rune", ItemID.FIRERUNE, 1)
+				);
+
+				return new ItemRequirements(LogicType.OR, "Civitas illa Fortis teleport tablet/spell", fortisTele, fortisRunes);
+			}
 		};
 
 	public abstract ItemRequirement getItemRequirement();

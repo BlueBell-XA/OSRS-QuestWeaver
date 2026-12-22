@@ -427,7 +427,7 @@ public class RagAndBoneManII extends BasicQuestHelper
 			"Kill Moss Giants near the entrance.", true);
 		((NpcStep) killMossGiant).addAlternateNpcs(NpcID.MOSSGIANT2, NpcID.MOSSGIANT3,
 			NpcID.MOSSGIANT4);
-		killCaveGoblin = new NpcStep(this, NpcID.DORGESH_MALE_1, new WorldPoint(3248, 9574, 0),
+		killCaveGoblin = new NpcStep(this, NpcID.CAVE_GOBLIN, new WorldPoint(3248, 9574, 0),
 			"Kill Cave Goblins in the east of the Lumbridge Caves. Run between the marked tiles to avoid the Wall " +
 				"Beasts.", true);
 		((NpcStep) killCaveGoblin).addAlternateNpcs(NpcID.CAVE_GOBLIN2, NpcID.CAVE_GOBLIN3,

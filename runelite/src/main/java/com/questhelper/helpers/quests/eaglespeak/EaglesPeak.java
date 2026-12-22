@@ -27,6 +27,7 @@ package com.questhelper.helpers.quests.eaglespeak;
 import com.questhelper.requirements.AbstractRequirement;
 import net.runelite.api.Client;
 import com.questhelper.collections.ItemCollections;
+import com.questhelper.collections.TeleportCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.requirements.Requirement;
@@ -239,8 +240,8 @@ public class EaglesPeak extends BasicQuestHelper
 		bronzeFeather = new ItemRequirement("Bronze feather", ItemID.EAGLEPEAK_CRYSTAL_FEATHER3);
 		silverFeather = new ItemRequirement("Silver feather", ItemID.EAGLEPEAK_CRYSTAL_FEATHER2);
 		goldFeather = new ItemRequirement("Golden feather", ItemID.EAGLEPEAK_CRYSTAL_FEATHER1);
-		varrockTeleport = new ItemRequirement("Varrock teleport", ItemID.POH_TABLET_VARROCKTELEPORT);
-		ardougneTeleport = new ItemRequirement("Ardougne teleport", ItemID.POH_TABLET_ARDOUGNETELEPORT);
+		varrockTeleport = TeleportCollections.VARROCK_TELEPORT.getItemRequirement();
+		ardougneTeleport = TeleportCollections.ARDOUGNE_TELEPORT.getItemRequirement();
 		eaglesPeakTeleport = new ItemRequirement("Teleport to Eagle's Peak. Fairy ring (AKQ), Necklace of passage (The Outpost [2])",
 			ItemCollections.FAIRY_STAFF).isNotConsumed();
 		eaglesPeakTeleport.addAlternates(ItemCollections.NECKLACE_OF_PASSAGES);

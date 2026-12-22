@@ -14,6 +14,7 @@ import com.questhelper.questhelpers.QuestHelper;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
@@ -329,7 +330,7 @@ class ReplayTest
 		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.SPADE, 1)});
 		var store = new LocalTripStore(Filepath.Unchecked.getRooted(directory));
 		var prefs = new TripPreferences();
-		prefs.useSlayerLamp = true;
+		prefs.preferredRewardSkills = Set.of(Skill.SLAYER);
 		store.save("treasure-fixture", prefs);
 		int[] status = {0};
 		int[] stack = {0};
@@ -342,13 +343,14 @@ class ReplayTest
 		int progress = com.questhelper.questinfo.QuestVarbits.QUEST_X_MARKS_THE_SPOT.getId();
 		when(client.getVarbitValue(progress)).thenReturn(5);
 		when(client.getSkillExperience(Skill.SLAYER)).thenReturn(1_000);
+		when(client.getRealSkillLevel(Skill.SLAYER)).thenReturn(9);
 		var manager = mock(QuestManager.class);
 		var controller = new TripController(client, mock(ClientThread.class), config, manager, store);
 		controller.tick(false);
 		var digging = sidebarModel(controller);
 		assertEquals(LumbridgeTrip.Stop.DIG_AT_MARKET.location, digging.getCurrent().getLocation());
 		verify(manager).startTripQuest(X_MARKS_THE_SPOT.getQuestHelper());
-		assertEquals(1_300, digging.getForecast().projected);
+		assertTrue(digging.getRewards().getReady().isEmpty());
 
 		when(client.getVarbitValue(progress)).thenReturn(6);
 		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.SPADE, 1), new Item(ItemID.CLUEQUEST_CASKET, 1)});
@@ -357,17 +359,22 @@ class ReplayTest
 		status[0] = 2;
 		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.CLUEQUEST_LAMP, 1)});
 		controller.tick(false);
-		var holding = sidebarModel(controller).getForecast();
-		assertEquals(1_000, holding.confirmed);
-		assertEquals(1_300, holding.projected);
+		var holding = sidebarModel(controller).getRewards();
+		assertEquals(1, holding.getReady().size());
+		assertEquals(Map.of(Skill.SLAYER, 1), holding.getReady().get(0).getSkills());
+		var slayer = holding.getNeeds().get(0);
+		assertEquals(Skill.SLAYER, slayer.getSkill());
+		assertEquals(THE_PATH_OF_GLOUPHRIE, slayer.getQuest());
+		assertEquals(1_000, slayer.getXp());
+		assertEquals(slayer.targetXp() - 1_300, slayer.getTrainingXp());
 
 		when(inventory.getItems()).thenReturn(new Item[0]);
 		when(client.getSkillExperience(Skill.SLAYER)).thenReturn(1_300);
 		controller.tick(false);
-		var spent = sidebarModel(controller).getForecast();
-		assertEquals(1_300, spent.confirmed);
-		assertEquals(1_300, spent.projected);
-		assertTrue(spent.order.isEmpty());
+		var spent = sidebarModel(controller).getRewards();
+		assertTrue(spent.getReady().isEmpty());
+		assertEquals(1_300, spent.getNeeds().get(0).getXp());
+		assertEquals(slayer.getTrainingXp(), spent.getNeeds().get(0).getTrainingXp());
 	}
 
 	@Test
@@ -379,7 +386,6 @@ class ReplayTest
 		a.active = true;
 		a.skipped.addAll(List.of(LumbridgeTrip.Stop.HELP_FRED, LumbridgeTrip.Stop.GET_NOTES));
 		a.cookDeliveries = TripSupplies.MILK_DELIVERED;
-		a.useSlayerLamp = true;
 		a.preferredRewardSkills = Set.of(Skill.AGILITY, Skill.HERBLORE);
 		store.save("fixture-a", a);
 

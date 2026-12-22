@@ -248,7 +248,7 @@ public class CurrentAffairs extends BasicQuestHelper
 		giveArheimNews.addDialogStep("The by-law has been changed!");
 
 		// TODO: We might be able to check if the duck is in the cargo hold and only recommend that?
-		getDuck = new NpcStep(this, NpcID.ARHEIN, new WorldPoint(2803, 3430, 0), "Get a new duck from Arhein on the Catherby docks, or from your ship's cargo hold.", true);
+		getDuck = new NpcStep(this, NpcID.ARHEIN, new WorldPoint(2803, 3430, 0), "If you've already released your duck, sail back to it: it stops south-west of Entrana. Otherwise, take one from your ship's cargo hold or get a new one from Arhein on the Catherby docks.", true);
 		getDuck.addDialogStep("About that duck...");
 
 		boardShip = new BoardShipStep(this, hasDuck);

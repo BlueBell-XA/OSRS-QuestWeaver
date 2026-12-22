@@ -115,7 +115,7 @@ public class TheRibbitingTaleOfALilyPadLabourDispute extends BasicQuestHelper
 		int[] SUE_AND_GARY = new int[]{NpcID.FROG_QUEST_SUE_NAMED, NpcID.FROG_QUEST_GARY_NAMED};
 		int[] DAVE_AND_JANE = new int[]{NpcID.FROG_QUEST_JANE_NAMED, NpcID.FROG_QUEST_DAVE_NAMED};
 		talkToMarcellus = new NpcStep(this, NpcID.FROG_QUEST_MARCELLUS_NORMAL, new WorldPoint(1683, 2973, 0),
-			"Talk to Marcellus near the Locus Oasis south of Civitas illa Fortis. AJP Fairy ring is fastest.");
+			"Talk to Marcellus near the Locus Oasis south of Civitas illa Fortis. Fairy ring AJP is fastest, but if you've never been to Varlamore you must first travel there with Regulus Cento outside Varrock's east gate.");
 		talkToMarcellus.addDialogStep("Yes.");
 		talkToBlueFrogs = new NpcStep(this, NpcID.FROG_QUEST_GARY_UNNAMED, new WorldPoint(1694, 2996, 0),
 			"Talk to the blue frogs in the north-east of the oasis.");

@@ -126,7 +126,8 @@ public class RFDAwowogei extends BasicQuestHelper
 		cookedSnakeHighlighted.setHighlightInInventory(true);
 
 		mAmulet = new ItemRequirement("M'speak amulet", ItemID.MM_AMULET_OF_MONKEY_SPEAK, 1, true);
-		gorillaGreegree = new ItemRequirement("Gorilla greegree", ItemID.MM_MONKEY_GREEGREE_FOR_NORMAL_GORILLA, 1, true).isNotConsumed();
+		gorillaGreegree = new ItemRequirement("Gorilla greegree (bearded or not)", ItemID.MM_MONKEY_GREEGREE_FOR_NORMAL_GORILLA, 1, true).isNotConsumed();
+		gorillaGreegree.addAlternates(ItemID.MM_MONKEY_GREEGREE_FOR_BEARDED_GORILLA);
 		gorillaGreegree.addAlternates(ItemID.MM_MONKEY_GREEGREE_FOR_ANCIENT_MONKEY_SKULL, ItemID.MM_MONKEY_GREEGREE_FOR_BEARDED_GORILLA);
 		gorillaGreegree.setTooltip("Kill a gorilla in the monkey temple for their bones, and make a greegree from them");
 		ninjaGreegree = new ItemRequirement("Ninja greegree", ItemID.MM_MONKEY_GREEGREE_FOR_SMALL_NINJA_MONKEY, 1, true).isNotConsumed();
@@ -224,7 +225,7 @@ public class RFDAwowogei extends BasicQuestHelper
 		leaveSnakeHole = new ObjectStep(this, ObjectID._100_ILM_LIGHT_STREAMING_WITH_ROPE, new WorldPoint(3024, 5489, 0), "Leave the hole.");
 		returnToApeAtoll = new NpcStep(this, NpcID.MM_LUMDO_2OPS, new WorldPoint(2892, 2723, 0), "Travel back to Ape Atoll with Lumdo.");
 
-		useRopeOnTree = new ObjectStep(this, ObjectID._100_ILM_BANANA_TREE_MULTILOC, new WorldPoint(2697, 2786, 0), "Use a rope on the red banana tree on the north west of Ape Atoll as a gorilla.", gorillaGreegree, ropeHighlighted);
+		useRopeOnTree = new ObjectStep(this, ObjectID._100_ILM_BANANA_TREE_MULTILOC, new WorldPoint(2697, 2786, 0), "Use a rope on the red banana tree on the north west of Ape Atoll as a gorilla. Consider picking a spare in case you burn the snake.", gorillaGreegree, ropeHighlighted);
 		useRopeOnTree.addIcon(ItemID.ROPE);
 
 		enterNutHole = new ObjectStep(this, ObjectID._100_ILM_VINE_HOLE, new WorldPoint(2758, 2729, 0), "Go around the monkey agility course until you reach a hole, and go down it.", ninjaGreegree);
@@ -241,8 +242,8 @@ public class RFDAwowogei extends BasicQuestHelper
 		cookSnake = new ObjectStep(this, ObjectID._100_ILM_LONG_HOT_ROCK_MULTI, new WorldPoint(3056, 5485, 0), "Go across the hot rocks with the zombie greegree equipped. Cook the stuffed snake on the rock at the end of the room.", zombieGreegree, rawStuffedSnakeHighlighted);
 		cookSnake.addIcon(ItemID.HUNDRED_ILM_CORRECTLY_STUFFED_SNAKE);
 
-		enterDiningRoomAgain = new ObjectStep(this, ObjectID.HUNDRED_LUMBRIDGE_DOOR, new WorldPoint(3207, 3217, 0), "Go give the snake to Awowogei to finish the quest.", cookedSnake);
-		useSnakeOnAwowogei = new ObjectStep(this, ObjectID.HUNDRED_MONKEY_BASE, new WorldPoint(1865, 5319, 0), "Give the snake to Awowogei to finish the quest.", cookedSnakeHighlighted);
+		enterDiningRoomAgain = new ObjectStep(this, ObjectID.HUNDRED_LUMBRIDGE_DOOR, new WorldPoint(3207, 3217, 0), "Go give the snake to Awowogei to finish the quest.", cookedSnake, mAmulet);
+		useSnakeOnAwowogei = new ObjectStep(this, ObjectID.HUNDRED_MONKEY_BASE, new WorldPoint(1865, 5319, 0), "Give the snake to Awowogei to finish the quest.", cookedSnakeHighlighted, mAmulet);
 		useSnakeOnAwowogei.addIcon(ItemID.HUNDRED_ILM_COOKED_STUFFED_SNAKE);
 		useSnakeOnAwowogei.addSubSteps(enterDiningRoomAgain);
 	}

@@ -1978,6 +1978,9 @@ final class RegionalRoute
 		for (Skill skill : List.of(AGILITY, COOKING, CRAFTING, FARMING, FLETCHING, HERBLORE, RANGED, SMITHING, WOODCUTTING))
 		{
 			currentLevels.put(skill, client.getBoostedSkillLevel(skill));
+			// Checkpoint gates compare base levels and XP after a boosted level falls short.
+			levels.computeIfAbsent(skill, client::getRealSkillLevel);
+			xp.computeIfAbsent(skill, client::getSkillExperience);
 		}
 		if (members && !finished(BIG_CHOMPY_BIRD_HUNTING))
 		{
@@ -2496,6 +2499,12 @@ final class RegionalRoute
 	boolean finished(QuestHelperQuest quest)
 	{
 		return states.get(quest) == FINISHED;
+	}
+
+	/** The state read for this route, or null when the route does not cover the quest. */
+	QuestState observedState(QuestHelperQuest quest)
+	{
+		return states.get(quest);
 	}
 
 	boolean needsDesertPass(Stop stop)

@@ -55,6 +55,8 @@ import net.runelite.api.gameval.VarbitID;
 
 import java.util.*;
 
+import static com.questhelper.requirements.util.LogicHelper.and;
+
 @Slf4j
 public class SleepingGiants extends BasicQuestHelper
 {
@@ -94,6 +96,11 @@ public class SleepingGiants extends BasicQuestHelper
 	{
 		initializeRequirements();
 		setupConditions();
+		// These are used up by the repairs, so stop listing them once the repairs are done.
+		var repairsDone = and(polishingStoneFixed, grindstoneFixed, hammerFixed);
+		oakLogs.setConditionToHide(repairsDone);
+		wool.setConditionToHide(repairsDone);
+		nails.setConditionToHide(repairsDone);
 		setupSteps();
 
 		Map<Integer, QuestStep> steps = new HashMap<>();
@@ -181,7 +188,7 @@ public class SleepingGiants extends BasicQuestHelper
 		nails.setQuantity(10);
 
 		hammer = new ItemRequirement("Hammer", ItemID.HAMMER);
-		hammer.addAlternates(ItemID.IMCANDO_HAMMER);
+		hammer.addAlternates(ItemID.IMCANDO_HAMMER, ItemID.IMCANDO_HAMMER_OFFHAND);
 		hammer.canBeObtainedDuringQuest();
 		hammer.setTooltip("Imcando hammer also works");
 

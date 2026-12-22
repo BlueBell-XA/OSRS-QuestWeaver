@@ -65,7 +65,7 @@ public class LunarDiplomacy extends BasicQuestHelper
 		specialVialHighlighted, waterVial, guam, marrentill, pestle, airTalisman, waterTalisman, earthTalisman, fireTalisman,
 		dramenStaff, dramenStaffHighlighted, lunarStaffP1, lunarStaffP1Highlighted, lunarStaffP2, lunarStaffP2Highlighted, lunarStaffP3,
 		lunarStaffP3Highlighted, lunarStaff, pickaxe, hammer, needle, thread, costumeNeedle, threadNeedle, threadNeedleOrCostumeNeedle,
-		coins400, spade, lunarOre, lunarBar, tiara, helm, amulet, ring, cape, torso, gloves, boots, legs, suqahHide4, kindling, helmEquipped,
+		coins400, spade, lunarOre, lunarBar, tiara, helm, amulet, ring, cape, torso, gloves, boots, legs, suqahHide4, suqahHide, suqahLeather, kindling, helmEquipped,
 		bodyEquipped, legsEquipped, bootsEquipped, glovesEquipped, cloakEquipped, amuletEquipped, ringEquipped, lunarStaffEquipped, soakedKindling,
 		sleepPotionHighlighted, soakedKindlingHighlighted, sealOfPassageEquipped;
 
@@ -91,7 +91,7 @@ public class LunarDiplomacy extends BasicQuestHelper
 		enterChickenHouse, talkToYaga, leaveChickenHouse, fillVial, addGuam, addMarrentil, addGuamToMarrentill, grindTooth, pickUpTooth,
 		addToothToPotion, bringPotionToOneiromancer, enterFireAltar, enterWaterAltar, enterAirAltar, enterEarthAltar, useOnEarth, useOnFire,
 		useOnAir, useOnWater, talkToOneiromancerWithStaff, enterMine, smeltBar, makeHelmet, talkToPauline, talkToMeteora, talkToSelene,
-		returnTiaraToMeteora, digForRing, makeClothes, bringItemsToOneiromancer, talkToRimae, pickUpTiara, useVialOnKindling, lightBrazier,
+		returnTiaraToMeteora, digForRing, makeClothes, craftClothes, bringItemsToOneiromancer, talkToRimae, pickUpTiara, useVialOnKindling, lightBrazier,
 		useKindlingOnBrazier, talkToEthereal, goToChance, goToMimic, goToRace, goToTrees, goToMemory, goToNumbers, talkWithEtherealToFight, leaveLecturn, finishQuest;
 
 	QuestStep doMemoryChallenge, startTreeChallenge, doRaceChallenge, startNumber, startRace, doTreeChallenge, doNumberChallenge, doMimicChallenge, doChanceChallenge;;
@@ -476,6 +476,8 @@ public class LunarDiplomacy extends BasicQuestHelper
 		ringEquipped = new ItemRequirement("Lunar ring", ItemID.LUNAR_RING, 1, true);
 		lunarStaffEquipped = new ItemRequirement("Lunar staff", ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF, 1, true);
 
+		suqahHide = new ItemRequirement("Suqah hide", ItemID.SUQKA_HIDE_UNTANNED);
+		suqahLeather = new ItemRequirement("Suqah leather", ItemID.SUQKA_HIDE);
 		suqahHide4 = new ItemRequirement("Suqah hide", ItemID.SUQKA_HIDE_UNTANNED, 4);
 		suqahHide4.addAlternates(ItemID.SUQKA_HIDE, ItemID.LUNAR_BOOTS, ItemID.LUNAR_LEGS, ItemID.LUNAR_GLOVES, ItemID.LUNAR_TORSO);
 	}
@@ -777,6 +779,10 @@ public class LunarDiplomacy extends BasicQuestHelper
 			"Have Rimae in the east of Lunar Isle's town tan 4 suqah hides, and craft them into the torso, gloves, boots and legs.", sealOfPassage, suqahHide4, coins400, threadNeedleOrCostumeNeedle);
 		makeClothes.addDialogSteps("You know the ceremonial clothes?", "That seems like a fair deal.");
 
+		craftClothes = new DetailedQuestStep(this, "Use a needle on the suqah leather to make the torso, gloves, boots and legs you still need.",
+			suqahLeather.highlighted(), threadNeedleOrCostumeNeedle.highlighted());
+		makeClothes.addSubSteps(craftClothes);
+
 		bringItemsToOneiromancer = new BringLunarItems(this);
 
 		useVialOnKindling = new DetailedQuestStep(this, "Use the waking sleep potion on the kindling", sleepPotionHighlighted, kindling);
@@ -885,6 +891,7 @@ public class LunarDiplomacy extends BasicQuestHelper
 		gettingAmulet.setLockingCondition(hadAmulet);
 
 		gettingClothes = new ConditionalStep(this, talkToRimae);
+		gettingClothes.addStep(new Conditions(suqahLeather, new Conditions(LogicType.NOR, suqahHide)), craftClothes);
 		gettingClothes.addStep(talkedToRimae, makeClothes);
 		gettingClothes.setLockingCondition(hadClothes);
 	}

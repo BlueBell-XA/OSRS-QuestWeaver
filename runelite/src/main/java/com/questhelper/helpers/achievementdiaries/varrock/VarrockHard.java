@@ -393,7 +393,7 @@ public class VarrockHard extends ComplexStateQuestHelper
 	{
 		List<Requirement> reqs = new ArrayList<>();
 		reqs.add(new SkillRequirement(Skill.AGILITY, 51, true));
-		reqs.add(new SkillRequirement(Skill.CONSTRUCTION, 50, false));
+		reqs.add(new SkillRequirement(Skill.CONSTRUCTION, 50, true));
 		reqs.add(new SkillRequirement(Skill.FARMING, 68, true));
 		reqs.add(new SkillRequirement(Skill.FIREMAKING, 60, true));
 		reqs.add(new SkillRequirement(Skill.HUNTER, 66, false));
@@ -468,7 +468,7 @@ public class VarrockHard extends ComplexStateQuestHelper
 		allSteps.add(yewChurchSteps);
 
 		PanelDetails fancyStoneSteps = new PanelDetails("Fancy Stone", Collections.singletonList(fancyStone),
-			new SkillRequirement(Skill.CONSTRUCTION, 50, false), coins.quantity(25000));
+			new SkillRequirement(Skill.CONSTRUCTION, 50, true), coins.quantity(25000));
 		fancyStoneSteps.setDisplayCondition(notFancyStone);
 		fancyStoneSteps.setLockingStep(fancyStoneTask);
 		allSteps.add(fancyStoneSteps);

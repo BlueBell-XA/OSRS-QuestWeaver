@@ -176,26 +176,16 @@ class KourendReplayTest
 	}
 
 	@Test
-	void keepsSeparateLampConsentAndReplacesSpentLampsWithObservedXp()
+	void readsPreferencesSavedWithTheOldSlayerLampChoices()
 	{
-		var restComplete = EnumSet.of(X_MARKS_THE_SPOT, PERILOUS_MOON, SHADOWS_OF_CUSTODIA,
-			THE_HEART_OF_DARKNESS, A_PORCINE_OF_INTEREST);
-		var base = Map.of(Skill.SLAYER, 1_000);
-		assertEquals(1_000, SlayerForecast.forecast(base, restComplete, false, false, false, 0).projected);
-		assertEquals(2_000, SlayerForecast.forecast(base, restComplete, false, false, true, 0).projected);
-		restComplete.add(CLIENT_OF_KOUREND);
-		assertEquals(2_000, SlayerForecast.forecast(Map.of(Skill.SLAYER, 1_500), restComplete, false, false, true, 1).projected);
-		assertEquals(2_000, SlayerForecast.forecast(Map.of(Skill.SLAYER, 2_000), restComplete, false, false, true, 0).projected);
-
 		var legacy = TripPreferences.read("3:34:1");
 		assertEquals(Set.of(HELP_FRED, GET_NOTES), legacy.skipped);
-		assertTrue(legacy.useSlayerLamp);
-		assertFalse(legacy.useKourendSlayerLamps);
+		assertTrue(legacy.active);
 		legacy.skipped.add(KOUREND_FINISH);
-		legacy.useKourendSlayerLamps = true;
 		var loaded = TripPreferences.read(legacy.encode());
 		assertEquals(legacy.skipped, loaded.skipped);
-		assertTrue(loaded.useKourendSlayerLamps);
+		assertTrue(loaded.active);
+		assertFalse(TripPreferences.read("6:34:1").active);
 	}
 
 	private static TripPresentation view(TripController controller) throws Exception

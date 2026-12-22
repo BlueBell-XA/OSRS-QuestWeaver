@@ -7,8 +7,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 import lombok.Value;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
@@ -30,6 +33,8 @@ final class QuestLampPlan
 		DEMON(ItemID.DEMON_SLAYER_LAMP, Stop.DEMON_LAMPS, "Demon Slayer combat lamp", 1_000, 2, 1,
 			Set.copyOf(DreamMentorProgress.COMBAT_SKILLS)),
 		MUDFOOT(ItemID.MBA_LAMP, Stop.MBA_LAMPS, "Mudfoot combat lamp", 500, 4, 1,
+			Set.copyOf(DreamMentorProgress.COMBAT_SKILLS)),
+		KNIGHTS(ItemID.BKF_LAMP, null, "Black Knights’ Fortress lamp", 1_000, 2, 1,
 			Set.copyOf(DreamMentorProgress.COMBAT_SKILLS)),
 		LEAF(ItemID.ANL_COMBAT_LAMP, Stop.LEAF_LAMP, "Brassican combat lamp", 2_500, 1, 1,
 			Set.copyOf(DreamMentorProgress.COMBAT_SKILLS)),
@@ -56,6 +61,7 @@ final class QuestLampPlan
 		HOPE_TOME(ItemID.MYQ4_XP_TOME, Stop.HOPE_TOME, "A Taste of Hope tome", 2_500, 1, 35, Set.of()),
 		// The same item remains in the inventory between chapters. Re-evaluate after each observed award.
 		SIN_TOME(ItemID.MYQ5_XP_TOME, Stop.SIN_TOME, "Sins of the Father tome", 15_000, 1, 60, Set.of()),
+		BLOOD_TOME(ItemID.MYQ6_XP_TOME, Stop.BLOOD_TOME, "Blood Moon Rises tome", 30_000, 1, 70, Set.of()),
 		MUSEUM_GHOSTS(ItemID.VM_REWARD_GHOSTS, null, "Curse of the Empty Lord museum lamp", 10_000, 1, 50, Set.of()),
 		MUSEUM_DEFENDER(ItemID.VM_REWARD_DOV, null, "Defender of Varrock museum lamp", 5_000, 1, 30, Set.of()),
 		MUSEUM_MERLIN(ItemID.VM_REWARD_MERLIN, null, "Merlin’s Crystal museum lamp", 1_000, 1, 20, Set.of()),
@@ -85,6 +91,11 @@ final class QuestLampPlan
 			this.maximumCount = maximumCount;
 			this.minimumLevel = minimumLevel;
 			this.allowedSkills = allowedSkills;
+		}
+
+		String title()
+		{
+			return Character.toUpperCase(name.charAt(0)) + name.substring(1);
 		}
 	}
 
@@ -124,34 +135,63 @@ final class QuestLampPlan
 	static List<Recommendation> plan(List<SkillGap> gaps, Set<Skill> eligible, Map<Reward, Integer> carried,
 		ToIntFunction<Skill> realLevel, Set<Skill> preferredSkills)
 	{
+		return plan(gaps, List.of(), eligible, carried, realLevel, preferredSkills);
+	}
+
+	/**
+	 * @param gaps levels that hold up the current route
+	 * @param capeGaps levels needed by any unfinished quest, used when a reward cannot help the route
+	 */
+	static List<Recommendation> plan(List<SkillGap> gaps, List<SkillGap> capeGaps, Set<Skill> eligible,
+		Map<Reward, Integer> carried, ToIntFunction<Skill> realLevel, Set<Skill> preferredSkills)
+	{
 		Map<Skill, Integer> assigned = new EnumMap<>(Skill.class);
 		List<Recommendation> result = new ArrayList<>();
 		for (Reward reward : Reward.values())
 		{
 			int count = Math.min(carried.getOrDefault(reward, 0), reward.maximumCount);
 			if (count == 0) continue;
-			var targets = gaps.stream().filter(gap -> eligible.contains(gap.getSkill()))
-				.filter(gap -> reward.allowedSkills.isEmpty() || reward.allowedSkills.contains(gap.getSkill()))
-				.filter(gap -> realLevel.applyAsInt(gap.getSkill()) >= reward.minimumLevel)
-				.collect(java.util.stream.Collectors.toList());
-			for (int lamp = 0; lamp < count; lamp++) recommend(targets, assigned, result, reward, preferredSkills);
+			Predicate<SkillGap> usable = gap -> eligible.contains(gap.getSkill())
+				&& (reward.allowedSkills.isEmpty() || reward.allowedSkills.contains(gap.getSkill()))
+				&& realLevel.applyAsInt(gap.getSkill()) >= reward.minimumLevel;
+			var targets = gaps.stream().filter(usable).collect(Collectors.toList());
+			var later = capeGaps.stream().filter(usable).collect(Collectors.toList());
+			for (int lamp = 0; lamp < count; lamp++) recommend(targets, later, assigned, result, reward, preferredSkills);
 		}
 		return List.copyOf(result);
 	}
 
-	private static void recommend(List<SkillGap> gaps, Map<Skill, Integer> assigned,
+	private static void recommend(List<SkillGap> gaps, List<SkillGap> capeGaps, Map<Skill, Integer> assigned,
 		List<Recommendation> result, Reward reward, Set<Skill> preferredSkills)
 	{
-		// Prefer a gate this lamp can finish. Otherwise favour a gap the reward covers the largest share of.
-		gaps.stream().filter(gap -> remaining(gap, assigned) > 0)
-			.min(Comparator.<SkillGap, Boolean>comparing(gap -> !preferredSkills.contains(gap.getSkill())).thenComparingInt(gap -> {
-				int left = remaining(gap, assigned);
-				return left <= reward.xp ? reward.xp - left : left;
-			}).thenComparing(SkillGap::getCheckpoint).thenComparing(SkillGap::getSkill))
+		// Starred skills come first. After those, a level that holds up the route beats one needed later.
+		Predicate<SkillGap> starred = gap -> preferredSkills.contains(gap.getSkill());
+		routeGap(gaps, assigned, reward, starred)
+			.or(() -> largestGap(capeGaps, assigned, starred))
+			.or(() -> routeGap(gaps, assigned, reward, gap -> true))
+			.or(() -> largestGap(capeGaps, assigned, gap -> true))
 			.ifPresent(gap -> {
 				assigned.merge(gap.getSkill(), reward.xp, Integer::sum);
 				result.add(new Recommendation(reward, reward.xp, gap, Math.max(0, remaining(gap, assigned))));
 			});
+	}
+
+	private static Optional<SkillGap> routeGap(List<SkillGap> gaps, Map<Skill, Integer> assigned, Reward reward,
+		Predicate<SkillGap> wanted)
+	{
+		// Prefer a gate this lamp can finish. Otherwise favour a gap the reward covers the largest share of.
+		return gaps.stream().filter(wanted).filter(gap -> remaining(gap, assigned) > 0)
+			.min(Comparator.<SkillGap>comparingInt(gap -> {
+				int left = remaining(gap, assigned);
+				return left <= reward.xp ? reward.xp - left : left;
+			}).thenComparing(SkillGap::getCheckpoint).thenComparing(SkillGap::getSkill));
+	}
+
+	private static Optional<SkillGap> largestGap(List<SkillGap> gaps, Map<Skill, Integer> assigned, Predicate<SkillGap> wanted)
+	{
+		return gaps.stream().filter(wanted).filter(gap -> remaining(gap, assigned) > 0)
+			.max(Comparator.<SkillGap>comparingInt(gap -> remaining(gap, assigned))
+				.thenComparing(SkillGap::getSkill, Comparator.reverseOrder()));
 	}
 
 	private static int remaining(SkillGap gap, Map<Skill, Integer> assigned)
