@@ -1020,9 +1020,4 @@ public class QuestHelperPanel extends PluginPanel
 			}
 		});
 	}
-
-	public void updateHardcoreWorldState(boolean onHardcoreWorld)
-	{
-		questOverviewPanel.updateHardcoreWorldState(onHardcoreWorld);
-	}
 }

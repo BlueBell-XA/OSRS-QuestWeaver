@@ -409,11 +409,6 @@ public class QuestWeaverPlugin extends Plugin
 			questBankManager.clearBanks();
 		}
 
-		if (event.getVarbitId() == VarbitID.HC_MAIN)
-		{
-			panel.updateHardcoreWorldState(event.getValue() != 0);
-		}
-
 		QuestContainerManager.updateRunePouch(client, event.getVarbitId());
 		questManager.handleVarbitChanged();
 	}
