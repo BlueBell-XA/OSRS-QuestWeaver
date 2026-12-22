@@ -6299,8 +6299,6 @@ class EarlyCapeReplayTest
 				assertNextChapterCheckpoint(Stop.FAVOUR_LAMPS);
 				var presentation = observe();
 				assertEquals(Set.of(Skill.FLETCHING), presentation.getPreferredRewardSkills());
-				assertTrue(regionalRoute().preferredRewardGaps(Set.of(Skill.FLETCHING)).stream()
-					.anyMatch(gap -> gap.getCheckpoint() == Stop.SIN_START), "Sins of the Father Fletching gate");
 				var choice = presentation.getLampRecommendations().stream()
 					.filter(entry -> entry.getReward() == QuestLampPlan.Reward.FAVOUR).findFirst().orElseThrow();
 				assertEquals(Skill.FLETCHING, choice.getTarget().getSkill());
@@ -6344,10 +6342,6 @@ class EarlyCapeReplayTest
 			assertEquals(before + 13_500, experience(Skill.FLETCHING));
 			assertFalse(observe().getLampRecommendations().stream().anyMatch(choice ->
 				choice.getReward() == QuestLampPlan.Reward.HALLOW_TOME || choice.getReward() == QuestLampPlan.Reward.HOPE_TOME));
-			int remaining = Experience.getXpForLevel(60) - experience(Skill.FLETCHING);
-			assertTrue(remaining > 0);
-			assertTrue(regionalRoute().preferredRewardGaps(Set.of(Skill.FLETCHING))
-				.contains(new SkillGap(Stop.SIN_START, Skill.FLETCHING, 60, remaining)));
 			controller.preferRewardSkills(config.getRSProfileKey(), Set.of());
 		}
 
@@ -6667,7 +6661,6 @@ class EarlyCapeReplayTest
 			controller.preferRewardSkills(config.getRSProfileKey(), Set.of(Skill.ATTACK));
 			int pointsBefore = points;
 			int attackBefore = experience(Skill.ATTACK);
-			int requirement = Experience.getXpForLevel(50);
 			for (int choice = 1; choice <= 2; choice++)
 			{
 				assertEquals(pointsBefore, points);
@@ -6679,9 +6672,6 @@ class EarlyCapeReplayTest
 				assertEquals(10_000, advice.get(0).getXp());
 				xp.merge(Skill.ATTACK, 10_000, Integer::sum);
 				varbits.put(VarbitID.FRIS_QUEST, 330 + choice);
-				int stillNeeded = requirement - attackBefore - choice * 10_000;
-				assertTrue(regionalRoute().preferredRewardGaps(Set.of(Skill.ATTACK))
-					.contains(new SkillGap(Stop.SIN_START, Skill.ATTACK, 50, stillNeeded)));
 			}
 			finish(THE_FREMENNIK_ISLES, position, 1);
 			awardFixedXp(THE_FREMENNIK_ISLES, Skill.CONSTRUCTION, 5_000);

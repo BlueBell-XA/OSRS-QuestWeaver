@@ -646,20 +646,22 @@ public final class TripPanel extends JPanel
 	{
 		if (target.getComponentCount() > 0) gap(target);
 		addRow(target, prose(choice.getName(), TEXT, new Font(Font.DIALOG, Font.BOLD, 12)));
-		choice.getSkills().forEach((skill, count) -> {
-			JPanel row = new JPanel(new BorderLayout(5, 0));
-			row.setOpaque(false);
-			row.add(new JLabel(sprites.skill(skill)), BorderLayout.WEST);
-			row.add(prose(amount(count, choice.getXp()) + " to " + skill.getName(), ready ? GOLD : MUTED,
-				label("", TEXT, false).getFont()));
-			addRow(target, row);
-		});
-		if (choice.getUnassigned() == 0) return;
-		String advice = !choice.isKeep() ? "Your choice. No quest cape skill needs it."
-			: choice.getMinimumLevel() > 1 ? "Keep it until a skill you need reaches level " + choice.getMinimumLevel() + "."
-			: "Keep it until you unlock a skill that needs it.";
-		addRow(target, prose(amount(choice.getUnassigned(), choice.getXp()) + " · " + advice, MUTED,
-			new Font(Font.DIALOG, Font.PLAIN, 11)));
+		choice.getSkills().forEach((skill, count) -> addRow(target, choiceRow(skill,
+			amount(count, choice.getXp()) + " to " + skill.getName(), ready ? GOLD : MUTED)));
+		choice.getSpare().forEach((skill, count) -> addRow(target, choiceRow(skill,
+			amount(count, choice.getXp()) + " to " + skill.getName() + ", your lowest skill", ready ? GOLD : MUTED)));
+		choice.getKeep().forEach((skill, count) -> addRow(target, choiceRow(skill,
+			"Keep " + amount(count, choice.getXp()) + " for " + skill.getName() + (choice.getMinimumLevel() > 1
+				? ". It needs level " + choice.getMinimumLevel() + "." : " until you unlock it."), MUTED)));
+	}
+
+	private JPanel choiceRow(Skill skill, String text, Color colour)
+	{
+		JPanel row = new JPanel(new BorderLayout(5, 0));
+		row.setOpaque(false);
+		row.add(new JLabel(sprites.skill(skill)), BorderLayout.WEST);
+		row.add(prose(text, colour, label("", TEXT, false).getFont()));
+		return row;
 	}
 
 	private static String amount(int count, int xp)
@@ -678,7 +680,7 @@ public final class TripPanel extends JPanel
 		heading.add(label(skill.getName() + " " + need.currentLevel() + " → " + need.getLevel(), TEXT, true));
 		heading.add(star(skill, preferred.contains(skill)), BorderLayout.EAST);
 		addRow(body, heading);
-		addRow(body, prose("For " + need.getQuest().getName(), MUTED, small));
+		addRow(body, prose("For " + need.reason(), MUTED, small));
 		addRow(body, progress(need.targetXp(), need.getXp(), need.questXp() + need.getChoiceXp()));
 		addRow(body, label(need.getTrainingXp() == 0 ? "No training needed"
 			: String.format(Locale.ENGLISH, "%,d XP left to train", need.getTrainingXp()),

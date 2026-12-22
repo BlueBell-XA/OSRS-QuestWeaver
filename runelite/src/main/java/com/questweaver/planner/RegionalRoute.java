@@ -2521,56 +2521,6 @@ final class RegionalRoute
 			|| gate != null && desert.cost(player, target, gate, true) <= ring.cost(player, target);
 	}
 
-	List<SkillGap> touristFutureGaps(int stage)
-	{
-		int availableXp = (stage == 27 ? 2 : 1) * TouristProgress.REWARD_XP;
-		var gaps = new ArrayList<SkillGap>();
-		for (var quest : activeQuests)
-		{
-			if (states.get(quest.quest) != NOT_STARTED) continue;
-			for (var gate : quest.levels.entrySet())
-			{
-				Skill skill = gate.getKey();
-				if (!TouristProgress.REWARD_SKILLS.contains(skill)) continue;
-				int deficit = Experience.getXpForLevel(gate.getValue()) - xp.get(skill);
-				if (deficit > 0 && deficit <= availableXp)
-					gaps.add(new SkillGap(quest.skillGateStop(), skill, gate.getValue(), deficit));
-			}
-		}
-		return gaps;
-	}
-
-	List<SkillGap> preferredRewardGaps(Set<Skill> preferredSkills)
-	{
-		var gaps = new ArrayList<SkillGap>();
-		for (var quest : activeQuests)
-		{
-			if (states.get(quest.quest) != NOT_STARTED || quest.prerequisites.stream()
-				.anyMatch(stop -> stop == PIP_BLESS ? !hasSalvePassage() : !finished(stop.quest)))
-				continue;
-
-			// A preferred reward can make progress on one requirement while the player still needs another skill.
-			addPreferredRewardGaps(gaps, preferredSkills, quest.skillGateStop(), quest.levels);
-			for (Stop stop : quest.stops)
-				addPreferredRewardGaps(gaps, preferredSkills, stop, checkpointSkills(stop));
-		}
-		return gaps;
-	}
-
-	private void addPreferredRewardGaps(List<SkillGap> gaps, Set<Skill> preferredSkills, Stop stop,
-		Map<Skill, Integer> requirements)
-	{
-		for (var gate : requirements.entrySet())
-		{
-			Skill skill = gate.getKey();
-			if (!preferredSkills.contains(skill)) continue;
-
-			int needed = Experience.getXpForLevel(gate.getValue()) - xp.get(skill);
-			if (needed > 0)
-				gaps.add(new SkillGap(stop, skill, gate.getValue(), needed));
-		}
-	}
-
 	int progress(Stop stop)
 	{
 		return stages.get(stop.quest);
@@ -4340,13 +4290,7 @@ final class RegionalRoute
 			if (projected.containsKey(EJ_GRAND_TREE)) dependencies.add(EJ_GRAND_TREE);
 			else reasons.add("Unlock the Grand Tree balloon route from Entrana.");
 		}
-		int requiredPoints = quest.quest == HEROES_QUEST ? 55
-			: quest.quest == TEARS_OF_GUTHIX ? 43
-			: quest.quest == BLACK_KNIGHTS_FORTRESS ? 12 : quest.quest == DRAGON_SLAYER_I || quest.quest == WANTED ? 32
-			: quest.quest == BELOW_ICE_MOUNTAIN ? 16
-			: quest.quest == LEGENDS_QUEST ? 107 : quest.quest == DRAGON_SLAYER_II ? 200
-			: quest.quest == WHILE_GUTHIX_SLEEPS ? 180 : quest.quest == SWAN_SONG ? 100
-			: quest.quest == RECIPE_FOR_DISASTER_FINALE ? 175 : quest.quest == ENLIGHTENED_JOURNEY ? 20 : 0;
+		int requiredPoints = requiredQuestPoints(quest.quest);
 		if (questPoints < requiredPoints)
 		{
 			int remainingPoints = requiredPoints - questPoints;
@@ -4403,6 +4347,17 @@ final class RegionalRoute
 		});
 		if (skillGaps != null && needs.size() == reasons.size()) skillGaps.addAll(needs);
 		return reasons;
+	}
+
+	static int requiredQuestPoints(QuestHelperQuest quest)
+	{
+		return quest == HEROES_QUEST ? 55
+			: quest == TEARS_OF_GUTHIX ? 43
+			: quest == BLACK_KNIGHTS_FORTRESS ? 12 : quest == DRAGON_SLAYER_I || quest == WANTED ? 32
+			: quest == BELOW_ICE_MOUNTAIN ? 16
+			: quest == LEGENDS_QUEST ? 107 : quest == DRAGON_SLAYER_II ? 200
+			: quest == WHILE_GUTHIX_SLEEPS ? 180 : quest == SWAN_SONG ? 100
+			: quest == RECIPE_FOR_DISASTER_FINALE ? 175 : quest == ENLIGHTENED_JOURNEY ? 20 : 0;
 	}
 
 	private static void addProjected(List<List<Stop>> chains, Map<Stop, Map<Skill, Integer>> rewards, Stop stop,

@@ -1,25 +1,15 @@
 package com.questweaver.planner;
 
 import com.questweaver.planner.LumbridgeTrip.Stop;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
-import java.util.stream.Collectors;
 import lombok.Value;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 
-/** Recommends skill choices for observed lamps and available quest hand-ins. */
+/** Lamps and hand-in choices the player can hold, with the advice {@link CapeJourney} gives for each. */
 final class QuestLampPlan
 {
-	// Assign restricted lamps before broad ones so they can cover eligible gaps first.
 	enum Reward
 	{
 		DREAM(ItemID.DREAM_LANTERN, Stop.DM_LAMP, "dreamy lamp", 15_000, 1, 1,
@@ -104,6 +94,7 @@ final class QuestLampPlan
 	{
 		Reward reward;
 		int xp;
+		/** Has no checkpoint when no quest cape level needs the reward. */
 		SkillGap target;
 		int remainingXp;
 
@@ -120,83 +111,12 @@ final class QuestLampPlan
 
 		String outcome()
 		{
+			if (target.getCheckpoint() == null)
+				return target.getSkill().getName() + " is your lowest skill. Your rewards already cover the quest cape levels.";
 			String gate = target.getCheckpoint().quest.getName() + " · " + target.getSkill().getName() + " " + target.getLevel();
-			return remainingXp == 0 ? gate + " · XP requirement covered by projected rewards"
-				: String.format(Locale.ENGLISH, "%s · %,d XP still needed after this reward and scheduled rewards", gate, remainingXp);
+			return remainingXp == 0 ? gate + " · XP requirement covered by your rewards"
+				: String.format(Locale.ENGLISH, "%s · %,d XP still needed after this reward", gate, remainingXp);
 		}
-	}
-
-	static List<Recommendation> plan(List<SkillGap> gaps, Set<Skill> eligible, Map<Reward, Integer> carried,
-		ToIntFunction<Skill> realLevel)
-	{
-		return plan(gaps, eligible, carried, realLevel, Set.of());
-	}
-
-	static List<Recommendation> plan(List<SkillGap> gaps, Set<Skill> eligible, Map<Reward, Integer> carried,
-		ToIntFunction<Skill> realLevel, Set<Skill> preferredSkills)
-	{
-		return plan(gaps, List.of(), eligible, carried, realLevel, preferredSkills);
-	}
-
-	/**
-	 * @param gaps levels that hold up the current route
-	 * @param capeGaps levels needed by any unfinished quest, used when a reward cannot help the route
-	 */
-	static List<Recommendation> plan(List<SkillGap> gaps, List<SkillGap> capeGaps, Set<Skill> eligible,
-		Map<Reward, Integer> carried, ToIntFunction<Skill> realLevel, Set<Skill> preferredSkills)
-	{
-		Map<Skill, Integer> assigned = new EnumMap<>(Skill.class);
-		List<Recommendation> result = new ArrayList<>();
-		for (Reward reward : Reward.values())
-		{
-			int count = Math.min(carried.getOrDefault(reward, 0), reward.maximumCount);
-			if (count == 0) continue;
-			Predicate<SkillGap> usable = gap -> eligible.contains(gap.getSkill())
-				&& (reward.allowedSkills.isEmpty() || reward.allowedSkills.contains(gap.getSkill()))
-				&& realLevel.applyAsInt(gap.getSkill()) >= reward.minimumLevel;
-			var targets = gaps.stream().filter(usable).collect(Collectors.toList());
-			var later = capeGaps.stream().filter(usable).collect(Collectors.toList());
-			for (int lamp = 0; lamp < count; lamp++) recommend(targets, later, assigned, result, reward, preferredSkills);
-		}
-		return List.copyOf(result);
-	}
-
-	private static void recommend(List<SkillGap> gaps, List<SkillGap> capeGaps, Map<Skill, Integer> assigned,
-		List<Recommendation> result, Reward reward, Set<Skill> preferredSkills)
-	{
-		// Starred skills come first. After those, a level that holds up the route beats one needed later.
-		Predicate<SkillGap> starred = gap -> preferredSkills.contains(gap.getSkill());
-		routeGap(gaps, assigned, reward, starred)
-			.or(() -> largestGap(capeGaps, assigned, starred))
-			.or(() -> routeGap(gaps, assigned, reward, gap -> true))
-			.or(() -> largestGap(capeGaps, assigned, gap -> true))
-			.ifPresent(gap -> {
-				assigned.merge(gap.getSkill(), reward.xp, Integer::sum);
-				result.add(new Recommendation(reward, reward.xp, gap, Math.max(0, remaining(gap, assigned))));
-			});
-	}
-
-	private static Optional<SkillGap> routeGap(List<SkillGap> gaps, Map<Skill, Integer> assigned, Reward reward,
-		Predicate<SkillGap> wanted)
-	{
-		// Prefer a gate this lamp can finish. Otherwise favour a gap the reward covers the largest share of.
-		return gaps.stream().filter(wanted).filter(gap -> remaining(gap, assigned) > 0)
-			.min(Comparator.<SkillGap>comparingInt(gap -> {
-				int left = remaining(gap, assigned);
-				return left <= reward.xp ? reward.xp - left : left;
-			}).thenComparing(SkillGap::getCheckpoint).thenComparing(SkillGap::getSkill));
-	}
-
-	private static Optional<SkillGap> largestGap(List<SkillGap> gaps, Map<Skill, Integer> assigned, Predicate<SkillGap> wanted)
-	{
-		return gaps.stream().filter(wanted).filter(gap -> remaining(gap, assigned) > 0)
-			.max(Comparator.<SkillGap>comparingInt(gap -> remaining(gap, assigned))
-				.thenComparing(SkillGap::getSkill, Comparator.reverseOrder()));
-	}
-
-	private static int remaining(SkillGap gap, Map<Skill, Integer> assigned)
-	{
-		return gap.getXpAfterRewards() - assigned.getOrDefault(gap.getSkill(), 0);
 	}
 
 	private QuestLampPlan() {}
