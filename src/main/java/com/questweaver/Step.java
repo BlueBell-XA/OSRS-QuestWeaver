@@ -19,10 +19,33 @@ final class Step
 	List<String> after = List.of();
 	/** Travel-sized cost of gathering what the step needs. */
 	int prep;
+	/** Ways the game shows the step is done before the quest's progress value moves on. Any one is enough. */
+	List<Check> done = List.of();
 	/** Places to visit in order. Each is x, y, plane, region, and the entrance's x and y when it is indoors. */
 	int[][] path = {};
 	transient Quest quest;
 	transient int index;
+
+	/**
+	 * One sign that a step is done: a varbit or varp value, an item the player has, or standing in an area.
+	 * It counts only once the quest's progress value reaches {@code from}.
+	 */
+	static final class Check
+	{
+		int from;
+		Integer varbit;
+		Integer varp;
+		Integer ge;
+		Integer eq;
+		Integer bit;
+		int[] in;
+		Integer item;
+		/** Where the item may be: any of inv, worn and bank. All three when not given. */
+		String where;
+		int min = 1;
+		/** x1, y1, x2, y2 and plane. */
+		int[] area;
+	}
 
 	@Override
 	public String toString()

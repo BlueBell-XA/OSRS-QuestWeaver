@@ -10,6 +10,7 @@ import java.util.Map;
 import net.runelite.api.Client;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.WorldType;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ class ProgressReaderTest
 	private final Map<Integer, Integer> varbits = new HashMap<>();
 	private final Map<Integer, Integer> varps = new HashMap<>();
 	private final Map<Integer, Integer> inventory = new HashMap<>();
+	private final Map<Integer, Integer> bank = new HashMap<>();
 	/** Quest list IDs that the game reports as finished. Every other quest is not started. */
 	private final Map<Integer, Integer> status = new HashMap<>();
 	private boolean members = true;
@@ -40,11 +42,11 @@ class ProgressReaderTest
 				case "getIntStack": return stack;
 				case "getSkillExperience": return 0;
 				case "getWorldType": return members ? EnumSet.of(WorldType.MEMBERS) : EnumSet.noneOf(WorldType.class);
-				case "getItemContainer": return items;
+				case "getItemContainer": return (Integer) args[0] == InventoryID.INV ? items : null;
 				default: return null;
 			}
 		});
-		return new ProgressReader(client, catalogue).read();
+		return new ProgressReader(client, catalogue).read(bank);
 	}
 
 	private Lamp lamp(String name)
@@ -100,6 +102,46 @@ class ProgressReaderTest
 		var held = read().getHeld();
 		assertFalse(held.containsKey(lamp("dreamy lamp")));
 		assertEquals(2, held.get(lamp("Mudfoot combat lamp")));
+	}
+
+	/** Starts the step's quest at the first progress value where the check counts. */
+	private Step.Check start(Step step, Step.Check check)
+	{
+		status.put(step.quest.script, 0);
+		int value = Math.max(1, check.from);
+		if (step.quest.varbit >= 0) varbits.put(step.quest.varbit, value);
+		else varps.put(step.quest.varp, value);
+		return check;
+	}
+
+	private Step first(java.util.function.Predicate<Step.Check> kind)
+	{
+		return catalogue.steps.stream().filter(step -> step.quest.script >= 0 && step.done.stream().anyMatch(kind)
+			&& step.done.stream().filter(kind).anyMatch(check -> Math.max(1, check.from) <= step.last)).findFirst().orElseThrow();
+	}
+
+	@Test
+	void aGameValueCanShowAStepIsDone()
+	{
+		java.util.function.Predicate<Step.Check> kind = check -> check.varbit != null && check.ge != null;
+		Step step = first(kind);
+		var check = start(step, step.done.stream().filter(kind).filter(c -> Math.max(1, c.from) <= step.last).findFirst().orElseThrow());
+		assertFalse(read().getChecked().contains(step));
+		varbits.put(check.varbit, check.ge);
+		assertTrue(read().getChecked().contains(step));
+		assertTrue(read().done(step));
+		assertFalse(read().passed(step), "a check does not move the quest on");
+	}
+
+	@Test
+	void anItemInTheBankCanShowAStepIsDone()
+	{
+		java.util.function.Predicate<Step.Check> kind = check -> check.item != null && check.where == null;
+		Step step = first(kind);
+		var check = start(step, step.done.stream().filter(kind).filter(c -> Math.max(1, c.from) <= step.last).findFirst().orElseThrow());
+		assertFalse(read().getChecked().contains(step));
+		bank.put(check.item, check.min);
+		assertTrue(read().getChecked().contains(step));
 	}
 
 	@Test

@@ -18,8 +18,16 @@ class Progress
 	boolean members;
 	/** Rewards ready to assign, with how many. */
 	Map<Lamp, Integer> held;
+	/** Open steps that the game shows are done in another way, such as an item the player now holds. */
+	Set<Step> checked;
 
 	boolean done(Step step)
+	{
+		return passed(step) || checked.contains(step);
+	}
+
+	/** Whether the quest has moved past this step for good. */
+	boolean passed(Step step)
 	{
 		return finished.contains(step.quest) || started.getOrDefault(step.quest, Integer.MIN_VALUE) > step.last;
 	}

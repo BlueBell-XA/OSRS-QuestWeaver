@@ -2,19 +2,24 @@ package com.questweaver;
 
 import com.google.gson.Gson;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Item;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -70,6 +75,8 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	/** Steps the player marked as done, in order. */
 	private final Set<String> ticked = new LinkedHashSet<>();
 	private final Set<Skill> starred = EnumSet.noneOf(Skill.class);
+	/** Item counts from the last time the bank was open. */
+	private final Map<Integer, Integer> bank = new HashMap<>();
 	private String profile;
 	private Progress planned;
 	private boolean planning;
@@ -104,7 +111,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		if (!key.equals(profile)) signIn(key);
 		if (planning || ++ticks < TICKS_BETWEEN_READS && !changed) return;
 		ticks = 0;
-		Progress progress = reader.read();
+		Progress progress = reader.read(bank);
 		if (!changed && progress.equals(planned)) return;
 		planned = progress;
 		if (!progress.getFinished().contains(catalogue.quest(TUTORIAL)))
@@ -113,7 +120,8 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 			SwingUtilities.invokeLater(() -> panel.disconnected("Your route starts when you reach the mainland."));
 			return;
 		}
-		if (ticked.removeIf(id -> catalogue.step(id) == null || progress.done(catalogue.step(id)))) save(DONE, ticked);
+		// A check can stop holding, such as when the player leaves an area, so only a quest moving on clears a tick.
+		if (ticked.removeIf(id -> catalogue.step(id) == null || progress.passed(catalogue.step(id)))) save(DONE, ticked);
 		var tile = WorldPoint.fromLocalInstance(client, client.getLocalPlayer().getLocalLocation());
 		planning = true;
 		planner.plan(progress, new int[]{tile.getX(), tile.getY(), tile.getPlane()}, Set.copyOf(ticked), Set.copyOf(starred), restart,
@@ -132,6 +140,16 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 			// Planning is repeatable, so the same progress would fail again. Wait for a change.
 			SwingUtilities.invokeLater(() -> panel.disconnected("QuestWeaver couldn’t plan your route. It will try again when your progress changes."));
 		}
+	}
+
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		if (event.getContainerId() != InventoryID.BANK || profile == null) return;
+		bank.clear();
+		for (Item item : event.getItemContainer().getItems())
+			if (item.getId() >= 0) bank.merge(item.getId(), item.getQuantity(), Integer::sum);
+		changed = true;
 	}
 
 	@Subscribe
@@ -167,6 +185,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		changed = false;
 		ticked.clear();
 		starred.clear();
+		bank.clear();
 		SwingUtilities.invokeLater(() -> panel.reset());
 	}
 

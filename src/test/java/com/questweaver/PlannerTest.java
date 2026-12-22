@@ -53,7 +53,7 @@ class PlannerTest
 	{
 		var base = RouteTest.account(50, Map.of(), Set.of());
 		Lamp lamp = catalogue.lamps.stream().filter(held -> held.name.equals("King’s Ransom lamp")).findFirst().orElseThrow();
-		var progress = new Progress(Map.of(), Set.of(), base.getExperience(), 0, 357, true, Map.of(lamp, 1));
+		var progress = new Progress(Map.of(), Set.of(), base.getExperience(), 0, 357, true, Map.of(lamp, 1), Set.of());
 		var ready = plan(progress, Set.of(), Set.of()).getRewards().getReady();
 		assertEquals(1, ready.size());
 		assertEquals(1, ready.get(0).count());

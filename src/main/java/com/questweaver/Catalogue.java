@@ -70,6 +70,7 @@ final class Catalogue
 	/** Steps that follow each other within one quest. */
 	final List<List<Step>> lanes = new ArrayList<>();
 	final List<Step> steps = new ArrayList<>();
+	private final Map<Quest, List<Step>> stepsByQuest = new HashMap<>();
 	private final Map<String, Quest> questsById = new HashMap<>();
 	private final Map<String, Step> stepsById = new HashMap<>();
 	private final Map<Quest, Set<Quest>> prerequisites = new HashMap<>();
@@ -102,6 +103,7 @@ final class Catalogue
 				step.index = steps.size();
 				steps.add(step);
 				stepsById.put(step.id, step);
+				stepsByQuest.computeIfAbsent(step.quest, key -> new ArrayList<>()).add(step);
 			}
 			lanes.add(Collections.unmodifiableList(lane.stops));
 		}
@@ -129,6 +131,11 @@ final class Catalogue
 	Step step(String id)
 	{
 		return stepsById.get(id);
+	}
+
+	List<Step> steps(Quest quest)
+	{
+		return stepsByQuest.getOrDefault(quest, List.of());
 	}
 
 	/** Quests that must be finished before this one can be. */

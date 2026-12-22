@@ -15,7 +15,7 @@ This branch is the small version meant for the Plugin Hub. The full version, wit
 
 The sidebar shows the step to do now, the next one, and the whole route under **Woven quest steps**. Steps you can’t reach yet are at the end of the list, with what they need.
 
-The route moves on when a quest’s progress changes in the game. Some steps happen between two progress changes, so the game doesn’t report them. Press **Mark done** to move past one, and **Undo** to bring it back. **Plan from here** works out the route again from where you’re standing.
+The route moves on when a quest’s progress changes in the game. Most steps in between are ticked off from other signs: a game value, an item in your inventory, worn or in the bank (from your last bank visit), or where you’re standing. For the few that have no sign, press **Mark done** to move past one, and **Undo** to bring it back. **Plan from here** works out the route again from where you’re standing.
 
 **Rewards** plays your remaining quests forward from the XP you have now. It counts each quest’s set XP, then puts lamps and other choose-a-skill rewards where they open the next quest, and repeats until you reach the cape or run out of rewards. Each skill card shows the level you need, the level your quest rewards would bring you to, and what’s left to train. Star the skills you’d rather not train by hand, and they get choose-a-skill rewards first. Lamps in your inventory and reward choices waiting in a quest dialogue appear under **XP to assign now**.
 
@@ -38,7 +38,7 @@ gradle run
 | `RouteSearch.java`, `Travel.java` | The order that needs the least travel |
 | `CapeJourney.java` | Where reward XP goes |
 
-The two data files were generated from the full version on `main` by the exporter in `tools/export`.
+The two data files were generated from the full version on `main` by the exporter in `tools/export`, which also finds each step’s done-when checks.
 
 ## Credits
 

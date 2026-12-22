@@ -1,5 +1,6 @@
 package com.questweaver;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,9 +9,11 @@ import java.util.Set;
 import java.util.TreeMap;
 import net.runelite.api.Client;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.Player;
 import net.runelite.api.ScriptID;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
@@ -27,7 +30,8 @@ final class ProgressReader
 		this.catalogue = catalogue;
 	}
 
-	Progress read()
+	/** @param bank item counts from the last time the bank was open, or empty when unknown */
+	Progress read(Map<Integer, Integer> bank)
 	{
 		var started = new HashMap<Quest, Integer>();
 		var finished = new HashSet<Quest>();
@@ -52,7 +56,57 @@ final class ProgressReader
 		for (Skill skill : Skill.values()) experience.put(skill, client.getSkillExperience(skill));
 		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
 		return new Progress(started, finished, experience, client.getVarpValue(VarPlayerID.QP),
-			client.getVarbitValue(VarbitID.QP_MAX), members, held(started, finished, members));
+			client.getVarbitValue(VarbitID.QP_MAX), members, held(started, finished, members), checked(started, bank));
+	}
+
+	private Set<Step> checked(Map<Quest, Integer> started, Map<Integer, Integer> bank)
+	{
+		var checked = new HashSet<Step>();
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		Player player = client.getLocalPlayer();
+		WorldPoint at = player == null ? null : WorldPoint.fromLocalInstance(client, player.getLocalLocation());
+		started.forEach((quest, value) -> {
+			for (Step step : catalogue.steps(quest))
+			{
+				if (value > step.last) continue;
+				for (Step.Check check : step.done)
+				{
+					if (value >= check.from && holds(check, inventory, worn, bank, at))
+					{
+						checked.add(step);
+						break;
+					}
+				}
+			}
+		});
+		return checked;
+	}
+
+	private boolean holds(Step.Check check, ItemContainer inventory, ItemContainer worn, Map<Integer, Integer> bank, WorldPoint at)
+	{
+		if (check.area != null)
+		{
+			int[] a = check.area;
+			return at != null && at.getPlane() == a[4] && at.getX() >= a[0] && at.getY() >= a[1] && at.getX() <= a[2] && at.getY() <= a[3];
+		}
+		if (check.item != null)
+		{
+			String where = check.where == null ? "inv,worn,bank" : check.where;
+			int count = (where.contains("inv") ? count(inventory, check.item) : 0) + (where.contains("worn") ? count(worn, check.item) : 0)
+				+ (where.contains("bank") ? bank.getOrDefault(check.item, 0) : 0);
+			return count >= check.min;
+		}
+		int value = check.varbit != null ? client.getVarbitValue(check.varbit) : client.getVarpValue(check.varp);
+		if (check.ge != null) return value >= check.ge;
+		if (check.eq != null) return value == check.eq;
+		if (check.bit != null) return (value & check.bit) != 0;
+		return check.in != null && Arrays.stream(check.in).anyMatch(x -> x == value);
+	}
+
+	private static int count(ItemContainer container, int item)
+	{
+		return container == null ? 0 : container.count(item);
 	}
 
 	private Map<Lamp, Integer> held(Map<Quest, Integer> started, Set<Quest> finished, boolean members)

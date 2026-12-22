@@ -17,6 +17,9 @@ class Probe
 	int level = 99;
 	WorldPoint at = new WorldPoint(3222, 3218, 0);
 	final int[] stack = new int[1000];
+	final Set<Integer> readVarbits = new HashSet<>();
+	final Set<Integer> readVarps = new HashSet<>();
+	TripSupplies.Snapshot items;
 	final Client client;
 	final net.runelite.client.config.ConfigManager config;
 
@@ -27,8 +30,8 @@ class Probe
 		client = (Client) Proxy.newProxyInstance(Probe.class.getClassLoader(), new Class[]{Client.class}, (p, m, a) -> {
 			switch (m.getName())
 			{
-				case "getVarbitValue": return varbits.getOrDefault((Integer) a[a.length - 1], 0);
-				case "getVarpValue": return varps.getOrDefault((Integer) a[a.length - 1], 0);
+				case "getVarbitValue": readVarbits.add((Integer) a[a.length - 1]); return varbits.getOrDefault((Integer) a[a.length - 1], 0);
+				case "getVarpValue": readVarps.add((Integer) a[a.length - 1]); return varps.getOrDefault((Integer) a[a.length - 1], 0);
 				case "getIntStack": return stack;
 				case "runScript": {
 					Object[] args = (Object[]) a[0];
@@ -109,12 +112,12 @@ class Probe
 			treasure, treasureProgress, none);
 		runecraft = RunecraftRoute.observe(client);
 		chains = runecraft.extend(chains, rune, none);
-		kourend = KourendRoute.observe(client, null);
+		kourend = KourendRoute.observe(client, items);
 		chains = kourend.extend(chains, treasure, at, null, none);
-		houses = new HouseRoute(client, kourend.state, null);
+		houses = new HouseRoute(client, kourend.state, items);
 		kingdom = new KingdomRoute(client, houses);
-		gnome = new GnomeRoute(client, null, at, false);
-		regional = new RegionalRoute(client, null, at);
+		gnome = new GnomeRoute(client, items, at, false);
+		regional = new RegionalRoute(client, items, at);
 		var m = TripController.class.getDeclaredMethod("extendRegional", List.class, HouseRoute.class, KingdomRoute.class,
 			GnomeRoute.class, RegionalRoute.class, Set.class);
 		m.setAccessible(true);
