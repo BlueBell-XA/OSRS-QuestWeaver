@@ -38,6 +38,7 @@ public final class TripPanel extends JPanel
 	private final JPanel nextStop = column();
 	private final JPanel route = column();
 	private final JTextArea routeIntro = prose("", MUTED, new Font(Font.DIALOG, Font.PLAIN, 11));
+	private final JPanel journey = column();
 	private final RouteList routeList = new RouteList(sprites.quest());
 	private final Pager topPager = new Pager();
 	private final Pager bottomPager = new Pager();
@@ -116,8 +117,10 @@ public final class TripPanel extends JPanel
 		addRow(rewards, coveredCard);
 		addRow(rewards, upcomingCard);
 
-		routeIntro.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
-		routeCard.setHelp(routeIntro, "About the woven quest steps");
+		JPanel routeHelp = paddedColumn();
+		addRow(routeHelp, routeIntro);
+		addRow(routeHelp, journey);
+		routeCard.setHelp(routeHelp, "About the woven quest steps");
 		JPanel routeRows = surface(new BorderLayout());
 		routeRows.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
 		routeRows.add(routeList);
@@ -230,6 +233,11 @@ public final class TripPanel extends JPanel
 		if (first || !previous.getRoute().equals(next.getRoute()))
 		{
 			updateRoute(next);
+		}
+		if (first || !previous.getRoute().equals(next.getRoute()) || !Objects.equals(previous.getRewards(), next.getRewards())
+			|| !Objects.equals(previous.getQuestPoints(), next.getQuestPoints()))
+		{
+			updateJourney(next);
 		}
 		if (first || !Objects.equals(previous.getPacking(), next.getPacking()))
 		{
@@ -383,6 +391,39 @@ public final class TripPanel extends JPanel
 		});
 		routeIntro.setText(routeIntro(stops));
 		refreshRoutePage();
+	}
+
+	/** Uses the same result as the Rewards tab, so both name the same next quest. */
+	private void updateJourney(TripPresentation trip)
+	{
+		journey.removeAll();
+		if (trip.getRewards() == null || trip.getQuestPoints() == null) return;
+		var reached = trip.getRewards().getJourney();
+		var small = new Font(Font.DIALOG, Font.PLAIN, 11);
+		int points = trip.getQuestPoints().getObserved();
+		gap(journey);
+		addRow(journey, label("Where this gets you", GOLD, true));
+		addRow(journey, prose(reached.getCompleted().isEmpty() ? "You have " + points
+				+ " quest points. You need to train before you can finish another quest."
+			: "Finish these steps and put reward XP where the Rewards tab suggests, and you can go from " + points + " to "
+				+ reached.getQuestPoints() + " quest points without extra training. More steps appear as quests open up.", MUTED, small));
+		if (trip.getRoute().stream().anyMatch(stop -> stop.getState() == RouteState.SKIPPED))
+			addRow(journey, prose("This counts the steps you skipped as done.", MUTED, small));
+		gap(journey);
+		var blocker = reached.getBlocker();
+		if (blocker == null)
+		{
+			addRow(journey, prose("That covers every quest you need for the Quest point cape.", GREEN, small));
+			return;
+		}
+		addRow(journey, label("What stops you next", GOLD, true));
+		addRow(journey, prose(blocker.getQuest().getName(), TEXT, new Font(Font.DIALOG, Font.BOLD, 12)));
+		if (blocker.getQuestPoints() != null)
+			addRow(journey, prose("It needs " + blocker.getQuestPoints() + " quest points.", MUTED, small));
+		else addRow(journey, prose(blocker.getCombatLevel() == null ? "Train these skills to continue:"
+			: "It needs combat level " + blocker.getCombatLevel() + ". The quickest way there:", MUTED, small));
+		blocker.getSkills().forEach(need -> addRow(journey, choiceRow(need.getSkill(), String.format(Locale.ENGLISH,
+			"%s to level %d (%,d XP)", need.getSkill().getName(), need.getLevel(), need.getTrainingXp()), TEXT)));
 	}
 
 	private void showRoutePage(int page)

@@ -291,6 +291,64 @@ class SidebarPresentationTest
 	}
 
 	@Test
+	void wovenStepsHelpNamesTheQuestThatStopsThePlayer() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			var fixture = new SidebarFixture();
+			var remaining = List.of(MEET_COOK, HELP_FRED, FINISH_COOK);
+			var route = TripPresentation.route(List.of(remaining), remaining, Set.of());
+			var trained = journeyPlan(new CapeRewards.Journey(List.of(COOKS_ASSISTANT, SHEEP_SHEARER), 142,
+				new CapeRewards.Blocker(SONG_OF_THE_ELVES, List.of(new CapeRewards.Missing(Skill.AGILITY, 70, 101_333),
+					new CapeRewards.Missing(Skill.HERBLORE, 70, 43_250)), null, null)));
+			fixture.trip.update(journeySnapshot(route, trained));
+			var about = pageButton(fixture, "About the woven quest steps");
+			assertFalse(activeText(fixture.sidebar).contains("Where this gets you"));
+			about.doClick(0);
+			fixture.layout(190, 640);
+			fixture.assertLayout();
+			var text = activeText(fixture.sidebar);
+			assertTrue(text.contains("from 18 to 142 quest points"));
+			assertTrue(text.contains(SONG_OF_THE_ELVES.getName()));
+			assertTrue(text.contains("Agility to level 70 (101,333 XP)") && text.contains("Herblore to level 70 (43,250 XP)"));
+			assertFalse(text.contains("skipped"));
+			findButton(fixture.sidebar, "Woven quest steps  ›").doClick(0);
+			fixture.capture("route-journey", 225, 1000);
+
+			// The open explanation follows new rewards, even when the steps stay the same.
+			fixture.trip.update(journeySnapshot(route, journeyPlan(new CapeRewards.Journey(List.of(), 18,
+				new CapeRewards.Blocker(DREAM_MENTOR, List.of(new CapeRewards.Missing(Skill.STRENGTH, 72, 9_000)), 85, null)))));
+			text = activeText(fixture.sidebar);
+			assertTrue(text.contains("You have 18 quest points.") && text.contains("combat level 85"));
+			assertFalse(text.contains(SONG_OF_THE_ELVES.getName()));
+
+			fixture.trip.update(journeySnapshot(route, journeyPlan(new CapeRewards.Journey(List.of(COOKS_ASSISTANT), 100,
+				new CapeRewards.Blocker(LEGENDS_QUEST, List.of(), null, 107)))));
+			assertTrue(activeText(fixture.sidebar).contains("It needs 107 quest points."));
+
+			var skipped = TripPresentation.route(List.of(remaining), List.of(MEET_COOK, HELP_FRED), Set.of(FINISH_COOK));
+			fixture.trip.update(journeySnapshot(skipped, journeyPlan(new CapeRewards.Journey(List.of(COOKS_ASSISTANT), 357, null))));
+			text = activeText(fixture.sidebar);
+			assertTrue(text.contains("every quest you need for the Quest point cape") && text.contains("steps you skipped"));
+			assertFalse(text.contains("What stops you next"));
+
+			fixture.trip.update(journeySnapshot(route, null));
+			assertFalse(activeText(fixture.sidebar).contains("Where this gets you"));
+		});
+	}
+
+	private static CapeRewards.Plan journeyPlan(CapeRewards.Journey journey)
+	{
+		return new CapeRewards.Plan(List.of(), List.of(), List.of(), Set.of(), List.of(), journey);
+	}
+
+	private static TripPresentation journeySnapshot(List<RouteStop> route, CapeRewards.Plan plan)
+	{
+		return new TripPresentation("fixture", Phase.GUIDING, "",
+			new CurrentAction(COOKS_ASSISTANT, "Talk to the Cook.", "Lumbridge Castle kitchen"), route, null, plan,
+			true, false, false, false, List.of(), new QuestPointProgress(18, 357), Set.of());
+	}
+
+	@Test
 	void finishedQuestsHaveNoPlayButton() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() -> {
