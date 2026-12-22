@@ -112,7 +112,7 @@ final class QuestLampPlan
 		String outcome()
 		{
 			if (target.getCheckpoint() == null)
-				return target.getSkill().getName() + " is your lowest skill. Your rewards already cover the quest cape levels.";
+				return target.getSkill().getName() + " is your lowest skill. No remaining quest needs this reward.";
 			String gate = target.getCheckpoint().quest.getName() + " · " + target.getSkill().getName() + " " + target.getLevel();
 			return remainingXp == 0 ? gate + " · XP requirement covered by your rewards"
 				: String.format(Locale.ENGLISH, "%s · %,d XP still needed after this reward", gate, remainingXp);

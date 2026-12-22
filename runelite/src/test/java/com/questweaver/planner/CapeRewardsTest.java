@@ -137,6 +137,18 @@ class CapeRewardsTest
 	}
 
 	@Test
+	void aRewardInHandIsUsedBeforeTheSameXpFromALaterQuest()
+	{
+		// Dragon Slayer II also awards 75,000 XP that could go to Defence, but only after the quest.
+		var xp = experience(85);
+		xp.put(Skill.HITPOINTS, Experience.getXpForLevel(50) - 60_000);
+		xp.put(Skill.DEFENCE, Experience.getXpForLevel(65) - 72_000);
+		var plan = plan(xp, EnumSet.of(DRAGON_SLAYER_II, KINGS_RANSOM), Map.of(QuestLampPlan.Reward.GRAVEYARD, 2), Set.of());
+		assertEquals(Map.of(Skill.HITPOINTS, 1, Skill.DEFENCE, 1), plan.getReady().get(0).getSkills());
+		assertEquals(List.of(DRAGON_SLAYER_II, KINGS_RANSOM), plan.getJourney().getCompleted());
+	}
+
+	@Test
 	void leftoverRewardsRaiseTheLowestAllowedSkill()
 	{
 		var xp = experience(70);
