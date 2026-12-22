@@ -149,6 +149,29 @@ class CapeRewardsTest
 	}
 
 	@Test
+	void aRewardInHandIsNotSpareWhileALaterOneOpensAQuest()
+	{
+		// Two Fremennik Isles choices fit the gap exactly, but the lamp opens King's Ransom today.
+		var xp = experience(80);
+		xp.put(Skill.DEFENCE, Experience.getXpForLevel(65) - 20_000);
+		var plan = plan(xp, EnumSet.of(THE_FREMENNIK_ISLES, KINGS_RANSOM), Map.of(QuestLampPlan.Reward.GRAVEYARD, 1), Set.of());
+		assertEquals(Map.of(Skill.DEFENCE, 1), plan.getReady().get(0).getSkills());
+		assertEquals(KINGS_RANSOM, plan.getRecommendations().get(0).getTarget().getCheckpoint().quest);
+	}
+
+	@Test
+	void aStarClaimsARewardInHandBeforeSetQuestXp()
+	{
+		// Holy Grail's 11,000 Prayer XP would reach the level too. The player starred Prayer, so the lamp goes there now.
+		var xp = experience(80);
+		xp.put(Skill.PRAYER, Experience.getXpForLevel(50) - 5_000);
+		var unfinished = EnumSet.of(HOLY_GRAIL, THE_GREAT_BRAIN_ROBBERY);
+		var held = Map.of(QuestLampPlan.Reward.DAWN, 1);
+		assertEquals(Set.of(), plan(xp, unfinished, held, Set.of()).getReady().get(0).getSkills().keySet());
+		assertEquals(Map.of(Skill.PRAYER, 1), plan(xp, unfinished, held, Set.of(Skill.PRAYER)).getReady().get(0).getSkills());
+	}
+
+	@Test
 	void leftoverRewardsRaiseTheLowestAllowedSkill()
 	{
 		var xp = experience(70);
