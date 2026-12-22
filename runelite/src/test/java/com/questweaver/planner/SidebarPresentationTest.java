@@ -78,6 +78,20 @@ class SidebarPresentationTest
 	}
 
 	@Test
+	void routeMarksTheStepThatEndsEachQuest()
+	{
+		var remaining = List.of(MEET_COOK, HELP_FRED, FINISH_COOK);
+		var route = TripPresentation.route(List.of(remaining), remaining, Set.of());
+		assertEquals(List.of(false, true, true), route.stream().map(RouteStop::isQuestEnd).collect(Collectors.toList()));
+
+		// Skipping or locking a later step means the quest does not finish on this route.
+		var skipped = TripPresentation.route(List.of(remaining), List.of(MEET_COOK, HELP_FRED), Set.of(FINISH_COOK));
+		assertEquals(List.of(false, true, false), skipped.stream().map(RouteStop::isQuestEnd).collect(Collectors.toList()));
+		var locked = TripPresentation.route(List.of(), List.of(TALE_START), Set.of(), Map.of(TALE_REPORT, "Locked."));
+		assertTrue(locked.stream().noneMatch(RouteStop::isQuestEnd));
+	}
+
+	@Test
 	void tutorialCurrentStepRendersWithoutPackingAndUsesObservedQuestPoints() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() -> {
@@ -191,7 +205,7 @@ class SidebarPresentationTest
 			for (int i = 1; i <= 1_200; i++)
 			{
 				largeRoute.add(new RouteStop(THE_HEART_OF_DARKNESS, "Checkpoint " + i,
-					i == 1 ? RouteState.CURRENT : RouteState.UPCOMING));
+					i == 1 ? RouteState.CURRENT : RouteState.UPCOMING, i == 12 || i == 1_200));
 			}
 			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "",
 				new CurrentAction(THE_PATH_OF_GLOUPHRIE, "Return to the highlighted target.", "Tree Gnome Stronghold"),
@@ -202,24 +216,33 @@ class SidebarPresentationTest
 			findButton(fixture.sidebar, "Woven quest steps  ›").doClick(0);
 			fixture.layout(190, 640);
 			fixture.assertLayout();
+			assertFalse(activeText(fixture.sidebar).contains("1,200 steps left."));
+			fixture.capture("route", 225, 1100);
+			var about = pageButton(fixture, "About the woven quest steps");
+			about.doClick(0);
+			fixture.layout(190, 640);
+			fixture.assertLayout();
 			assertTrue(activeText(fixture.sidebar).contains("1,200 steps left."));
+			assertTrue(activeText(fixture.sidebar).contains("open scroll"));
+			fixture.capture("route-about", 225, 1100);
+			about.doClick(0);
+			assertFalse(activeText(fixture.sidebar).contains("1,200 steps left."));
 			assertTrue(activeText(fixture.sidebar).contains("Page 1 / 48"));
 			assertTrue(routeText(fixture).contains("Checkpoint 25"));
 			assertFalse(routeText(fixture).contains("Checkpoint 26"));
 			assertTrue(activeText(fixture.sidebar).contains("Waiting for inventory data."));
 			assertFalse(pageButton(fixture, "Previous steps").isEnabled());
-			fixture.capture("route", 225, 1100);
 			pageButton(fixture, "Next steps").doClick(0);
 			assertTrue(routeText(fixture).contains("Checkpoint 26\n"));
 			pageButton(fixture, "Last steps").doClick(0);
 			fixture.layout(190, 640);
-			assertTrue(routeText(fixture).endsWith("Checkpoint 1200"));
+			assertTrue(routeText(fixture).endsWith("Checkpoint 1200 (last step of this quest)"));
 			assertFalse(pageButton(fixture, "Next steps").isEnabled());
 			findButton(fixture.sidebar, "Hide steps").doClick(0);
 			fixture.layout(190, 640);
 			assertTrue(scroll.getVerticalScrollBar().getMaximum() < 1_000);
 			findButton(fixture.sidebar, "Woven quest steps  ›").doClick(0);
-			assertTrue(routeText(fixture).endsWith("Checkpoint 1200"));
+			assertTrue(routeText(fixture).endsWith("Checkpoint 1200 (last step of this quest)"));
 
 			fixture.trip.update(new TripPresentation("fixture", Phase.COMPLETE, "", null,
 				TripPresentation.route(List.of(), List.of(), Set.of()), null, null, true, false, false, false));
@@ -265,6 +288,85 @@ class SidebarPresentationTest
 			verify(fixture[0].manager, never()).startUpQuest(any(), anyBoolean());
 			fixture[0].capture("quest-requirements", 225, 650);
 		});
+	}
+
+	@Test
+	void wovenStepsHelpNamesTheQuestThatStopsThePlayer() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			var fixture = new SidebarFixture();
+			var remaining = List.of(MEET_COOK, HELP_FRED, FINISH_COOK);
+			var route = TripPresentation.route(List.of(remaining), remaining, Set.of());
+			var trained = journeyPlan(new CapeRewards.Journey(List.of(COOKS_ASSISTANT, SHEEP_SHEARER), 142,
+				new CapeRewards.Blocker(SONG_OF_THE_ELVES, List.of(new CapeRewards.Missing(Skill.AGILITY, 70, 101_333),
+					new CapeRewards.Missing(Skill.HERBLORE, 70, 43_250)), null, null)));
+			fixture.trip.update(journeySnapshot(route, trained));
+			var about = pageButton(fixture, "About the woven quest steps");
+			assertFalse(activeText(fixture.sidebar).contains("Where this gets you"));
+			about.doClick(0);
+			fixture.layout(190, 640);
+			fixture.assertLayout();
+			var text = activeText(fixture.sidebar);
+			assertTrue(text.contains("from 18 to 142 quest points"));
+			assertTrue(text.contains(SONG_OF_THE_ELVES.getName()));
+			assertTrue(text.contains("Agility to level 70 (101,333 XP)") && text.contains("Herblore to level 70 (43,250 XP)"));
+			assertFalse(text.contains("skipped"));
+			findButton(fixture.sidebar, "Woven quest steps  ›").doClick(0);
+			fixture.capture("route-journey", 225, 1000);
+
+			// The open explanation follows new rewards, even when the steps stay the same.
+			fixture.trip.update(journeySnapshot(route, journeyPlan(new CapeRewards.Journey(List.of(), 18,
+				new CapeRewards.Blocker(DREAM_MENTOR, List.of(new CapeRewards.Missing(Skill.STRENGTH, 72, 9_000)), 85, null)))));
+			text = activeText(fixture.sidebar);
+			assertTrue(text.contains("You have 18 quest points.") && text.contains("combat level 85"));
+			assertFalse(text.contains(SONG_OF_THE_ELVES.getName()));
+
+			fixture.trip.update(journeySnapshot(route, journeyPlan(new CapeRewards.Journey(List.of(COOKS_ASSISTANT), 100,
+				new CapeRewards.Blocker(LEGENDS_QUEST, List.of(), null, 107)))));
+			assertTrue(activeText(fixture.sidebar).contains("It needs 107 quest points."));
+
+			var skipped = TripPresentation.route(List.of(remaining), List.of(MEET_COOK, HELP_FRED), Set.of(FINISH_COOK));
+			fixture.trip.update(journeySnapshot(skipped, journeyPlan(new CapeRewards.Journey(List.of(COOKS_ASSISTANT), 357, null))));
+			text = activeText(fixture.sidebar);
+			assertTrue(text.contains("every quest you need for the Quest point cape") && text.contains("steps you skipped"));
+			assertFalse(text.contains("What stops you next"));
+
+			fixture.trip.update(journeySnapshot(route, null));
+			assertFalse(activeText(fixture.sidebar).contains("Where this gets you"));
+		});
+	}
+
+	private static CapeRewards.Plan journeyPlan(CapeRewards.Journey journey)
+	{
+		return new CapeRewards.Plan(List.of(), List.of(), List.of(), Set.of(), List.of(), journey);
+	}
+
+	private static TripPresentation journeySnapshot(List<RouteStop> route, CapeRewards.Plan plan)
+	{
+		return new TripPresentation("fixture", Phase.GUIDING, "",
+			new CurrentAction(COOKS_ASSISTANT, "Talk to the Cook.", "Lumbridge Castle kitchen"), route, null, plan,
+			true, false, false, false, List.of(), new QuestPointProgress(18, 357), Set.of());
+	}
+
+	@Test
+	void finishedQuestsHaveNoPlayButton() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			var fixture = new SidebarFixture();
+			assertTrue(playButton(fixture.row(COOKS_ASSISTANT)).isPresent());
+			assertTrue(playButton(fixture.row(SHEEP_SHEARER)).isPresent());
+			assertTrue(playButton(fixture.row(PERILOUS_MOON)).isEmpty());
+			findButton(fixture.sidebar, "Quests").doClick(0);
+			fixture.layout(190, 650);
+			fixture.assertLayout();
+			fixture.capture("quests-completed", 225, 650);
+		});
+	}
+
+	private static Optional<AbstractButton> playButton(QuestSelectPanel row)
+	{
+		return descendants(row, AbstractButton.class).stream()
+			.filter(button -> String.valueOf(button.getAccessibleContext().getAccessibleName()).startsWith("Guide me through")).findFirst();
 	}
 
 	@Test

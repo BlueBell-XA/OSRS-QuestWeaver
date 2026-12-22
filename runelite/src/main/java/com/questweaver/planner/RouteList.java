@@ -5,11 +5,13 @@ import static com.questweaver.planner.JusticiarTheme.*;
 import com.questweaver.planner.TripPresentation.RouteState;
 import com.questweaver.planner.TripPresentation.RouteStop;
 import java.awt.*;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.swing.Icon;
 import javax.swing.JPanel;
+import javax.swing.ToolTipManager;
 
 /**
  * Paints route steps under the quest they belong to.
@@ -21,6 +23,8 @@ final class RouteList extends JPanel
 	private static final Font STEP_FONT = new Font(Font.DIALOG, Font.PLAIN, 12);
 	private static final int MARKER = 18;
 	private static final int PAD = 3;
+	private static final int SCROLL = 13;
+	private static final Color PARCHMENT = new Color(0xC9B27C);
 
 	private final Icon questIcon;
 	private List<RouteStop> stops = List.of();
@@ -34,6 +38,7 @@ final class RouteList extends JPanel
 		this.questIcon = questIcon;
 		setOpaque(false);
 		setAlignmentX(LEFT_ALIGNMENT);
+		ToolTipManager.sharedInstance().registerComponent(this);
 	}
 
 	void setStops(List<RouteStop> next)
@@ -42,7 +47,7 @@ final class RouteList extends JPanel
 		stops = List.copyOf(next);
 		measuredWidth = -1;
 		getAccessibleContext().setAccessibleName(stops.stream()
-			.map(stop -> stop.getQuest().getName() + ": " + text(stop)).collect(Collectors.joining("\n")));
+			.map(stop -> stop.getQuest().getName() + ": " + text(stop) + (stop.isQuestEnd() ? " (last step of this quest)" : "")).collect(Collectors.joining("\n")));
 		revalidate();
 		repaint();
 	}
@@ -51,6 +56,14 @@ final class RouteList extends JPanel
 	{
 		return stop.getTitle() + (stop.getState() == RouteState.SKIPPED ? " (skipped)"
 			: stop.getState() == RouteState.PENDING ? " (waiting for its prerequisite)" : "");
+	}
+
+	@Override
+	public String getToolTipText(MouseEvent event)
+	{
+		return rows.stream().filter(row -> row.stop.isQuestEnd() && event.getX() >= getWidth() - SCROLL - PAD
+				&& event.getY() >= row.y + row.headingHeight && event.getY() < row.y + row.height)
+			.map(row -> "Last step of " + row.stop.getQuest().getName() + ".").findFirst().orElse(null);
 	}
 
 	private void measure(int width)
@@ -68,7 +81,7 @@ final class RouteList extends JPanel
 			var questLines = heading ? wrap(stop.getQuest().getName(), questMetrics, textWidth - questIcon.getIconWidth() - PAD)
 				: List.<String>of();
 			int headingHeight = heading ? PAD + Math.max(questIcon.getIconHeight(), questLines.size() * questMetrics.getHeight()) : 0;
-			var lines = wrap(text(stop), stepMetrics, textWidth);
+			var lines = wrap(text(stop), stepMetrics, textWidth - (stop.isQuestEnd() ? SCROLL + 2 * PAD : 0));
 			int height = headingHeight + lines.size() * stepMetrics.getHeight() + 2 * PAD;
 			next.add(new Row(stop, questLines, lines, y, headingHeight, height));
 			y += height;
@@ -163,6 +176,19 @@ final class RouteList extends JPanel
 				GOLD, QUEST_FONT, questMetrics);
 		}
 		drawLines(g, row.lines, MARKER, stepTop + PAD, state == RouteState.SKIPPED ? MUTED : TEXT, STEP_FONT, stepMetrics);
+		if (row.stop.isQuestEnd()) paintScroll(g, getWidth() - SCROLL - PAD, marker - SCROLL / 2);
+	}
+
+	/** An open scroll, like the one the game shows when a quest is complete. */
+	private static void paintScroll(Graphics2D g, int x, int y)
+	{
+		g.setColor(PARCHMENT);
+		g.fillRect(x + 2, y + 2, 9, 9);
+		g.fillRoundRect(x, y, SCROLL, 3, 3, 3);
+		g.fillRoundRect(x, y + SCROLL - 3, SCROLL, 3, 3, 3);
+		g.setColor(BASE);
+		g.drawLine(x + 4, y + 5, x + 8, y + 5);
+		g.drawLine(x + 4, y + 7, x + 8, y + 7);
 	}
 
 	private static void drawLines(Graphics2D g, List<String> lines, int x, int top, Color colour, Font font, FontMetrics metrics)

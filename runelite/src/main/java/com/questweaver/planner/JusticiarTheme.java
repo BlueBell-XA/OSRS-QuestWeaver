@@ -215,6 +215,7 @@ public final class JusticiarTheme
 	{
 		private final JToggleButton toggle = new JToggleButton();
 		private final JComponent body;
+		private final JPanel header = new JPanel(new BorderLayout(3, 0));
 		private String title;
 
 		public Disclosure(String title, JComponent body)
@@ -227,9 +228,28 @@ public final class JusticiarTheme
 			toggle.setHorizontalAlignment(SwingConstants.LEFT);
 			toggle.setToolTipText("Show or hide " + title + ".");
 			toggle.addItemListener(event -> update());
-			add(toggle, BorderLayout.NORTH);
+			header.setOpaque(false);
+			header.add(toggle);
+			add(header, BorderLayout.NORTH);
 			add(body, BorderLayout.CENTER);
 			setTitle(title);
+		}
+
+		/** Adds a question mark button that shows or hides an explanation, whether or not the body is open. */
+		public void setHelp(JComponent help, String name)
+		{
+			JToggleButton question = new JToggleButton("?");
+			button(question);
+			question.setToolTipText(name);
+			question.getAccessibleContext().setAccessibleName(name);
+			question.addItemListener(event -> {
+				help.setVisible(question.isSelected());
+				revalidate();
+				repaint();
+			});
+			help.setVisible(false);
+			header.add(question, BorderLayout.EAST);
+			header.add(help, BorderLayout.SOUTH);
 		}
 
 		public void setTitle(String title)
