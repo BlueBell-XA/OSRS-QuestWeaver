@@ -36,6 +36,7 @@ import com.questhelper.requirements.player.InInstanceRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.player.SpellbookRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
+import com.questhelper.requirements.util.LogicType;
 import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.util.Spellbook;
 import com.questhelper.requirements.var.VarbitRequirement;
@@ -225,10 +226,12 @@ public class InAidOfTheMyreque extends BasicQuestHelper
 		planks11 = new ItemRequirement("Plank", ItemID.WOODPLANK, 11);
 		nails44 = new ItemRequirement("Any nails", ItemCollections.NAILS, 44);
 		swampPaste = new ItemRequirement("Swamp paste", ItemID.SWAMPPASTE, 1);
-		snails10 = new ItemRequirement("Raw snail", ItemID.SNAIL_CORPSE1);
-		snails10.addAlternates(ItemID.SNAIL_CORPSE3, ItemID.SNAIL_CORPSE2);
+		snails10 = new ItemRequirement("Raw snail", ItemID.SNAIL_CORPSE1, 10);
+		snails10.addAlternates(ItemID.SNAIL_CORPSE3, ItemID.SNAIL_CORPSE2, ItemID.SNAIL_CORPSE_COOKED1,
+			ItemID.SNAIL_CORPSE_COOKED2, ItemID.SNAIL_CORPSE_COOKED3);
 		mackerel10 = new ItemRequirement("Raw mackerel", ItemID.RAW_MACKEREL, 10);
-		rawMackerelOrSnail10 = new ItemRequirements("10 Raw mackerel or raw snail meat (random for each player)",
+		mackerel10.addAlternates(ItemID.MACKEREL);
+		rawMackerelOrSnail10 = new ItemRequirements(LogicType.OR, "10 Raw mackerel or raw snail meat (random for each player)",
 			mackerel10,
 			snails10);
 

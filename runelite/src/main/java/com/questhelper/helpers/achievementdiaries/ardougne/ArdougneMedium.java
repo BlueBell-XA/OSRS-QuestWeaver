@@ -262,7 +262,7 @@ public class ArdougneMedium extends ComplexStateQuestHelper
 				"Claim buckets of sand from Bert in Yanille.");
 		}
 
-		balloonCW = new DetailedQuestStep(this, "Use a nearby Hot Air Ballon to travel to Castle Wars.",
+		balloonCW = new DetailedQuestStep(this, "Use a nearby Hot Air Balloon to travel to Castle Wars. If you've just unlocked the route and are at Castle Wars already, first fly elsewhere with a normal log.",
 			yewLog1);
 		moveToEntrana = new NpcStep(this, NpcID.SHIPMONK1_C, new WorldPoint(3048, 3236, 0),
 			"Speak with a monk to travel to Entrana.", true, yewLog11);

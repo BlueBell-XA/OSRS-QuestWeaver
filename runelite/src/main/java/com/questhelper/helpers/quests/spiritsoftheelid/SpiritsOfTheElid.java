@@ -156,8 +156,8 @@ public class SpiritsOfTheElid extends BasicQuestHelper
 		steps.put(0, speakToAwusah);
 		steps.put(10, speakToGhaslor);
 		ConditionalStep getRobesAndKey = new ConditionalStep(this, openCupboard);
-		getRobesAndKey.addStep(new Conditions(robeOfElidinisTop, robeOfElidinisBottom, ancestralKey), enterCave);
-		getRobesAndKey.addStep(new Conditions(robeOfElidinisTop, robeOfElidinisBottom), telegrabKey);
+		getRobesAndKey.addStep(new Conditions(robeOfElidinisTop.alsoCheckBank(), robeOfElidinisBottom.alsoCheckBank(), ancestralKey.alsoCheckBank()), enterCave);
+		getRobesAndKey.addStep(new Conditions(robeOfElidinisTop.alsoCheckBank(), robeOfElidinisBottom.alsoCheckBank()), telegrabKey);
 		getRobesAndKey.addStep(new Conditions(hasTornRobeTop, robeOfElidinisBottom), useNeedleTornRobesTop);
 		getRobesAndKey.addStep(new Conditions(tornRobeBottom, hasTornRobeTop), useNeedleTornRobes);
 		steps.put(20, getRobesAndKey);
@@ -311,6 +311,7 @@ public class SpiritsOfTheElid extends BasicQuestHelper
 			.addAlternateObjects(ObjectID.ELID_CLIMBING_ROPE_ROOT);
 		exitSource = new ObjectStep(this, ObjectID.ELID_CLIMBING_ROPE_UP, "Return to the entrance and climb the rope to the waterfall.")
 			.addAlternateObjects(ObjectID.ELID_CLIMBING_ROPE_UP_3X3);
+		enterCave.addText("Bring the Robes of Elidinis, as you must wear both pieces each time you go through the door inside.");
 		enterCave.addSubSteps(exitSource);
 		enterCave.addIcon(ItemID.ROPE);
 		useAncestralKey = new ObjectStep(this, ObjectID.ELID_UNDERGROUND_ROBE_DOOR, new WorldPoint(3353, 9544, 0), "Equip the Robes of " +

@@ -61,7 +61,7 @@ public class WildernessHard extends ComplexStateQuestHelper
 {
 	// Items required
 	ItemRequirement combatGear, godRunes, godStaff, unpoweredOrb, airRune, cosmicRune, smallFishingNet, rope, knife,
-		oilyRod, fishingBait, godEquip, pickaxe, coins, addyBar, addyOre, barsOrPick, hammer, lavaDragonBones;
+		oilyRod, fishingBait, godEquip, pickaxe, coins, addyBar, addyOre, barsOrPick, hammer;
 
 	// Items recommended
 	ItemRequirement food, burningAmulet;
@@ -73,7 +73,7 @@ public class WildernessHard extends ComplexStateQuestHelper
 		notTrollWildy, notSprirtualWarrior, notRawLavaEel, enterGodwars;
 
 	QuestStep claimReward, godSpells, airOrb, blackSally, addyScim, lavaDrag, trollWildy, rawLavaEel, moveToEdge,
-		moveToAir, moveToResource, moveToGodWars1, moveToGodWars2, buryBone;
+		moveToAir, moveToResource, moveToGodWars1, moveToGodWars2;
 
 	NpcStep threeBosses, chaosEle, sprirtualWarrior;
 
@@ -101,7 +101,6 @@ public class WildernessHard extends ComplexStateQuestHelper
 		doHard.addStep(notBlackSally, blackSallyTask);
 
 		lavaDragTask = new ConditionalStep(this, lavaDrag);
-		lavaDragTask.addStep(lavaDragonBones, buryBone);
 		doHard.addStep(notLavaDrag, lavaDragTask);
 
 		rawLavaEelTask = new ConditionalStep(this, rawLavaEel);
@@ -168,7 +167,6 @@ public class WildernessHard extends ComplexStateQuestHelper
 		addyOre = new ItemRequirement("Adamantite ore", ItemID.ADAMANTITE_ORE);
 		hammer = new ItemRequirement("Hammer", ItemID.HAMMER).showConditioned(notAddyScim).isNotConsumed();
 		barsOrPick = new ItemRequirements(LogicType.OR, "2 Adamantite bars or a pickaxe", addyBar, pickaxe);
-		lavaDragonBones = new ItemRequirement("Lava Dragon Bones", ItemID.LAVA_DRAGON_BONES);
 
 		food = new ItemRequirement("Food", ItemCollections.GOOD_EATING_FOOD, -1);
 		burningAmulet = new ItemRequirement("Burning amulet", ItemCollections.BURNING_AMULETS);
@@ -218,8 +216,7 @@ public class WildernessHard extends ComplexStateQuestHelper
 			"Set a trap and catch a Black salamander in the Wilderness.", true);
 
 		lavaDrag = new NpcStep(this, NpcID.LAVA_DRAGON, new WorldPoint(3209, 3848, 0),
-			"Kill a Lava dragon and bury the bones on Lava Dragon Isle.", true, combatGear, food);
-		buryBone = new ItemStep(this, "Bury the dragon bones", lavaDragonBones.highlighted());
+			"Kill a Lava dragon on Lava Dragon Isle.", true, combatGear, food);
 
 		rawLavaEel = new NpcStep(this, NpcID._0_47_59_LAVAFISH, new WorldPoint(3071, 3839, 0),
 			"Fish a raw lava eel in the Lava Maze.", knife, oilyRod, fishingBait);
@@ -239,7 +236,7 @@ public class WildernessHard extends ComplexStateQuestHelper
 		sprirtualWarrior.addAlternateNpcs(NpcID.GODWARS_SPIRITUAL_BANDOS_WARRIOR, NpcID.GODWARS_SPIRITUAL_ZAMORAK_WARRIOR,
 			NpcID.GODWARS_SPIRITUAL_ARMADYL_WARRIOR);
 
-		threeBosses = new NpcStep(this, NpcID.CRAZY_ARCHAEOLOGIST, new WorldPoint(3947, 3706, 0),
+		threeBosses = new NpcStep(this, NpcID.CRAZY_ARCHAEOLOGIST, new WorldPoint(2977, 3702, 0),
 			"Kill Crazy archaeologist, Chaos Fanatic, and Scorpia. You must complete this task " +
 				"fully before continuing the other tasks.", combatGear, food);
 		threeBosses.addAlternateNpcs(NpcID.SCORPIA, NpcID.CHAOS_FANATIC);
@@ -334,7 +331,7 @@ public class WildernessHard extends ComplexStateQuestHelper
 		sallySteps.setLockingStep(blackSallyTask);
 		allSteps.add(sallySteps);
 
-		PanelDetails lavaSteps = new PanelDetails("Lava Dragon and Bury", Collections.singletonList(lavaDrag),
+		PanelDetails lavaSteps = new PanelDetails("Lava Dragon", Collections.singletonList(lavaDrag),
 			combatGear, food);
 		lavaSteps.setDisplayCondition(notLavaDrag);
 		lavaSteps.setLockingStep(lavaDragTask);

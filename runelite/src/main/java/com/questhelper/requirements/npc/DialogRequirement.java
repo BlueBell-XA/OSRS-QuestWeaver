@@ -128,7 +128,7 @@ public class DialogRequirement extends SimpleRequirement
 	private boolean isCurrentDialogMatching(String dialogMessage)
 	{
 		String sanitisedMsg = Text.sanitize(dialogMessage);
-		if (talkerName != null && !sanitisedMsg.contains(talkerName + "|")) return false;
+		if (talkerName != null && !sanitisedMsg.contains(Text.sanitize(talkerName) + "|")) return false;
 		return text.stream().anyMatch(sanitisedMsg::contains);
 	}
 }

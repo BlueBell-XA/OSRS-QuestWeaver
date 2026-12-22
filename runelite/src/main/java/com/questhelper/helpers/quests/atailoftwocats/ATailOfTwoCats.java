@@ -187,7 +187,7 @@ public class ATailOfTwoCats extends BasicQuestHelper
 		talkToUnferth.addDialogSteps("I'll help you.", "Yes.");
 		talkToUnferth.addTeleport(burthorpeTeleport);
 		talkToHild = new NpcStep(this, NpcID.DEATH_WOMAN_INDOORS1, new WorldPoint(2930, 3568, 0), "Talk to Hild in the house north east of Unferth.", deathRune5, catspeak);
-		findBob = new DetailedQuestStep(this, "Operate the catspeak amulet (e) to locate Bob the Cat. He's often in Catherby Archery Shop or at the Varrock Anvil.", catspeakE);
+		findBob = new DetailedQuestStep(this, "Operate the catspeak amulet (e) to locate Bob the Cat. He roams Misthalin and Asgarnia, for example Varrock, Draynor Village and Falador.", catspeakE);
 		findBob.addTeleport(varrockTeleport);
 		talkToBob = new NpcStep(this, NpcID.DEATH_GROWNCAT_BLACK_VIS, "Talk to Bob the Cat.", cat, catspeakEWorn);
 		talkToGertrude = new NpcStep(this, NpcID.GERTRUDE_POST, new WorldPoint(3151, 3413, 0), "Talk to Gertrude west of Varrock.", cat, catspeakEWorn);

@@ -26,6 +26,7 @@ package com.questhelper.helpers.quests.whatliesbelow;
 
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
+import com.questhelper.collections.TeleportCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
@@ -59,7 +60,7 @@ public class WhatLiesBelow extends BasicQuestHelper
 		wandHighlight, beaconRing, beaconRingHighlight, letterToSurok, infusedWand, suroksLetter;
 
 	//Items Recommended
-	ItemRequirement chronicle, combatGear;
+	ItemRequirement chronicle, combatGear, varrockTeleport;
 
 	Requirement inChaosAltar, inBattle;
 
@@ -160,6 +161,7 @@ public class WhatLiesBelow extends BasicQuestHelper
 		suroksLetter = new ItemRequirement("Surok's letter", ItemID.SUROK_LETTER2);
 		suroksLetter.setTooltip("You can get another from Surok");
 
+		varrockTeleport = TeleportCollections.VARROCK_TELEPORT.getItemRequirement();
 		chronicle = new ItemRequirement("Chronicle for teleports to south of Varrock", ItemID.CHRONICLE);
 		combatGear = new ItemRequirement("Combat gear", -1, -1).isNotConsumed();
 		combatGear.setDisplayItemId(BankSlotIcons.getCombatGear());
@@ -230,6 +232,7 @@ public class WhatLiesBelow extends BasicQuestHelper
 		ArrayList<ItemRequirement> reqs = new ArrayList<>();
 		reqs.add(combatGear);
 		reqs.add(chronicle);
+		reqs.add(varrockTeleport);
 		return reqs;
 	}
 

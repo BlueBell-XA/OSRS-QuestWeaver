@@ -298,7 +298,7 @@ public class BarbarianTraining extends BasicQuestHelper
 		barbFishingRod = new ItemRequirement("Barbarian rod", ItemID.BRUT_FISHING_ROD);
 		barbFishingRod.addAlternates(ItemID.FISHINGROD_PEARL_BRUT);
 		tinderbox = new ItemRequirement("Tinderbox", ItemID.TINDERBOX);
-		bow = new ItemRequirement("Any bow", ItemCollections.BOWS);
+		bow = new ItemRequirement("Any bow except a dark bow", ItemCollections.FIRELIGHTING_BOWS);
 		knife = new ItemRequirement("Knife", ItemID.KNIFE);
 		fish = new ItemRequirement("Leaping trout/salmon/sturgeon", ItemID.BRUT_STURGEON);
 		fish.addAlternates(ItemID.BRUT_SPAWNING_SALMON, ItemID.BRUT_SPAWNING_TROUT);

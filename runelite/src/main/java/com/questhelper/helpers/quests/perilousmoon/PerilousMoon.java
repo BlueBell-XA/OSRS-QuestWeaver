@@ -489,7 +489,7 @@ public class PerilousMoon extends BasicQuestHelper
 		talkToAttalaAfterBlacksmith = new NpcStep(this, NpcID.PMOON_ATTALA_VIS, new WorldPoint(1439, 9638, 1),
 			"Talk to Attala near the Monolith.");
 		useTalismansSidebar = new DetailedQuestStep(this, "Use the talismans to find the correct location." +
-			" Earth tells you if it's east/west, and the water talisman tells you north/south.");
+			" One talisman tells you if it's east/west and the other north/south. Which one does which is different for each player.");
 		useTalismansSidebar.addText("Despite how the world map looks, the antechamber counts as being directly in the middle of the 4 areas, so if it says to go south and east when in there, " +
 			"you should go to the ancient shrine, accessed through the prison or the streambound cavern.");
 		useTalismans = new DetailedQuestStep(this,

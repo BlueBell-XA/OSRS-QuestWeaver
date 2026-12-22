@@ -149,7 +149,8 @@ final class MiscellaniaProgress
 			route.addAll(FIRES.subList(chapters, FIRES.size()));
 			if (misc < 110)
 			{
-				if (!flag(VarbitID.ROYAL_MISC_DIARYCHAPTER5READ)) route.add(ROY_DIARY);
+				// The caves only open once the game counts the whole diary as read, which moves the quest to 100.
+				if (misc < 100) route.add(ROY_DIARY);
 				route.add(ROY_KIDS);
 			}
 			route.add(ROY_BOSS);

@@ -2932,7 +2932,7 @@ public final class TripSupplies
 			case CheckpointId.IKOV_LIGHTEN: case CheckpointId.IKOV_BRIDGE:
 				reserve = ikovLucienPendant(packing);
 				if (route.ikov.hasBoots)
-					takeOneOf(packing, List.of(ItemID.IKOV_BOOTSOFLIGHTNESS), ItemID.IKOV_BOOTSOFLIGHTNESS,
+					takeOneOf(packing, List.of(ItemID.IKOV_BOOTSOFLIGHTNESS, ItemID.IKOV_BOOTSOFLIGHTNESSWORN), ItemID.IKOV_BOOTSOFLIGHTNESS,
 						"Boots of Lightness", "Collect another pair from the west basement", true);
 				if (stop == LumbridgeTrip.Stop.IKOV_BRIDGE) reserve++;
 				instructions.add("Equip weight-reducing gear and check that your displayed weight is −1 kg or less.");
@@ -3376,7 +3376,7 @@ public final class TripSupplies
 				instructions.add("Bring healing and prayer restoration for the maze. Turn auto-retaliate off before entering.");
 				break;
 			case CheckpointId.D2_OTTO:
-				reserve = takeOneOf(packing, ItemCollections.BOWS.getItems(), ItemID.SHORTBOW, "strung bow", "Buy a shortbow from an archery shop", true)
+				reserve = takeOneOf(packing, ItemCollections.FIRELIGHTING_BOWS.getItems(), ItemID.SHORTBOW, "strung bow", "Buy a shortbow from an archery shop", true)
 					+ questItem(packing, ItemID.OAK_LOGS, "oak logs", "Chop an oak or withdraw one set of logs");
 				break;
 			case CheckpointId.D2_FORGE_LIGHT:
@@ -4357,11 +4357,6 @@ public final class TripSupplies
 			case CheckpointId.DS_ELVARG:
 				reserve = takeOneOf(packing, List.of(ItemID.ANTIDRAGONBREATHSHIELD), ItemID.ANTIDRAGONBREATHSHIELD,
 					"anti-dragon shield", "Ask Duke Horacio in Lumbridge Castle for the shield", true);
-				if (stop == LumbridgeTrip.Stop.DS_SAIL && progress == 8 && !route.dragon.shortcut)
-				{
-					reserve += dragonRepairs(packing, route.dragon.hullRepairs, route.members);
-					instructions.add("Repair the rebuilt hull if needed before asking Ned to sail again.");
-				}
 				instructions.add("Equip the shield before facing Elvarg. Bring food and leave a slot for the head.");
 				reserve++;
 				break;

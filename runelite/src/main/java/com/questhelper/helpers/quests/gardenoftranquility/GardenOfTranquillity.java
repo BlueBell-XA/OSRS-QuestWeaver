@@ -266,6 +266,7 @@ public class GardenOfTranquillity extends BasicQuestHelper
 	{
 		ringOfCharos = new ItemRequirement("Ring of Charos", ItemID.RING_OF_CHAROS).isNotConsumed();
 		rake = new ItemRequirement("Rake", ItemID.RAKE).isNotConsumed();
+		rake.setTooltip("Rake the weeds out of each patch before planting in it.");
 		dibber = new ItemRequirement("Seed dibber", ItemID.DIBBER).isNotConsumed();
 		spade = new ItemRequirement("Spade", ItemID.SPADE).isNotConsumed();
 		secateurs = new ItemRequirement("Secateurs", ItemID.SECATEURS).isNotConsumed();

@@ -45,9 +45,14 @@ final class DeviousMindsProgress
 				stops.add(DEV_STRING);
 			}
 		}
-		if (stage < 50)
+		boolean packed = ILLUMINATED.stream().anyMatch(owns::test);
+		if (stage == 40 && !packed && !owns.test(ItemID.DEVIOUS_GLOWINGORB))
 		{
-			boolean packed = ILLUMINATED.stream().anyMatch(owns::test);
+			// The altar cutscene used up the pouch. The High Priest still has to be told before the monk's body appears.
+			stops.add(DEV_ALTAR);
+		}
+		else if (stage < 50)
+		{
 			if (!packed && POUCHES.stream().noneMatch(owns::test))
 				stops.add(DAMAGED_POUCHES.stream().anyMatch(owns::test) ? DEV_REPAIR : gotr ? DEV_GUARDIAN : DEV_POUCH);
 			if (stage < 30) stops.add(DEV_WEAPON);

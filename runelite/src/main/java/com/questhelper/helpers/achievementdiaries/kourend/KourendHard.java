@@ -334,7 +334,7 @@ public class KourendHard extends ComplexStateQuestHelper
 		req.add(new SkillRequirement(Skill.MINING, 65, true));
 		req.add(new SkillRequirement(Skill.SLAYER, 62, true));
 		req.add(new SkillRequirement(Skill.SMITHING, 70, true));
-		req.add(new SkillRequirement(Skill.THIEVING, 49, false));
+		req.add(new SkillRequirement(Skill.THIEVING, 49, true));
 		req.add(new SkillRequirement(Skill.WOODCUTTING, 60, true));
 
 		req.add(dreamMentor);
@@ -368,7 +368,7 @@ public class KourendHard extends ComplexStateQuestHelper
 		List<PanelDetails> allSteps = new ArrayList<>();
 
 		PanelDetails deliverArtifactStep = new PanelDetails("Deliver an artifact", Arrays.asList(talkToCaptainKhaled,
-			deliverArtifact), new SkillRequirement(Skill.THIEVING, 49, false), lockpick);
+			deliverArtifact), new SkillRequirement(Skill.THIEVING, 49, true), lockpick);
 		deliverArtifactStep.setDisplayCondition(notDeliverArtifact);
 		deliverArtifactStep.setLockingStep(deliverArtifactTask);
 		allSteps.add(deliverArtifactStep);

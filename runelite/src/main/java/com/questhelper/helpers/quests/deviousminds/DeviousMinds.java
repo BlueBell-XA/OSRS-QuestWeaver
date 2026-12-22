@@ -40,6 +40,7 @@ import com.questhelper.requirements.zone.ZoneRequirement;
 import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.steps.*;
+import static com.questhelper.requirements.util.LogicHelper.or;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -59,7 +60,7 @@ public class DeviousMinds extends BasicQuestHelper
 	ItemRequirement mith2h, bowString, largePouch, slenderBlade, bowSword, orb, illumPouch, noEquipment;
 
 	//NPC Discussions
-	QuestStep talkToMonk, talkToMonk2, teleToAbyss, enterLawRift, leaveLawAltar, talkToHighPriest,
+	QuestStep talkToMonk, talkToMonk2, teleToAbyss, enterLawRift, leaveLawAltar, talkToHighPriest, talkToHighPriestAfterCutscene,
 		talkToSirTiffy, talkToEntranaMonk, recoverOrb;
 
 	//Object steps
@@ -95,7 +96,13 @@ public class DeviousMinds extends BasicQuestHelper
 		entranaAltarPouch.addStep(illumPouch.alsoCheckBank(), teleToAbyss);
 		entranaAltarPouch.addStep(orb.alsoCheckBank(), makeIllumPouch);
 		steps.put(30, entranaAltarPouch);
-		steps.put(40, entranaAltarPouch);   //Cutscene finished
+
+		// The cutscene uses up the pouch, so the next thing to do is speak to the High Priest
+		ConditionalStep firstHighPriestTalk = new ConditionalStep(this, talkToEntranaMonk);
+		firstHighPriestTalk.addStep(or(illumPouch.alsoCheckBank(), orb.alsoCheckBank()), entranaAltarPouch);
+		firstHighPriestTalk.addStep(onEntrana, talkToHighPriestAfterCutscene);
+		firstHighPriestTalk.addStep(onEntranaBoat, useGangPlank);
+		steps.put(40, firstHighPriestTalk);
 
 		steps.put(50, gotoDeadMonk);
 
@@ -201,6 +208,9 @@ public class DeviousMinds extends BasicQuestHelper
 		talkToHighPriest.addSubSteps(useGangPlank);
 		talkToHighPriest.addSubSteps(talkToEntranaMonk);
 
+		talkToHighPriestAfterCutscene = new NpcStep(this, NpcID.HIGH_PRIEST_OF_ENTRANA, new WorldPoint(2851, 3349, 0),
+			"Talk to the High Priest in the Entrana Church.");
+
 		talkToSirTiffy = new NpcStep(this, NpcID.RD_TELEPORTER_GUY, new WorldPoint(2997, 3373, 0),
 			"Talk to Sir Tiffy Cashien in Falador park to complete the quest.");
 		talkToSirTiffy.addDialogStep("Devious Minds.");
@@ -273,7 +283,7 @@ public class DeviousMinds extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Making the Bow-sword", Arrays.asList(makeBlade, makeBowSword), mith2h, bowString));
 		allSteps.add(new PanelDetails("A Gift for Entrana", Arrays.asList(talkToMonk2, recoverOrb, makeIllumPouch, teleToAbyss,
 			enterLawRift, leaveLawAltar, usePouchOnAltar), largePouch));
-		allSteps.add(new PanelDetails("Surprise!", Arrays.asList(gotoDeadMonk, talkToHighPriest, talkToSirTiffy)));
+		allSteps.add(new PanelDetails("Surprise!", Arrays.asList(talkToHighPriestAfterCutscene, gotoDeadMonk, talkToHighPriest, talkToSirTiffy)));
 		return allSteps;
 	}
 }

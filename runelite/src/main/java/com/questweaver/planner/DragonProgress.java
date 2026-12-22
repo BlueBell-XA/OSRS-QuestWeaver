@@ -50,13 +50,9 @@ final class DragonProgress
 		if (stage >= 9 || owns.test(ItemID.DRAGON_SLAYER_QIP_ELVARGS_HEAD)) return List.of(DS_FINISH);
 		if (stage == 8)
 		{
-			if (shortcut)
-			{
-				return atCrandor(position) ? List.of(DS_ELVARG, DS_FINISH)
-					: List.of(DS_VOLCANO, DS_ELVARG, DS_FINISH);
-			}
-			return atCrandor(position) ? List.of(DS_SHORTCUT, DS_ELVARG, DS_FINISH)
-				: List.of(DS_SAIL, DS_SHORTCUT, DS_ELVARG, DS_FINISH);
+			// Leaving Crandor without opening the shortcut unlocks it, so nobody has to sail twice.
+			if (!atCrandor(position)) return List.of(DS_VOLCANO, DS_ELVARG, DS_FINISH);
+			return shortcut ? List.of(DS_ELVARG, DS_FINISH) : List.of(DS_SHORTCUT, DS_ELVARG, DS_FINISH);
 		}
 		if (stage == 7) return List.of(DS_SAIL, DS_SHORTCUT, DS_ELVARG, DS_FINISH);
 

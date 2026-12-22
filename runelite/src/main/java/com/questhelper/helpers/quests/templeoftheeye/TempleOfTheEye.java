@@ -88,9 +88,11 @@ public class TempleOfTheEye extends BasicQuestHelper
 		teleportViaHerbert, talkToDarkMage1, finishTalkToDarkMage1, talkToMageInWildy, talkToDarkMage2, talkToPersten2,
 		finishTalkToPersten2, teleportToArchmage, goDownToArchmage, talktoArchmage1, finishTalkingToArchmage1,
 		goUpToTraibornBasement, goUpToTraiborn, talktoTrailborn1, talkToFelix, talkToTamara, talkToCordelia,
-		talktoTrailborn2, goDownToArchmageFloorOne, goDownToArchmage2, talktoArchmage2, performIncantation,
+		goDownToArchmageFloorOne, goDownToArchmage2, talktoArchmage2, performIncantation,
 		enterWizardBasement, enterPortal, templeCutscene1, talkToFelix2, talkToTamara2, talkToCordelia2, talkToPersten3,
 		templeCutscene2, debrief, guardiansTutorial, templeCutscene3, finishQuest;
+
+	QuestStep talktoTrailborn2;
 
 	ObjectStep touchRunes;
 
@@ -284,7 +286,7 @@ public class TempleOfTheEye extends BasicQuestHelper
 
 		// Note: You also can't be wearing any other god's equipment when talking to him
 		talkToMage1 = new NpcStep(this, NpcID.RCU_ZAMMY_MAGE1_EDGEB, new WorldPoint(3258, 3383, 0),
-			"Talk to Mage of Zamorak in the Varrock chaos temple.",
+			"Talk to Mage of Zamorak in the Varrock chaos temple. If he won't discuss the amulet, use it on him.",
 			eyeAmulet);
 		talkToMage1.addDialogStep("I need your help with an amulet.");
 		talkToMage1.addTeleport(varrockTeleport);
@@ -386,6 +388,7 @@ public class TempleOfTheEye extends BasicQuestHelper
 		talktoTrailborn2 = new NpcStep(this, NpcID.TRAIBORN, new WorldPoint(3112, 3162, 1),
 			"Tell Wizard Traiborn the solution to his puzzle is: 11");
 		talktoTrailborn2.addDialogStep("I think I know what a thingummywut is!");
+		talktoTrailborn2 = talktoTrailborn2.puzzleWrapStep("Work out the solution to Wizard Traiborn's puzzle, then tell him.");
 
 		goDownToArchmageFloorOne = new ObjectStep(this, ObjectID.FAI_WIZTOWER_SPIRALSTAIRS_MIDDLE, new WorldPoint(3103, 3159, 1),
 			"Speak to Archmage Sedridor in the Wizard's Tower basement.");

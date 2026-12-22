@@ -579,6 +579,7 @@ public class SongOfTheElves extends BasicQuestHelper
 		cadantineSeed = new ItemRequirement("Cadantine seed", ItemID.CADANTINE_SEED);
 		cadantineSeed.setHighlightInInventory(true);
 		seedDibber = new ItemRequirement("Seed dibber", ItemID.DIBBER).isNotConsumed();
+		seedDibber.setTooltip("Not needed if you've learned to plant seeds by hand in Barbarian Training.");
 		vialOfWater = new ItemRequirement("Vial of water", ItemID.VIAL_WATER);
 		pestleAndMortar = new ItemRequirement("Pestle and mortar", ItemID.PESTLE_AND_MORTAR).isNotConsumed();
 		pestleAndMortarHighlighted = pestleAndMortar.highlighted();
@@ -947,7 +948,7 @@ public class SongOfTheElves extends BasicQuestHelper
 		defeat15Knights = new NpcStep(this, NpcID.SOTE_PALADIN, new WorldPoint(2585, 3297, 0),
 			"Defeat 15 knights in the courtyard and upstairs.", true);
 		((NpcStep) defeat15Knights).addAlternateNpcs(NpcID.SOTE_PALADIN2, NpcID.SOTE_KNIGHT, NpcID.SOTE_KNIGHT2);
-		defeat15KnightsF1 = new NpcStep(this, NpcID.SOTE_PALADIN, new WorldPoint(2585, 3297, 0),
+		defeat15KnightsF1 = new NpcStep(this, NpcID.SOTE_PALADIN, new WorldPoint(2585, 3297, 1),
 			"Defeat 15 knights in the courtyard and upstairs.", true);
 		((NpcStep) defeat15KnightsF1).addAlternateNpcs(NpcID.SOTE_PALADIN2, NpcID.SOTE_KNIGHT, NpcID.SOTE_KNIGHT2);
 		defeat15Knights.addSubSteps(defeat15KnightsF1);

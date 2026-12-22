@@ -22944,6 +22944,7 @@ class EarlyCapeReplayTest
 			receive(ItemID.ROYAL_DIARY5, 1);
 			visitChapterCheckpoint(Stop.ROY_DIARY);
 			varbits.put(VarbitID.ROYAL_MISC_DIARYCHAPTER5READ, 1);
+			varbits.put(VarbitID.ROYAL_MISC, 100);
 			visitChapterCheckpoint(Stop.ROY_KIDS);
 			varbits.put(VarbitID.ROYAL_MISC, 110);
 		}

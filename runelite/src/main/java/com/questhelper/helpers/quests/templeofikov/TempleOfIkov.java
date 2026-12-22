@@ -81,7 +81,7 @@ public class TempleOfIkov extends BasicQuestHelper
 		leverNearby, pulledLever, inArrowRoom, hasArrowsWithThrowableWeapon, hasEnoughArrows, lesNearby, inLesRoom, inWitchRoom, inDemonArea,
 		inArmaRoom;
 
-	QuestStep talkToLucien, prepare, prepareBelow0, enterDungeonForBoots, enterDungeon, goDownToBoots, getBoots, goUpFromBoots, pickUpLever,
+	QuestStep talkToLucien, enterDungeonWithLever, prepare, prepareBelow0, enterDungeonForBoots, enterDungeon, goDownToBoots, getBoots, goUpFromBoots, pickUpLever,
 		useLeverOnHole, pullLever, enterArrowRoom, returnToMainRoom, goSearchThievingLever, goPullThievingLever, fightLes, tryToEnterWitchRoom,
 		enterDungeonKilledLes, enterLesDoor, giveWineldaLimps, talkToWinelda, enterDungeonGivenLimps, enterFromMcgrubbors, pickUpKey, pushWall,
 		makeChoice, killLucien, bringStaffToLucien, returnToLucien;
@@ -112,6 +112,7 @@ public class TempleOfIkov extends BasicQuestHelper
 		getLeverPiece.addStep(new Conditions(inMainOrNorthRoom, lever), useLeverOnHole);
 		getLeverPiece.addStep(new Conditions(inBootsRoom, lever), goUpFromBoots);
 		getLeverPiece.addStep(lever, enterDungeon);
+		getLeverPiece.addStep(lever.alsoCheckBank(), enterDungeonWithLever);
 
 		getLeverPiece.addStep(new Conditions(inMainOrNorthRoom, belowMinus1Weight), pickUpLever);
 		getLeverPiece.addStep(new Conditions(inBootsRoom, new Conditions(LogicType.OR, belowMinus1Weight, bootsOfLightness)), goUpFromBoots);
@@ -123,7 +124,7 @@ public class TempleOfIkov extends BasicQuestHelper
 
 		steps.put(10, getLeverPiece);
 
-		ConditionalStep pullLeverForLes = new ConditionalStep(this, prepare);
+		ConditionalStep pullLeverForLes = new ConditionalStep(this, enterDungeon);
 		addTripLeverAndArrows(pullLeverForLes);
 		pullLeverForLes.addStep(new Conditions(iceArrows, inMainOrNorthRoom), goPullThievingLever);
 		pullLeverForLes.addStep(new Conditions(hasEnoughArrows, inArrowRoom), returnToMainRoom);
@@ -133,17 +134,12 @@ public class TempleOfIkov extends BasicQuestHelper
 		pullLeverForLes.addStep(new Conditions(inBootsRoom, lever), goUpFromBoots);
 		pullLeverForLes.addStep(lever, enterDungeon);
 
-		pullLeverForLes.addStep(new Conditions(inMainOrNorthRoom, belowMinus1Weight), pickUpLever);
-		pullLeverForLes.addStep(new Conditions(inBootsRoom, new Conditions(LogicType.OR, belowMinus1Weight, bootsOfLightness)), goUpFromBoots);
-		pullLeverForLes.addStep(inBootsRoom, getBoots);
-		pullLeverForLes.addStep(new Conditions(inMainOrNorthRoom, below4Weight, dontHaveBoots), goDownToBoots);
-		pullLeverForLes.addStep(belowMinus1Weight, enterDungeon);
-		pullLeverForLes.addStep(new Conditions(below4Weight, bootsOfLightness), prepareBelow0);
-		pullLeverForLes.addStep(below4Weight, enterDungeonForBoots);
+		pullLeverForLes.addStep(inBootsRoom, goUpFromBoots);
+		pullLeverForLes.addStep(inMainOrNorthRoom, enterArrowRoom);
 
 		steps.put(20, pullLeverForLes);
 
-		ConditionalStep goFightLes = new ConditionalStep(this, prepare);
+		ConditionalStep goFightLes = new ConditionalStep(this, enterDungeon);
 		addTripLeverAndArrows(goFightLes);
 		goFightLes.addStep(new Conditions(inLesRoom, lesNearby), fightLes);
 		goFightLes.addStep(new Conditions(iceArrows, inMainOrNorthRoom), tryToEnterWitchRoom);
@@ -154,13 +150,8 @@ public class TempleOfIkov extends BasicQuestHelper
 		goFightLes.addStep(new Conditions(inBootsRoom, lever), goUpFromBoots);
 		goFightLes.addStep(lever, enterDungeon);
 
-		goFightLes.addStep(new Conditions(inMainOrNorthRoom, belowMinus1Weight), pickUpLever);
-		goFightLes.addStep(new Conditions(inBootsRoom, new Conditions(LogicType.OR, belowMinus1Weight, bootsOfLightness)), goUpFromBoots);
-		goFightLes.addStep(inBootsRoom, getBoots);
-		goFightLes.addStep(new Conditions(inMainOrNorthRoom, below4Weight, dontHaveBoots), goDownToBoots);
-		goFightLes.addStep(belowMinus1Weight, enterDungeon);
-		goFightLes.addStep(new Conditions(below4Weight, bootsOfLightness), prepareBelow0);
-		goFightLes.addStep(below4Weight, enterDungeonForBoots);
+		goFightLes.addStep(inBootsRoom, goUpFromBoots);
+		goFightLes.addStep(inMainOrNorthRoom, enterArrowRoom);
 
 		steps.put(30, goFightLes);
 
@@ -195,6 +186,7 @@ public class TempleOfIkov extends BasicQuestHelper
 		pendantOfLucien.canBeObtainedDuringQuest();
 		pendantOfLucienEquipped = pendantOfLucien.equipped();
 		bootsOfLightness = new ItemRequirement("Boots of lightness", ItemID.IKOV_BOOTSOFLIGHTNESS).isNotConsumed();
+		bootsOfLightness.addAlternates(ItemID.IKOV_BOOTSOFLIGHTNESSWORN);
 		bootsOfLightnessEquipped = bootsOfLightness.equipped();
 		limpwurt20 = new ItemRequirement("Limpwurt (unnoted)", ItemID.LIMPWURT_ROOT, 20);
 		yewOrBetterBow = new ItemRequirement("Yew, magic, or dark bow", ItemID.YEW_SHORTBOW).isNotConsumed();
@@ -298,7 +290,9 @@ public class TempleOfIkov extends BasicQuestHelper
 		enterDungeon = new ObjectStep(this, ObjectID.LADDER_CELLAR, new WorldPoint(2677, 3405, 0),
 			"Enter the Temple of Ikov north of East Ardougne.", pendantOfLucienEquipped, yewOrBetterBowOrThrowableWeapon, limpwurt20);
 
-		enterDungeon.addSubSteps(enterDungeonForBoots);
+		enterDungeonWithLever = new ObjectStep(this, ObjectID.LADDER_CELLAR, new WorldPoint(2677, 3405, 0),
+			"Get the lever from your bank and enter the Temple of Ikov.", pendantOfLucienEquipped, lever, yewOrBetterBowOrThrowableWeapon, limpwurt20);
+		enterDungeon.addSubSteps(enterDungeonForBoots, enterDungeonWithLever);
 
 		goDownToBoots = new ObjectStep(this, ObjectID.IKOV_DARKSTAIRSDOWN, new WorldPoint(2651, 9805, 0), "Go down the west stairs to get boots of lightness.", lightSource, knife);
 		getBoots = new ItemStep(this, "Get the boots of lightness in the north east corner.", bootsOfLightnessEquipped);

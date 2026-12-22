@@ -246,7 +246,7 @@ public class KaramjaMedium extends BasicQuestHelper
 		grandTree = new QuestRequirement(QuestHelperQuest.THE_GRAND_TREE, QuestState.FINISHED);
 		taiBwoWannaiTrio = new QuestRequirement(QuestHelperQuest.TAI_BWO_WANNAI_TRIO, QuestState.FINISHED, "Partial " +
 			"completion of Tai Bwo Wannai Trio to fish karambwan");
-		dragonSlayerI = new QuestRequirement(QuestHelperQuest.DRAGON_SLAYER_I, QuestState.FINISHED, "Partial " +
+		dragonSlayerI = new QuestRequirement(QuestHelperQuest.DRAGON_SLAYER_I, QuestState.IN_PROGRESS, "Partial " +
 			"completion of Dragon Slayer I for access to Crandor");
 		shiloVillage = new QuestRequirement(QuestHelperQuest.SHILO_VILLAGE, QuestState.FINISHED);
 		junglePotion = new QuestRequirement(QuestHelperQuest.JUNGLE_POTION, QuestState.FINISHED);
@@ -275,7 +275,7 @@ public class KaramjaMedium extends BasicQuestHelper
 		returnThroughWall = new ObjectStep(this, ObjectID.DRAGONSECRETDOOR, new WorldPoint(2836, 9600, 0), "Return back through the shortcut.");
 		useCart = new ObjectStep(this, ObjectID.BRIMHAVENCART, new WorldPoint(2778, 3212, 0),
 			"Travel on the cart north of Brimhaven.", coins.quantity(200));
-		doCleanup = new DetailedQuestStep(this, "Talk to Murcaily in the east of Tai Bwo Wannai to start up the " +
+		doCleanup = new DetailedQuestStep(this, new WorldPoint(2815, 3083, 0), "Talk to Murcaily in the east of Tai Bwo Wannai to start up the " +
 			"cleanup, then chop the light jungle and repair the rotten fences until 100% favour. Make sure you dig up" +
 			" any gout tuber and mine any gem rocks that may appear.", machete, spade, pickaxe, antipoison);
 		makeSpiderStick = new DetailedQuestStep(this, "Make a spider on stick by using a spider carcass on an arrow " +
@@ -300,7 +300,7 @@ public class KaramjaMedium extends BasicQuestHelper
 		catchKarambwan = new NpcStep(this, NpcID._0_45_48_KARAMBWAN, new WorldPoint(2899, 3119, 0),
 			"Fish a karambwan from the north east coast of Karamja.", karambwanVessel, rawKarambwanji);
 		getMachete = new NpcStep(this, NpcID.TBWCU_SAFTA_DOC_NOSTICKS, new WorldPoint(2790, 3100, 0),
-			"Get a gem machete from Safta Doc. If you want to make a red topaz one, you'll need 1200 trading sticks.",
+			"Get a gem machete from Safta Doc. He only trades once you've repaired at least one village fence and spoken to Murcaily for trading sticks. If you want to make a red topaz one, you'll need 1200 trading sticks.",
 			goutTuber, opal.quantity(3), tradingSticks.quantity(300));
 		((NpcStep) getMachete).addAlternateNpcs(NpcID.TBWCU_SAFTA_DOC);
 		getMachete.addDialogSteps("What do you do here?", "Yes, I'd like to get a machete.");
@@ -369,7 +369,7 @@ public class KaramjaMedium extends BasicQuestHelper
 		reqs.add(new QuestRequirement(QuestHelperQuest.THE_GRAND_TREE, QuestState.FINISHED));
 		reqs.add(new QuestRequirement(QuestHelperQuest.TAI_BWO_WANNAI_TRIO, QuestState.FINISHED, "Partial " +
 			"completion of Tai Bwo Wannai Trio to fish karambwan"));
-		reqs.add(new QuestRequirement(QuestHelperQuest.DRAGON_SLAYER_I, QuestState.FINISHED, "Partial " +
+		reqs.add(new QuestRequirement(QuestHelperQuest.DRAGON_SLAYER_I, QuestState.IN_PROGRESS, "Partial " +
 			"completion of Dragon Slayer I for access to Crandor"));
 		reqs.add(new QuestRequirement(QuestHelperQuest.SHILO_VILLAGE, QuestState.FINISHED));
 

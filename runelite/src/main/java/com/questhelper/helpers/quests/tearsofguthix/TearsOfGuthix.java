@@ -111,16 +111,16 @@ public class TearsOfGuthix extends BasicQuestHelper
 	@Override
 	protected void setupRequirements()
 	{
-		litSapphireLantern = new ItemRequirement("Sapphire lantern", ItemID.TOG_SAPPHIRE_LANTERN_LIT).isNotConsumed();
-		litSapphireLantern.setTooltip("You can make this by using a cut sapphire on a bullseye lantern");
+		litSapphireLantern = new ItemRequirement("Lit sapphire lantern", ItemID.TOG_SAPPHIRE_LANTERN_LIT).isNotConsumed();
+		litSapphireLantern.setTooltip("It must be lit. Use a cut sapphire on a bullseye lantern, fill it with lamp oil at the chemist's in Rimmington, then light it with a tinderbox");
 		chisel = new ItemRequirement("Chisel", ItemCollections.CHISEL).isNotConsumed();
 		tinderbox = new ItemRequirement("Tinderbox", ItemID.TINDERBOX).isNotConsumed();
 		pickaxe = new ItemRequirement("Any pickaxe", ItemCollections.PICKAXES).isNotConsumed();
 		rope = new ItemRequirement("Rope", ItemID.ROPE);
 
 
-		litSapphireLanternHighlighted = new ItemRequirement("Sapphire lantern", ItemID.TOG_SAPPHIRE_LANTERN_LIT);
-		litSapphireLanternHighlighted.setTooltip("You can make this by using a cut sapphire on a bullseye lantern");
+		litSapphireLanternHighlighted = new ItemRequirement("Lit sapphire lantern", ItemID.TOG_SAPPHIRE_LANTERN_LIT);
+		litSapphireLanternHighlighted.setTooltip("It must be lit. Use a cut sapphire on a bullseye lantern, fill it with lamp oil at the chemist's in Rimmington, then light it with a tinderbox");
 		litSapphireLanternHighlighted.setHighlightInInventory(true);
 		chiselHighlighted = new ItemRequirement("Chisel", ItemCollections.CHISEL);
 		chiselHighlighted.setHighlightInInventory(true);

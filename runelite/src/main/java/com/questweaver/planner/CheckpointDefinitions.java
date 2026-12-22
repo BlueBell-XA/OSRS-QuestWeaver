@@ -2372,7 +2372,7 @@ final class CheckpointDefinitions
 			case "DEV_EXIT": return new Definition(QuestHelperQuest.DEVIOUS_MINDS, "Leave the Law Altar", "Law Altar portal",
 				"Take the surface portal to Entrana.", new WorldPoint(2464, 4817, 0));
 			case "DEV_ALTAR": return new Definition(QuestHelperQuest.DEVIOUS_MINDS, "Place the illuminated pouch", "Entrana church",
-				"Use the illuminated pouch on the altar and watch the ceremony.", new WorldPoint(2853, 3349, 0));
+				"Use the illuminated pouch on the altar, watch the ceremony, then speak to the High Priest. If the ceremony is over, sail from Port Sarim and speak to him.", new WorldPoint(2853, 3349, 0));
 			case "DEV_LEAVE": return new Definition(QuestHelperQuest.DEVIOUS_MINDS, "Return to Port Sarim", "Entrana dock",
 				"Take the boat back to Port Sarim.", new WorldPoint(2834, 3335, 0));
 			case "DEV_BODY": return new Definition(QuestHelperQuest.DEVIOUS_MINDS, "Search the dead monk", "West of Paterdomus",
@@ -2761,7 +2761,7 @@ final class CheckpointDefinitions
 				"Bring dragonfire protection and combat supplies. Board the ship and speak to Ned.", new WorldPoint(3047, 3205, 0));
 			case "DS_SHORTCUT": return new Definition(QuestHelperQuest.DRAGON_SLAYER_I, "Open the shortcut before fighting Elvarg", "Crandor",
 				"Enter the ruins, then open the secret wall from the Crandor side for a return route from Karamja.", new WorldPoint(2834, 3256, 0));
-			case "DS_VOLCANO": return new Definition(QuestHelperQuest.DRAGON_SLAYER_I, "Return through the unlocked secret wall", "Karamja Volcano",
+			case "DS_VOLCANO": return new Definition(QuestHelperQuest.DRAGON_SLAYER_I, "Return through the secret wall", "Karamja Volcano",
 				"Enter Karamja Volcano and use the secret wall to reach Elvarg’s side of the tunnel.", new WorldPoint(2857, 3169, 0));
 			case "DS_ELVARG": return new Definition(QuestHelperQuest.DRAGON_SLAYER_I, "Defeat Elvarg", "Crandor tunnel",
 				"Equip the anti-dragon shield and defeat Elvarg, then carry her head to Oziach.", new WorldPoint(2855, 9637, 0));

@@ -185,7 +185,8 @@ public class ShadowsOfCustodia extends BasicQuestHelper
 		fishingRod.appendToTooltip("Can be obtained during the quest, south-west of the area where you need it.");
 
 		// NOTE: I have _not_ confirmed you can use any other hammer, this is an educated guess.
-		hammer = new ItemRequirement("Hammer", ItemCollections.HAMMER).showConditioned(needToReinforceWall);
+		hammer = new ItemRequirement("Hammer", ItemCollections.HAMMER).showConditioned(needToReinforceWall).canBeObtainedDuringQuest();
+		hammer.appendToTooltip("There are hammer spawns in Auburnvale.");
 		fourMapleLogs = new ItemRequirement("Maple logs", ItemID.MAPLE_LOGS, 4).showConditioned(needToReinforceWall);
 
 		fourWillowLongbows = new ItemRequirement("Willow longbow", ItemID.WILLOW_LONGBOW, 4).showConditioned(needsToHandInWillowLongbows);

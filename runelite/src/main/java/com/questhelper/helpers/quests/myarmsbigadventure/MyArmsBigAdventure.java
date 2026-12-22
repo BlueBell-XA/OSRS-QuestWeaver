@@ -242,6 +242,10 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		food = new ItemRequirement("Food", ItemCollections.GOOD_EATING_FOOD, -1);
 		prayerPotions = new ItemRequirement("Prayer potions", ItemCollections.PRAYER_POTIONS, -1);
 
+		var leprechaun = "You can store this with any tool leprechaun, then take it out from or buy it at the one on the Troll Stronghold roof.";
+		rake.setTooltip(leprechaun);
+		dibber.setTooltip(leprechaun);
+		spade.setTooltip(leprechaun);
 		rakeHighlight = rake.highlighted();
 		dibberHighlight = dibber.highlighted();
 		spadeHighlight = spade.highlighted();
@@ -365,7 +369,7 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		talkToMyArmForFight = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0), "Talk to My Arm on the roof of the Troll Stronghold.");
 		talkToMyArmForFight.addSubSteps(enterStrongholdForFight, goUpToRoofForFight, goUpFromF1ForFight, goUpFromPrisonForFight);
 
-		giveRake = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0), "Give My Arm a rake.", rakeHighlight);
+		giveRake = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0), "Give My Arm a rake. If he breaks it, pick up the rake head and use it on the handle to repair it.", rakeHighlight);
 		giveRake.addIcon(ItemID.RAKE);
 		pickUpRakeHead = new ItemStep(this, "Pick up the rake head and repair the rake.", rakeHead);
 		repairRake = new DetailedQuestStep(this, "Repair the rake.", rakeHead, rakeHandle);

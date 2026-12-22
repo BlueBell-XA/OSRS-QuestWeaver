@@ -131,7 +131,7 @@ public class WhileGuthixSleeps extends BasicQuestHelper
 		talkToBetty, talkToBettyForDye, usePinkDyeOnLanternLens, standInDoorway, useLensOnCounter, searchCounterForSeed, talkToThaeriskWithSeed;
 
 	DetailedQuestStep goFromF0ToF1WhiteKnight, goFromF1ToF2WhiteKnight, goFromF2ToF3WhiteKnight, plantSnapdragon, goFromF3ToF2WhiteKnight, goFromF2ToF1WhiteKnight, goFromF1ToF0WhiteKnight,
-		talkToIdriaAfterPlanting, activeLunars, contactTurael, contactMazchna, contactCyrisus, contactDuradel, harvestSnapdragon, talkToThaeriskWithSnapdragon, useSnapdragonOnSerum,
+		talkToIdriaAfterPlanting, talkToIdriaAfterRecruiting, activeLunars, contactTurael, contactMazchna, contactCyrisus, contactDuradel, harvestSnapdragon, talkToThaeriskWithSnapdragon, useSnapdragonOnSerum,
 		searchDrawersForCharcoalAndPapyrus, enterJailCell, useSerumOnSpy, talkToSpy, giveSketchToIdria, talkToIdriaAfterSketch, talkToGhommal, talkToHarrallak, goToF1WarriorsGuild, talkToSloane;
 
 	DetailedQuestStep goFromF3ToF2WhiteKnightThaerisk, goFromF2ToF1WhiteKnightThaerisk, goFromF1ToF0WhiteKnightThaerisk;
@@ -332,6 +332,7 @@ public class WhileGuthixSleeps extends BasicQuestHelper
 		goContactNpcs.addStep(and(onLunarSpellbook, notContactedTurael), contactTurael);
 		goContactNpcs.addStep(and(onLunarSpellbook, notContactedMazchna), contactMazchna);
 		goContactNpcs.addStep(and(onLunarSpellbook, notContactedDuradel), contactDuradel);
+		goContactNpcs.addStep(nor(notContactedCyrisus, notContactedTurael, notContactedMazchna, notContactedDuradel), talkToIdriaAfterRecruiting);
 		steps.put(40, goContactNpcs);
 
 		steps.put(41, goHarvestSnapdragon);
@@ -1252,6 +1253,8 @@ public class WhileGuthixSleeps extends BasicQuestHelper
 		talkToIdriaAfterPlanting = new NpcStep(this, NpcID.WGS_IDRIA, new WorldPoint(2989, 3342, 0), "Return to Idria downstairs near Thaerisk.");
 		talkToIdriaAfterPlanting.addSubSteps(goFromF3ToF2WhiteKnight, goFromF2ToF1WhiteKnight, goFromF1ToF0WhiteKnight);
 
+		talkToIdriaAfterRecruiting = new NpcStep(this, NpcID.WGS_IDRIA, new WorldPoint(2989, 3342, 0), "Tell Idria in the White Knights' Castle that you've recruited all four heroes.");
+
 		activeLunars = new ObjectStep(this, ObjectID.ASTRAL_ALTAR, new WorldPoint(2158, 3864, 0),
 			"Activate the lunar spellbook for NPC Contact. Either use the altar on Lunar Isle, your POH altar, or your Magic Cape.", astralRune.quantity(4), cosmicRune.quantity(4), airRune.quantity(8));
 
@@ -1671,7 +1674,7 @@ public class WhileGuthixSleeps extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Gathering", List.of(goUpToThaeriskWithNotes, killMercenaries, talkToIdria, talkToAkrisae, talkToAkrisaeForTeleport,
 			useOrbOnShadyStranger, talkToAkrisaeAfterOrb, buySnapdragonSeed, getSarimTeleport, talkToBetty, talkToBettyForDye, usePinkDyeOnLanternLens, useLensOnCounter, searchCounterForSeed,
 			talkToThaeriskWithSeed, goPlantSnapdragon, talkToIdriaAfterPlanting), List.of(lanternLens, dibber, coins.quantity(20)), List.of(taverleyTeleport, camelotTeleport, faladorTeleport.quantity(2))));
-		allSteps.add(new PanelDetails("United Front", List.of(activeLunars, contactCyrisus, contactTurael, contactMazchna, contactDuradel, goHarvestSnapdragon, talkToThaeriskWithSnapdragon,
+		allSteps.add(new PanelDetails("United Front", List.of(activeLunars, contactCyrisus, contactTurael, contactMazchna, contactDuradel, talkToIdriaAfterRecruiting, goHarvestSnapdragon, talkToThaeriskWithSnapdragon,
 			useSnapdragonOnSerum, searchDrawersForCharcoalAndPapyrus, enterJailCell, useSerumOnSpy, talkToSpy, giveSketchToIdria, talkToGhommal, talkToHarrallak, talkToSloane),
 			List.of(lunarSpellbook, astralRune.quantity(4), cosmicRune.quantity(4), airRune.quantity(8)), List.of(taverleyTeleport, faladorTeleport, burthorpeTeleport)));
 		allSteps.add(new PanelDetails("Infiltration", List.of(talkToAkrisaeAfterRecruitment, enterBlackKnightFortress, pushHiddenWall, climbDownBlackKnightBasement, inspectCarvedTile,
