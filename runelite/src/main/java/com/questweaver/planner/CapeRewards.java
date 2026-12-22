@@ -5,28 +5,19 @@ import static net.runelite.api.Skill.*;
 
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questweaver.planner.LumbridgeTrip.Stop;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Value;
 import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 
-/**
- * Compares the skill levels that unfinished Quest Cape quests need with the XP those quests still award,
- * then suggests where each free-choice reward saves the most training.
- */
+/** What each Quest Cape quest needs and awards, and the reward advice that {@link CapeJourney} works out from it. */
 final class CapeRewards
 {
 	/** Every skill level a quest needs, including levels only checked partway through. Audited against Data/wiki-index.json. */
@@ -205,9 +196,32 @@ final class CapeRewards
 		new Award(DESERT_TREASURE_II, 100_000, 3, 60, COMBAT),
 		new Award(THE_GRAVEYARD, GraveyardProgress.LAMP_XP, 2, 1, Set.of(ATTACK, STRENGTH, DEFENCE, HITPOINTS, PRAYER)));
 
-	private static final Map<QuestHelperQuest, Map<Skill, Integer>> FIXED_XP = fixedXp();
-	private static final Map<QuestHelperQuest, Set<QuestHelperQuest>> PREREQUISITES = prerequisites();
-	private static final Map<QuestHelperQuest, Stop> FIRST_STOPS = firstStops();
+	static final Map<QuestHelperQuest, Map<Skill, Integer>> FIXED_XP = fixedXp();
+	static final Map<QuestHelperQuest, Stop> FIRST_STOPS = firstStops();
+	static final Map<QuestHelperQuest, Integer> QUEST_POINTS = questPoints();
+	/** Quests to finish, and the quest points to reach, before a quest can be done. */
+	static final Map<QuestHelperQuest, Set<QuestHelperQuest>> PREREQUISITES = new EnumMap<>(QuestHelperQuest.class);
+	static final Map<QuestHelperQuest, Integer> REQUIRED_POINTS = new EnumMap<>(QuestHelperQuest.class);
+
+	static
+	{
+		PREREQUISITES.putAll(prerequisites());
+		for (var quest : QuestHelperQuest.values()) REQUIRED_POINTS.put(quest, RegionalRoute.requiredQuestPoints(quest));
+		RegionalRoute.checkpointAccessPrerequisites().forEach((stop, sources) -> sources.forEach(source -> {
+			if (source.quest == stop.quest) return;
+			var needed = PREREQUISITES.computeIfAbsent(stop.quest, quest -> Set.of());
+			var all = EnumSet.noneOf(QuestHelperQuest.class);
+			all.addAll(needed);
+			if (FIRST_STOPS.get(source.quest) != source) all.add(source.quest);
+			else
+			{
+				// Only the start is needed, so ask for what the start needs.
+				all.addAll(PREREQUISITES.getOrDefault(source.quest, Set.of()));
+				REQUIRED_POINTS.merge(stop.quest, REQUIRED_POINTS.get(source.quest), Math::max);
+			}
+			PREREQUISITES.put(stop.quest, all);
+		}));
+	}
 
 	/** Every quest and supporting miniquest on the way to the Quest Cape that affects skill planning. */
 	static Set<QuestHelperQuest> quests()
@@ -244,6 +258,14 @@ final class CapeRewards
 		stops.forEach((quest, needed) -> quests.put(quest,
 			needed.stream().map(stop -> stop.quest).collect(Collectors.toUnmodifiableSet())));
 		return quests;
+	}
+
+	private static Map<QuestHelperQuest, Integer> questPoints()
+	{
+		var points = new EnumMap<QuestHelperQuest, Integer>(QuestHelperQuest.class);
+		// Alternative hand-ins award the same points.
+		for (Stop stop : Stop.values()) points.merge(stop.quest, RegionalRoute.questPointsAt(stop), Math::max);
+		return points;
 	}
 
 	private static Map<QuestHelperQuest, Stop> firstStops()
@@ -284,8 +306,16 @@ final class CapeRewards
 		int choiceXp;
 		/** Training left after fixed and suggested rewards. */
 		int trainingXp;
-		/** A lower level that needs training first because the larger rewards arrive after it. */
+		/** The first level that holds up a quest, when it is lower than the final one. */
 		Milestone milestone;
+
+		/** The quest, plus the wider rule when it does not name a level in this skill. */
+		String reason()
+		{
+			if (LEVELS.getOrDefault(quest, Map.of()).containsKey(skill)) return quest.getName();
+			return quest.getName() + (quest == DREAM_MENTOR ? ", which needs combat level " + DreamMentorProgress.REQUIRED_COMBAT
+				: ", which needs " + CapeJourney.GUILD_LEVELS + " Attack and Strength levels combined");
+		}
 
 		int currentLevel()
 		{
@@ -310,22 +340,60 @@ final class CapeRewards
 		int level;
 	}
 
-	/** Suggested skills for one quest's rewards. An empty map means no Quest Cape level needs the XP. */
+	/** Suggested skills for one quest's rewards. */
 	@Value
 	static class Choice
 	{
 		String name;
 		int xp;
+		/** Skills that a remaining quest needs. */
 		Map<Skill, Integer> skills;
-		int unassigned;
-		/** Whether the unassigned rewards can still help once a skill reaches {@code minimumLevel} or is unlocked. */
-		boolean keep;
+		/** The lowest skills, for rewards that no remaining quest needs. */
+		Map<Skill, Integer> spare;
+		/** Skills that should get a held reward later, once they are unlocked and reach {@code minimumLevel}. */
+		Map<Skill, Integer> keep;
 		int minimumLevel;
 
 		int count()
 		{
-			return unassigned + skills.values().stream().mapToInt(Integer::intValue).sum();
+			return Stream.of(skills, spare, keep).flatMap(map -> map.values().stream()).mapToInt(Integer::intValue).sum();
 		}
+	}
+
+	/** How far the player gets on quest XP and reward choices alone, before any skill needs training. */
+	@Value
+	static class Journey
+	{
+		/** Quests and supporting miniquests in the order they open up. */
+		List<QuestHelperQuest> completed;
+		int questPoints;
+		/** The quest that stops the player, or null when every quest can be finished. */
+		Blocker blocker;
+
+		boolean reachesCape()
+		{
+			return blocker == null;
+		}
+	}
+
+	@Value
+	static class Blocker
+	{
+		QuestHelperQuest quest;
+		/** Levels still missing, with the XP to train after every usable reward is spent. */
+		List<Missing> skills;
+		/** Set when the quest needs a combat level. The skills are then the shortest way to reach it. */
+		Integer combatLevel;
+		/** Set when only quest points are missing. */
+		Integer questPoints;
+	}
+
+	@Value
+	static class Missing
+	{
+		Skill skill;
+		int level;
+		int trainingXp;
 	}
 
 	@Value
@@ -337,182 +405,50 @@ final class CapeRewards
 		/** Rewards from quests that are not finished yet. */
 		List<Choice> upcoming;
 		Set<Skill> preferred;
-	}
+		/** Advice for the rewards in {@code ready} that can be used straight away. */
+		List<QuestLampPlan.Recommendation> recommendations;
+		Journey journey;
 
-	/** Mutable XP shortfalls for one skill at each unmet level. Fixed quest XP is already deducted. */
-	private static final class Shortfall
-	{
-		final Skill skill;
-		final TreeMap<Integer, Integer> byLevel = new TreeMap<>();
-		final Map<Integer, QuestHelperQuest> quests = new HashMap<>();
-		List<Contribution> sources = List.of();
-		int choiceXp;
-
-		Shortfall(Skill skill)
+		/** What to wait for when no copy of this held reward should be used yet. Otherwise null. */
+		String keepAdvice(QuestLampPlan.Reward reward)
 		{
-			this.skill = skill;
+			return ready.stream().filter(choice -> choice.name.equals(reward.title()) && choice.skills.isEmpty() && choice.spare.isEmpty())
+				.flatMap(choice -> choice.keep.keySet().stream()).findFirst()
+				.map(skill -> "Keep the " + reward.name + " for " + skill.getName() + (reward.minimumLevel > 1
+					? ". It needs level " + reward.minimumLevel + "." : " until you unlock it.")).orElse(null);
 		}
 
-		/** Training must cover the largest shortfall. Smaller ones are met along the way. */
-		int remaining()
+		private boolean costsNoMoreThan(Plan other)
 		{
-			return Math.max(0, Collections.max(byLevel.values()));
+			return trainingXp() <= other.trainingXp() && journey.questPoints >= other.journey.questPoints;
 		}
 
-		int remainingAfter(int xp, IntPredicate counts)
+		private long trainingXp()
 		{
-			return byLevel.entrySet().stream().mapToInt(gate -> gate.getValue() - (counts.test(gate.getKey()) ? xp : 0))
-				.reduce(0, Math::max);
+			return needs.stream().mapToLong(SkillNeed::getTrainingXp).sum();
 		}
-
-		void award(int xp, IntPredicate counts)
-		{
-			byLevel.replaceAll((level, missing) -> missing - (counts.test(level) ? xp : 0));
-			choiceXp += xp;
-		}
-	}
-
-	private final Map<Skill, Shortfall> shortfalls = new EnumMap<>(Skill.class);
-	private final Map<Skill, Integer> experience = new EnumMap<>(Skill.class);
-	private final Map<QuestHelperQuest, Map<Skill, Integer>> chains = new EnumMap<>(QuestHelperQuest.class);
-	private final Set<QuestHelperQuest> unfinished;
-
-	CapeRewards(Map<Skill, Integer> experience, Set<QuestHelperQuest> unfinished)
-	{
-		this.experience.putAll(experience);
-		this.unfinished = unfinished;
-		for (var quest : unfinished)
-		{
-			LEVELS.getOrDefault(quest, Map.of()).forEach((skill, level) -> {
-				if (xp(skill) >= Experience.getXpForLevel(level)) return;
-				var shortfall = shortfalls.computeIfAbsent(skill, Shortfall::new);
-				shortfall.quests.putIfAbsent(level, quest);
-			});
-		}
-		shortfalls.values().forEach(shortfall -> {
-			var skill = shortfall.skill;
-			shortfall.quests.keySet().forEach(level -> shortfall.byLevel.put(level, Experience.getXpForLevel(level)
-				- xp(skill) - fixedSources(skill, level).stream().mapToInt(Contribution::getXp).sum()));
-			shortfall.sources = fixedSources(skill, shortfall.byLevel.lastKey());
-		});
-	}
-
-	private int xp(Skill skill)
-	{
-		return experience.getOrDefault(skill, 0);
-	}
-
-	private List<Contribution> fixedSources(Skill skill, int level)
-	{
-		return unfinished.stream().filter(quest -> FIXED_XP.getOrDefault(quest, Map.of()).containsKey(skill))
-			.filter(quest -> arrivesBefore(quest, skill, level))
-			.map(quest -> new Contribution(quest, FIXED_XP.get(quest).get(skill)))
-			.sorted(Comparator.comparingInt(Contribution::getXp).reversed().thenComparing(Contribution::getQuest))
-			.collect(Collectors.toUnmodifiableList());
-	}
-
-	/** A quest cannot help reach a level that the quest, or anything leading to it, already needs. */
-	private boolean arrivesBefore(QuestHelperQuest quest, Skill skill, int level)
-	{
-		return chainLevels(quest).getOrDefault(skill, 1) < level;
-	}
-
-	private Map<Skill, Integer> chainLevels(QuestHelperQuest quest)
-	{
-		var known = chains.get(quest);
-		if (known != null) return known;
-		var levels = new EnumMap<Skill, Integer>(Skill.class);
-		levels.putAll(LEVELS.getOrDefault(quest, Map.of()));
-		for (var needed : PREREQUISITES.getOrDefault(quest, Set.of()))
-		{
-			if (unfinished.contains(needed)) chainLevels(needed).forEach((skill, level) -> levels.merge(skill, level, Math::max));
-		}
-		chains.put(quest, levels);
-		return levels;
-	}
-
-	/** Remaining shortfalls in the form used to choose skills for lamps the player already has. */
-	List<SkillGap> gaps()
-	{
-		return shortfalls.values().stream().filter(shortfall -> shortfall.remaining() > 0).map(shortfall -> {
-			int level = shortfall.byLevel.lastKey();
-			return new SkillGap(FIRST_STOPS.get(shortfall.quests.get(level)), shortfall.skill, level, shortfall.remaining());
-		}).collect(Collectors.toUnmodifiableList());
 	}
 
 	/**
-	 * @param assigned suggestions for the rewards in {@code held}
+	 * @param questPoints points the player has now
 	 * @param held rewards available now
+	 * @param usable skills that this world lets the player put held rewards into
 	 */
-	Plan plan(List<QuestLampPlan.Recommendation> assigned, Map<QuestLampPlan.Reward, Integer> held, Set<Skill> preferred)
+	static Plan plan(Map<Skill, Integer> experience, Set<QuestHelperQuest> unfinished, int questPoints,
+		Map<QuestLampPlan.Reward, Integer> held, Set<Skill> usable, Set<Skill> preferred)
 	{
-		var ready = new ArrayList<Choice>();
-		held.forEach((reward, count) -> {
-			var skills = new EnumMap<Skill, Integer>(Skill.class);
-			assigned.stream().filter(choice -> choice.getReward() == reward).forEach(choice -> {
-				var skill = choice.getTarget().getSkill();
-				skills.merge(skill, 1, Integer::sum);
-				var shortfall = shortfalls.get(skill);
-				if (shortfall != null) shortfall.award(reward.xp, level -> true);
-			});
-			int unassigned = Math.max(0, Math.min(count, reward.maximumCount) - skills.values().stream().mapToInt(Integer::intValue).sum());
-			boolean keep = unassigned > 0 && shortfalls.values().stream().anyMatch(shortfall -> shortfall.remaining() > 0
-				&& (reward.allowedSkills.isEmpty() || reward.allowedSkills.contains(shortfall.skill)));
-			ready.add(new Choice(reward.title(), reward.xp, Collections.unmodifiableMap(skills), unassigned, keep, reward.minimumLevel));
-		});
-
-		// Give narrow rewards first pick so the flexible ones fill whatever is left.
-		var upcoming = new LinkedHashMap<Award, Choice>();
-		var claiming = held.keySet().stream().filter(reward -> reward.itemId < 0 && reward.checkpoint != null)
-			.map(reward -> reward.checkpoint.quest).collect(Collectors.toSet());
-		AWARDS.stream().filter(award -> unfinished.contains(award.quest) && !claiming.contains(award.quest))
-			.sorted(Comparator.comparingInt((Award award) -> award.skills.isEmpty() ? Skill.values().length : award.skills.size())
-				.thenComparing(Comparator.comparingInt(Award::getMinimumLevel).reversed()))
-			.forEachOrdered(award -> {
-				var skills = new EnumMap<Skill, Integer>(Skill.class);
-				for (int i = 0; i < award.count; i++) assign(award, preferred, skills);
-				int used = skills.values().stream().mapToInt(Integer::intValue).sum();
-				upcoming.put(award, new Choice(award.quest.getName(), award.xp, Collections.unmodifiableMap(skills),
-					award.count - used, false, award.minimumLevel));
-			});
-
-		var needs = shortfalls.values().stream().map(this::need)
-			.sorted(Comparator.comparing((SkillNeed need) -> !preferred.contains(need.skill))
-				.thenComparing(Comparator.comparingInt(SkillNeed::getTrainingXp).reversed()).thenComparing(SkillNeed::getSkill))
-			.collect(Collectors.toUnmodifiableList());
-		return new Plan(needs, List.copyOf(ready),
-			AWARDS.stream().filter(upcoming::containsKey).map(upcoming::get).collect(Collectors.toUnmodifiableList()),
-			Set.copyOf(preferred));
-	}
-
-	private void assign(Award award, Set<Skill> preferred, Map<Skill, Integer> skills)
-	{
-		Collection<Skill> allowed = award.skills.isEmpty() ? shortfalls.keySet() : award.skills;
-		shortfalls.values().stream().filter(shortfall -> allowed.contains(shortfall.skill))
-			.filter(shortfall -> shortfall.remainingAfter(award.xp, helps(award, shortfall.skill)) < shortfall.remaining())
-			.min(Comparator.comparing((Shortfall shortfall) -> !preferred.contains(shortfall.skill))
-				.thenComparing(Comparator.comparingInt(Shortfall::remaining).reversed())
-				.thenComparing(shortfall -> shortfall.skill))
-			.ifPresent(shortfall -> {
-				shortfall.award(award.xp, helps(award, shortfall.skill));
-				skills.merge(shortfall.skill, 1, Integer::sum);
-			});
-	}
-
-	private IntPredicate helps(Award award, Skill skill)
-	{
-		return level -> level > award.minimumLevel && arrivesBefore(award.quest, skill, level);
-	}
-
-	private SkillNeed need(Shortfall shortfall)
-	{
-		int top = shortfall.byLevel.lastKey();
-		int remaining = shortfall.remaining();
-		// Name the lowest level that sets the training total when it is not the final one.
-		Milestone milestone = remaining == 0 || shortfall.byLevel.get(top) == remaining ? null
-			: shortfall.byLevel.entrySet().stream().filter(gate -> gate.getValue() == remaining).findFirst()
-				.map(gate -> new Milestone(shortfall.quests.get(gate.getKey()), gate.getKey())).orElseThrow();
-		return new SkillNeed(shortfall.skill, xp(shortfall.skill), top, shortfall.quests.get(top), shortfall.sources,
-			shortfall.choiceXp, remaining, milestone);
+		var plan = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, false, false).plan();
+		boolean useToday = plan.ready.stream().anyMatch(choice -> !choice.keep.isEmpty());
+		if (useToday)
+		{
+			// Another needed skill may take the reward now, instead of keeping it until the next quest's skill is high enough.
+			var today = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, true, false).plan();
+			useToday = today.costsNoMoreThan(plan);
+			if (useToday) plan = today;
+		}
+		if (plan.ready.stream().allMatch(choice -> choice.spare.isEmpty())) return plan;
+		// A reward in hand should not go spare while a later one opens a quest. Swap them if that costs the player nothing.
+		var handFirst = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, useToday, true).plan();
+		return handFirst.costsNoMoreThan(plan) ? handFirst : plan;
 	}
 }

@@ -387,7 +387,8 @@ class SidebarPresentationTest
 			var fixture = new SidebarFixture();
 			var xp = new EnumMap<Skill, Integer>(Skill.class);
 			xp.put(Skill.HITPOINTS, Experience.getXpForLevel(10));
-			var plan = new CapeRewards(xp, CapeRewards.quests()).plan(List.of(), Map.of(), Set.of(Skill.AGILITY));
+			var plan = CapeRewards.plan(xp, CapeRewards.quests(), 1, Map.of(),
+				EnumSet.allOf(Skill.class), Set.of(Skill.AGILITY));
 			fixture.trip.update(rewardSnapshot(Phase.GUIDING, plan, Set.of(Skill.AGILITY)));
 			findButton(fixture.sidebar, "Rewards").doClick(0);
 			for (int width : new int[]{190, 225})
@@ -427,11 +428,9 @@ class SidebarPresentationTest
 		var xp = new EnumMap<Skill, Integer>(Skill.class);
 		for (Skill skill : Skill.values()) xp.put(skill, Experience.getXpForLevel(60));
 		xp.put(Skill.SLAYER, Experience.getXpForLevel(52));
-		var cape = new CapeRewards(xp, EnumSet.of(PERILOUS_MOON, SHADOWS_OF_CUSTODIA, THE_HEART_OF_DARKNESS,
-			THE_PATH_OF_GLOUPHRIE, LEGENDS_QUEST, SWAN_SONG));
 		var held = lamp ? Map.of(QuestLampPlan.Reward.DREAM, 1) : Map.<QuestLampPlan.Reward, Integer>of();
-		var advice = QuestLampPlan.plan(List.of(), cape.gaps(), EnumSet.allOf(Skill.class), held, skill -> 60, preferred);
-		return cape.plan(advice, held, preferred);
+		return CapeRewards.plan(xp, EnumSet.of(PERILOUS_MOON, SHADOWS_OF_CUSTODIA, THE_HEART_OF_DARKNESS,
+			THE_PATH_OF_GLOUPHRIE, LEGENDS_QUEST, SWAN_SONG), 300, held, EnumSet.allOf(Skill.class), preferred);
 	}
 
 	private static CapeRewards.SkillNeed slayerNeed()

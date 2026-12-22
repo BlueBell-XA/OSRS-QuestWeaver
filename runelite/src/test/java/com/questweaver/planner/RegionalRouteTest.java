@@ -3068,20 +3068,6 @@ class RegionalRouteTest
 	}
 
 	@Test
-	void preferredFletchingRewardRemainsEligibleWhenSinsAlsoNeedsAttack()
-	{
-		statuses.put(SINS_OF_THE_FATHER, 1);
-		when(client.getRealSkillLevel(Skill.FLETCHING)).thenReturn(55);
-		when(client.getSkillExperience(Skill.FLETCHING)).thenReturn(148_660);
-		when(client.getRealSkillLevel(Skill.ATTACK)).thenReturn(46);
-		when(client.getSkillExperience(Skill.ATTACK)).thenReturn(79_623);
-		var regional = new RegionalRoute(client, null, SIN_START.destination);
-		var gaps = regional.preferredRewardGaps(Set.of(Skill.FLETCHING));
-		assertTrue(gaps.stream().anyMatch(gap -> gap.getCheckpoint() == SIN_START && gap.getSkill() == Skill.FLETCHING
-			&& gap.getXpAfterRewards() == Experience.getXpForLevel(60) - 148_660));
-	}
-
-	@Test
 	void favourLampsStayAPlayerActionAfterTheHandInUntilTheLastLampLeaves()
 	{
 		statuses.put(ONE_SMALL_FAVOUR, 0);

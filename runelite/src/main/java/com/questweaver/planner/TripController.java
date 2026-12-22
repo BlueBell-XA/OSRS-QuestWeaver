@@ -106,6 +106,8 @@ public final class TripController
 	private boolean capeBankChecked;
 	private boolean capeOwned;
 	private boolean capePending;
+	private List<Object> capeInputs;
+	private CapeRewards.Plan capePlan;
 	private boolean skillGatePending;
 	private boolean enteredWithCookInProgress;
 	private boolean checkedCookThisSession;
@@ -1432,19 +1434,20 @@ public final class TripController
 		}
 
 		var held = heldRewards(heldLamp, heldKourendLamps, supplies, regional);
-		var capeRewards = capeRewards(regional);
-		var lamps = lampRecommendations(skillGaps, capeRewards.gaps(), held, regional);
 		// Without inventory data, a held reward would look new once the inventory loads.
-		var rewards = supplies == null ? null : capeRewards.plan(lamps, held, preferences.preferredRewardSkills);
+		var rewards = supplies == null ? null : capeRewards(held, regional);
+		var lamps = rewards == null ? List.<QuestLampPlan.Recommendation>of() : rewards.getRecommendations();
 		skillGatePending = current == null && phase == Phase.BLOCKED && !skillGaps.isEmpty() && !conflict;
 		inGameAdvice = conflict ? List.of() : prepareInGameAdvice(phase, notice, current, pack, transport);
 		var currentLamp = current != null && phase == Phase.GUIDING && transport == null
-			? lamps.stream().filter(lamp -> lamp.getReward().checkpoint == current
-				|| current == Stop.TC_LAMP && lamp.getReward() == QuestLampPlan.Reward.ANTIQUE).findFirst().orElse(null) : null;
-		// Interrupt the skill gate message only for a reward that helps with it or goes to a starred skill.
-		var gateLamp = !skillGatePending ? null : lamps.stream().filter(lamp ->
-			preferences.preferredRewardSkills.contains(lamp.getTarget().getSkill())
-				|| skillGaps.stream().anyMatch(gap -> gap.getSkill() == lamp.getTarget().getSkill())).findFirst().orElse(null);
+			? lamps.stream().filter(lamp -> usedAt(current, lamp.getReward())).findFirst().orElse(null) : null;
+		// The route stops to use every held reward. Say so when this one is worth more later.
+		var keepLamp = current != null && rewards != null && transport == null && currentLamp == null
+			? held.keySet().stream().filter(reward -> usedAt(current, reward)).map(rewards::keepAdvice)
+				.filter(Objects::nonNull).findFirst().orElse(null) : null;
+		// Interrupt the skill gate message only for a reward that a quest needs.
+		var gateLamp = !skillGatePending ? null : lamps.stream()
+			.filter(lamp -> lamp.getTarget().getCheckpoint() != null).findFirst().orElse(null);
 		if (gateLamp != null)
 		{
 			inGameAdvice = List.of(gateLamp.instruction(), gateLamp.outcome());
@@ -1455,7 +1458,8 @@ public final class TripController
 		}
 		CurrentAction action = current == null ? null : transport != null
 			? new CurrentAction(current.quest, transport.instruction, transport.location) : currentLamp != null
-				? new CurrentAction(current.quest, currentLamp.instruction(), current.location) : currentAction(current);
+				? new CurrentAction(current.quest, currentLamp.instruction(), current.location) : keepLamp != null
+					? new CurrentAction(current.quest, keepLamp + " Skip this stop for now.", current.location) : currentAction(current);
 		var route = TripPresentation.route(chains, stops, preferences.skipped, gated);
 		Packing packing = current == null ? null : new Packing(pack, bankState, bankOpen, slots, equipped);
 		var snapshot = new TripPresentation(profile, phase, notice, action, route, packing, rewards,
@@ -1487,7 +1491,12 @@ public final class TripController
 		return new CurrentAction(current.quest, instruction, location);
 	}
 
-	private CapeRewards capeRewards(RegionalRoute regional)
+	private static boolean usedAt(Stop stop, QuestLampPlan.Reward reward)
+	{
+		return reward.checkpoint == stop || stop == Stop.TC_LAMP && reward == QuestLampPlan.Reward.ANTIQUE;
+	}
+
+	private CapeRewards.Plan capeRewards(Map<QuestLampPlan.Reward, Integer> held, RegionalRoute regional)
 	{
 		var unfinished = EnumSet.noneOf(QuestHelperQuest.class);
 		for (var quest : CapeRewards.quests())
@@ -1498,7 +1507,18 @@ public final class TripController
 		}
 		var experience = new EnumMap<Skill, Integer>(Skill.class);
 		for (Skill skill : Skill.values()) experience.put(skill, client.getSkillExperience(skill));
-		return new CapeRewards(experience, unfinished);
+		var usable = client.getWorldType().contains(WorldType.MEMBERS) ? EnumSet.allOf(Skill.class) : EnumSet.of(Skill.ATTACK, Skill.STRENGTH,
+			Skill.DEFENCE, Skill.HITPOINTS, Skill.RANGED, Skill.PRAYER, Skill.MAGIC, Skill.COOKING, Skill.WOODCUTTING, Skill.FISHING,
+			Skill.FIREMAKING, Skill.CRAFTING, Skill.SMITHING, Skill.MINING, Skill.RUNECRAFT);
+		int points = client.getVarpValue(VarPlayerID.QP);
+		// The plan only changes with these, so most ticks can reuse it.
+		List<Object> inputs = List.of(experience, unfinished, points, held, usable, preferences.preferredRewardSkills);
+		if (!inputs.equals(capeInputs))
+		{
+			capePlan = CapeRewards.plan(experience, unfinished, points, held, usable, preferences.preferredRewardSkills);
+			capeInputs = inputs;
+		}
+		return capePlan;
 	}
 
 	/** Rewards in the inventory, plus dialogue choices the player can claim now. */
@@ -1538,15 +1558,14 @@ public final class TripController
 						&& QuestHelperQuest.SHADOW_OF_THE_STORM.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
 					break;
 				case ISLES:
-					// Present one choice at a time so the next one uses the XP observed after the first.
 					int islesStage = client.getVarbitValue(VarbitID.FRIS_QUEST);
 					count = members && islesStage >= 330 && islesStage <= 332
-						&& QuestHelperQuest.THE_FREMENNIK_ISLES.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
+						&& QuestHelperQuest.THE_FREMENNIK_ISLES.getState(client) == QuestState.IN_PROGRESS ? Math.max(1, 332 - islesStage) : 0;
 					break;
 				case TOURIST:
 					int touristStage = client.getVarpValue(QuestVarPlayer.QUEST_THE_TOURIST_TRAP.getId());
 					count = members && touristStage >= 27 && touristStage <= 29
-						&& QuestHelperQuest.THE_TOURIST_TRAP.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
+						&& QuestHelperQuest.THE_TOURIST_TRAP.getState(client) == QuestState.IN_PROGRESS ? Math.max(1, 29 - touristStage) : 0;
 					break;
 				case GRAVEYARD:
 					count = regional != null && regional.graveyard != null ? regional.graveyard.carriedLamps : 0;
@@ -1555,10 +1574,10 @@ public final class TripController
 					count = members ? HallowvaleProgress.chaptersIn(supplies) : 0;
 					break;
 				case LEGENDS:
-					// Read the next choice from Radimus's dialogue progress after each observed award.
+					// Radimus moves on five stages after each of the four choices.
 					int legendsStage = client.getVarpValue(QuestVarPlayer.QUEST_LEGENDS_QUEST.getId());
 					count = members && legendsStage >= 50 && legendsStage <= 65
-						&& QuestHelperQuest.LEGENDS_QUEST.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
+						&& QuestHelperQuest.LEGENDS_QUEST.getState(client) == QuestState.IN_PROGRESS ? (74 - legendsStage) / 5 : 0;
 					break;
 				case KINGDOM:
 					// Fullore can hand out a second lamp using the former miniquest's separate item ID.
@@ -1575,50 +1594,6 @@ public final class TripController
 			if (count > 0) carried.put(reward, count);
 		}
 		return carried;
-	}
-
-	private List<QuestLampPlan.Recommendation> lampRecommendations(List<SkillGap> gaps, List<SkillGap> capeGaps,
-		Map<QuestLampPlan.Reward, Integer> carried, RegionalRoute regional)
-	{
-		if (carried.isEmpty()) return List.of();
-		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
-		var eligible = members ? EnumSet.allOf(Skill.class) : EnumSet.of(Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE,
-			Skill.HITPOINTS, Skill.RANGED, Skill.PRAYER, Skill.MAGIC, Skill.COOKING, Skill.WOODCUTTING, Skill.FISHING,
-			Skill.FIREMAKING, Skill.CRAFTING, Skill.SMITHING, Skill.MINING, Skill.RUNECRAFT);
-		eligible.remove(Skill.OVERALL);
-		// Keep skill choices conservative until the character has unlocked the corresponding skill.
-		if (QuestHelperQuest.RUNE_MYSTERIES.getState(client) != QuestState.FINISHED) eligible.remove(Skill.RUNECRAFT);
-		if (QuestHelperQuest.DRUIDIC_RITUAL.getState(client) != QuestState.FINISHED) eligible.remove(Skill.HERBLORE);
-		if (QuestHelperQuest.PANDEMONIUM.getState(client) != QuestState.FINISHED) eligible.remove(Skill.SAILING);
-		var targets = new ArrayList<>(gaps);
-		if (regional != null && !preferences.preferredRewardSkills.isEmpty())
-		{
-			// A preferred skill can open a ready quest now, even if another quest projects the same XP later.
-			for (var target : regional.preferredRewardGaps(preferences.preferredRewardSkills))
-				if (gaps.stream().noneMatch(gap -> gap.getCheckpoint() == target.getCheckpoint() && gap.getSkill() == target.getSkill()))
-					targets.add(target);
-		}
-		var advice = QuestLampPlan.plan(targets, capeGaps, eligible, carried, client::getRealSkillLevel, preferences.preferredRewardSkills);
-		if (regional == null || !carried.containsKey(QuestLampPlan.Reward.TOURIST)) return advice;
-
-		// An available dialogue reward can target a future skill gate even while that quest still has prerequisites.
-		var tourist = advice.stream().filter(recommendation -> recommendation.getReward() == QuestLampPlan.Reward.TOURIST)
-			.findFirst().orElse(null);
-		boolean helpsRoute = tourist != null && targets.contains(tourist.getTarget());
-		if (tourist != null && (preferences.preferredRewardSkills.contains(tourist.getTarget().getSkill())
-			|| helpsRoute && preferences.preferredRewardSkills.isEmpty())) return advice;
-		int stage = client.getVarpValue(QuestVarPlayer.QUEST_THE_TOURIST_TRAP.getId());
-		var future = QuestLampPlan.plan(regional.touristFutureGaps(stage), eligible, Map.of(QuestLampPlan.Reward.TOURIST, 1),
-			client::getRealSkillLevel, preferences.preferredRewardSkills);
-		if (future.isEmpty() || helpsRoute && !preferences.preferredRewardSkills.contains(future.get(0).getTarget().getSkill()))
-			return advice;
-		var recommendations = new ArrayList<QuestLampPlan.Recommendation>();
-		for (var recommendation : advice)
-		{
-			if (recommendation.getReward() != QuestLampPlan.Reward.TOURIST) recommendations.add(recommendation);
-		}
-		recommendations.add(future.get(0));
-		return List.copyOf(recommendations);
 	}
 
 	void toggle(String expected)
