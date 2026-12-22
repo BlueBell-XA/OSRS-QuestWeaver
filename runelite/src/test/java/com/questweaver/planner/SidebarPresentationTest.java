@@ -11,7 +11,10 @@ import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.managers.QuestManager;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.panel.QuestHelperPanel;
+import com.questhelper.panel.QuestSelectPanel;
 import com.questhelper.questhelpers.QuestHelper;
+import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.steps.DetailedQuestStep;
 import java.awt.Component;
 import java.awt.Container;
@@ -30,6 +33,7 @@ import javax.imageio.ImageIO;
 import javax.swing.*;
 import net.runelite.api.Client;
 import net.runelite.api.Experience;
+import net.runelite.api.GameState;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
@@ -140,14 +144,22 @@ class SidebarPresentationTest
 			findButton(fixture.sidebar, "Quests").doClick(0);
 			fixture.capture("quests", 225, 650);
 			assertTrue(activeText(fixture.sidebar).contains("In progress"));
+			assertFalse(activeText(fixture.sidebar).contains("For your character"));
 			var search = descendants(fixture.sidebar, net.runelite.client.ui.components.IconTextField.class).get(0);
 			var filters = descendants(fixture.sidebar, JToggleButton.class).stream()
 				.filter(button -> "Quest filters and ordering".equals(button.getAccessibleContext().getAccessibleName()))
 				.findFirst().orElseThrow();
 			assertSame(search.getParent(), filters.getParent());
 			assertFalse(activeText(fixture.sidebar).contains("Ordering"));
+			var completed = findButton(fixture.sidebar, "Show completed quests");
+			assertFalse(isShowingInFixture(completed));
+			assertFalse(completed.isSelected());
 			filters.doClick(0);
 			assertTrue(activeText(fixture.sidebar).contains("Ordering"));
+			assertTrue(isShowingInFixture(completed));
+			fixture.layout(190, 650);
+			fixture.assertLayout();
+			fixture.capture("quest-filters", 225, 650);
 			filters.doClick(0);
 			search.setText("darkness");
 			fixture.layout(190, 600);
@@ -210,6 +222,42 @@ class SidebarPresentationTest
 			assertTrue(activeText(fixture.sidebar).contains("TRIP COMPLETE"));
 			assertFalse(isShowingInFixture(skip));
 			fixture.capture("complete", 190, 420);
+		});
+	}
+
+	@Test
+	void questRowShowsRequirementsWithoutStartingTheGuide() throws Exception
+	{
+		var fixture = new SidebarFixture[1];
+		SwingUtilities.invokeAndWait(() -> {
+			fixture[0] = new SidebarFixture();
+			when(fixture[0].plugin.getClientThread()).thenReturn(fixture[0].clientThread);
+			when(fixture[0].plugin.getClient().getGameState()).thenReturn(GameState.LOGGED_IN);
+			when(fixture[0].plugin.getClient().getRealSkillLevel(Skill.MINING)).thenReturn(60);
+			doAnswer(call -> {
+				((Runnable) call.getArgument(0)).run();
+				return null;
+			}).when(fixture[0].clientThread).invokeLater(any(Runnable.class));
+			findButton(fixture[0].sidebar, "Quests").doClick(0);
+			var row = fixture[0].row(THE_HEART_OF_DARKNESS);
+			when(row.getQuestHelper().getGeneralRequirements()).thenReturn(List.of(
+				new SkillRequirement(Skill.MINING, 55), new SkillRequirement(Skill.SLAYER, 48)));
+			when(row.getQuestHelper().getCombatRequirements()).thenReturn(List.of("Amoxliatl"));
+			findButton(row, "Requirements  ›").doClick(0);
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			var row = fixture[0].row(THE_HEART_OF_DARKNESS);
+			fixture[0].layout(190, 650);
+			fixture[0].assertLayout();
+			var text = activeText(row);
+			assertTrue(text.contains("Skills and quests") && text.contains("55 Mining") && text.contains("48 Slayer"));
+			assertTrue(text.contains("Enemies to defeat") && text.contains("Amoxliatl"));
+			assertFalse(text.contains("Items"));
+			var colours = descendants(row, JTextArea.class).stream()
+				.collect(java.util.stream.Collectors.toMap(JTextArea::getText, JTextArea::getForeground));
+			assertNotEquals(colours.get("55 Mining"), colours.get("48 Slayer"));
+			verify(fixture[0].manager, never()).startUpQuest(any(), anyBoolean());
+			fixture[0].capture("quest-requirements", 225, 650);
 		});
 	}
 
@@ -300,7 +348,7 @@ class SidebarPresentationTest
 		findButton(fixture.sidebar, "Trip").doClick(0);
 	}
 
-	private static QuestHelper guide(com.questhelper.questinfo.QuestHelperQuest quest)
+	private static QuestHelper guide(QuestHelperQuest quest)
 	{
 		QuestHelper helper = mock(QuestHelper.class);
 		when(helper.getQuest()).thenReturn(quest);
@@ -311,13 +359,14 @@ class SidebarPresentationTest
 	{
 		final QuestHelperPanel sidebar;
 		final TripPanel trip;
+		final QuestWeaverPlugin plugin = mock(QuestWeaverPlugin.class);
+		final ClientThread clientThread = mock(ClientThread.class);
+		final QuestManager manager = mock(QuestManager.class);
 
 		SidebarFixture()
 		{
-			QuestWeaverPlugin plugin = mock(QuestWeaverPlugin.class);
 			Client client = mock(Client.class);
 			ConfigManager config = mock(ConfigManager.class);
-			QuestManager manager = mock(QuestManager.class);
 			plugin.skillIconManager = new SkillIconManager();
 			plugin.spriteManager = mock(SpriteManager.class);
 			when(plugin.getClient()).thenReturn(client);
@@ -325,7 +374,7 @@ class SidebarPresentationTest
 			when(plugin.getConfigManager()).thenReturn(config);
 			when(client.getWorldType()).thenReturn(EnumSet.noneOf(WorldType.class));
 			sidebar = new QuestHelperPanel(plugin, manager, config);
-			trip = new TripController(client, mock(ClientThread.class), config, manager, mock(Filepath.class)).panel();
+			trip = new TripController(client, clientThread, config, manager, mock(Filepath.class)).panel();
 			trip.useGameIcons(null, plugin.skillIconManager, null, sidebar::repaint);
 			sidebar.setTripPanel(trip);
 			sidebar.refresh(List.of(guide(COOKS_ASSISTANT), guide(SHEEP_SHEARER), guide(THE_HEART_OF_DARKNESS),
@@ -333,6 +382,13 @@ class SidebarPresentationTest
 				Map.of(COOKS_ASSISTANT, QuestState.IN_PROGRESS, SHEEP_SHEARER, QuestState.NOT_STARTED,
 					THE_HEART_OF_DARKNESS, QuestState.NOT_STARTED, THE_PATH_OF_GLOUPHRIE, QuestState.NOT_STARTED,
 					PERILOUS_MOON, QuestState.FINISHED));
+		}
+
+		QuestSelectPanel row(QuestHelperQuest quest)
+		{
+			return descendants(sidebar, QuestSelectPanel.class).stream()
+				.filter(row -> row.getQuestHelper() != null && row.getQuestHelper().getQuest() == quest)
+				.findFirst().orElseThrow();
 		}
 
 		void layout(int width, int height)

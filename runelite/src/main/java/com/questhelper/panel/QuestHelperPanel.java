@@ -135,7 +135,7 @@ public class QuestHelperPanel extends PluginPanel
 	private List<QuestHelperConfig.QuestFilter> lastSections = List.of();
 	private boolean lastLoggedOut = true;
 	private final JLabel catalogueProgress = JusticiarTheme.label("", JusticiarTheme.MUTED, false);
-	private final JToggleButton completedQuestsToggle = new JToggleButton("Show completed");
+	private final JCheckBox completedQuestsToggle = new JCheckBox("Show completed quests");
 
 	QuestWeaverPlugin questHelperPlugin;
 
@@ -162,7 +162,6 @@ public class QuestHelperPanel extends PluginPanel
 		tripPanel = trip;
 		trip.mountGuide(questOverviewPanel);
 		trip.linkRewards(() -> showView(VIEW_REWARDS));
-		questCatalogue.add(trip.priorityView(), BorderLayout.CENTER);
 		viewportContent.add(trip, VIEW_TRIP);
 		viewportContent.add(trip.rewardsView(), VIEW_REWARDS);
 		showView(VIEW_TRIP);
@@ -221,18 +220,17 @@ public class QuestHelperPanel extends PluginPanel
 				activateSettings();
 			}
 		});
-		JButton more = JusticiarTheme.button("⋯");
+		JButton more = JusticiarTheme.button("");
+		more.setIcon(moreIcon());
 		more.setToolTipText("QuestWeaver links and credits");
 		more.getAccessibleContext().setAccessibleName("QuestWeaver links and credits");
 		JPopupMenu links = new JPopupMenu();
 		addLink(links, "Report a bug or request a feature", "https://github.com/BlueBell-XA/OSRS-QuestWeaver/issues");
 		addLink(links, "Support QuestWeaver on Ko-fi", "https://ko-fi.com/bluebell_downunder");
 		links.addSeparator();
-		JMenuItem about = new JMenuItem("About QuestWeaver");
+		JMenuItem about = JusticiarTheme.smoothText(new JMenuItem("About QuestWeaver"), 13);
 		about.addActionListener(event -> JOptionPane.showMessageDialog(this,
-			"QuestWeaver combines a live Quest Cape route with quest guides.\n\n"
-				+ "The guide engine and inherited quest content build on Quest Helper\n"
-				+ "by Zoinkwiz and its contributors, under the BSD 2-Clause licence.",
+			aboutText(),
 			"About QuestWeaver", JOptionPane.INFORMATION_MESSAGE));
 		links.add(about);
 		more.addActionListener(event -> links.show(more, more.getWidth() - links.getPreferredSize().width, more.getHeight()));
@@ -298,14 +296,6 @@ public class QuestHelperPanel extends PluginPanel
 		searchControls.add(filters, BorderLayout.EAST);
 		searchQuestsPanel.add(searchControls, BorderLayout.NORTH);
 		JPanel catalogueStatus = JusticiarTheme.column();
-		JusticiarTheme.button(completedQuestsToggle);
-		completedQuestsToggle.setFont(new Font(Font.DIALOG, Font.PLAIN, 11));
-		completedQuestsToggle.setToolTipText("Include finished quests in the catalogue.");
-		completedQuestsToggle.setAlignmentX(Component.LEFT_ALIGNMENT);
-		completedQuestsToggle.setSelected(questHelperPlugin.getConfig().showCompletedQuests());
-		completedQuestsToggle.addActionListener(event -> configManager.setConfiguration(
-			QuestHelperConfig.QUEST_HELPER_GROUP, "showCompletedQuests", completedQuestsToggle.isSelected()));
-		catalogueStatus.add(completedQuestsToggle);
 		catalogueStatus.add(catalogueProgress);
 		catalogueStatus.add(questListMessage);
 		searchQuestsPanel.add(catalogueStatus, BorderLayout.SOUTH);
@@ -331,13 +321,28 @@ public class QuestHelperPanel extends PluginPanel
 		JPanel orderPanel = makeDropdownPanel(orderDropdown, "Ordering");
 		orderPanel.setPreferredSize(new Dimension(PANEL_WIDTH, DROPDOWN_HEIGHT));
 
+		JusticiarTheme.smoothText(completedQuestsToggle, 12);
+		completedQuestsToggle.setIcon(checkIcon());
+		completedQuestsToggle.setIconTextGap(6);
+		completedQuestsToggle.setOpaque(false);
+		completedQuestsToggle.setForeground(Color.WHITE);
+		completedQuestsToggle.setBorder(new EmptyBorder(0, 0, 0, 0));
+		completedQuestsToggle.setToolTipText("Include quests you have already finished in the list.");
+		completedQuestsToggle.setSelected(questHelperPlugin.getConfig().showCompletedQuests());
+		completedQuestsToggle.addActionListener(event -> configManager.setConfiguration(
+			QuestHelperConfig.QUEST_HELPER_GROUP, "showCompletedQuests", completedQuestsToggle.isSelected()));
+		JPanel completedPanel = new JPanel(new BorderLayout());
+		completedPanel.setBorder(new EmptyBorder(0, 0, BORDER_OFFSET, 0));
+		completedPanel.add(completedQuestsToggle, BorderLayout.CENTER);
+
 		// Skill filtering
 		SkillFilterPanel skillFilterPanel = new SkillFilterPanel(questHelperPlugin.skillIconManager, questHelperPlugin.getConfigManager());
 		skillFilterPanel.setVisible(false);
 
-		JLabel filterName = JGenerator.makeJLabel("Skill filtering");
+		JLabel filterName = JusticiarTheme.smoothText(JGenerator.makeJLabel("Skill filtering"), 12);
 		filterName.setForeground(Color.WHITE);
-		skillExpandButton.setForeground(Color.GRAY);
+		JusticiarTheme.smoothText(skillExpandButton, 12);
+		skillExpandButton.setForeground(JusticiarTheme.MUTED);
 		skillExpandButton.setIcon(COLLAPSED_ICON);
 		skillExpandButton.setHorizontalTextPosition(SwingConstants.LEFT);
 		skillExpandButton.setIconTextGap(10);
@@ -366,6 +371,7 @@ public class QuestHelperPanel extends PluginPanel
 
 		JPanel skillsFilterPanel = new JPanel();
 		skillsFilterPanel.setLayout(new BorderLayout());
+		skillsFilterPanel.setBorder(new EmptyBorder(0, 0, BORDER_OFFSET, 0));
 		skillsFilterPanel.setMinimumSize(new Dimension(PANEL_WIDTH, 0));
 		skillsFilterPanel.add(skillExpandBar, BorderLayout.CENTER);
 		skillsFilterPanel.add(skillFilterPanel, BorderLayout.SOUTH);
@@ -388,7 +394,8 @@ public class QuestHelperPanel extends PluginPanel
 
 		// Region filtering
 		JButton regionExpandButton = new JButton();
-		regionExpandButton.setForeground(Color.GRAY);
+		JusticiarTheme.smoothText(regionExpandButton, 12);
+		regionExpandButton.setForeground(JusticiarTheme.MUTED);
 		regionExpandButton.setIcon(COLLAPSED_ICON);
 		regionExpandButton.setHorizontalTextPosition(SwingConstants.LEFT);
 		regionExpandButton.setIconTextGap(10);
@@ -400,7 +407,7 @@ public class QuestHelperPanel extends PluginPanel
 		});
 		regionFilterPanel.setVisible(false);
 
-		JLabel regionFilterName = JGenerator.makeJLabel("Region filtering");
+		JLabel regionFilterName = JusticiarTheme.smoothText(JGenerator.makeJLabel("Region filtering"), 12);
 		regionFilterName.setForeground(Color.WHITE);
 		questHelperPlugin.spriteManager.getSpriteAsync(2214, 0, sprite -> {
 			if (sprite != null)
@@ -435,10 +442,11 @@ public class QuestHelperPanel extends PluginPanel
 
 		// Filter dropdown + search
 		allDropdownSections.setLayout(new BoxLayout(allDropdownSections, BoxLayout.Y_AXIS));
-		allDropdownSections.setBorder(new EmptyBorder(0, 0, 10, 0));
+		allDropdownSections.setBorder(new EmptyBorder(BORDER_OFFSET, BORDER_OFFSET, 0, BORDER_OFFSET));
 		allDropdownSections.add(filtersPanel);
 		allDropdownSections.add(difficultyPanel);
 		allDropdownSections.add(orderPanel);
+		allDropdownSections.add(completedPanel);
 		allDropdownSections.add(skillsFilterPanel);
 		allDropdownSections.add(regionsFilterSection);
 
@@ -488,16 +496,20 @@ public class QuestHelperPanel extends PluginPanel
 		focusedGuide.setBackground(JusticiarTheme.BASE);
 		focusedGuide.setBorder(new EmptyBorder(6, 6, 6, 6));
 		focusedGuide.add(allQuests, BorderLayout.NORTH);
-		focusedGuide.add(resume, BorderLayout.SOUTH);
+		JPanel guideFooter = JusticiarTheme.column();
+		resume.setAlignmentX(Component.LEFT_ALIGNMENT);
+		resume.setMaximumSize(new Dimension(Integer.MAX_VALUE, resume.getPreferredSize().height));
+		guideFooter.add(resume);
+		focusedGuide.add(guideFooter, BorderLayout.SOUTH);
 		viewportContent.add(focusedGuide, VIEW_GUIDE);
 		viewportContent.add(questListWrapper, VIEW_QUEST_LIST);
 		viewportContent.add(assistLevelPanel, VIEW_SETTINGS);
 
 		if (questHelperPlugin.isDeveloperMode())
 		{
-			// Preserve the explicit developer state override within the expanded filters.
+			// A debugging override for the open guide. Players never see it.
 			stateDropdown.setFocusable(false);
-			stateDropdown.setToolTipText("Preview a quest state for debugging. Choose none to follow live progress.");
+			stateDropdown.setToolTipText("Developer mode only. Preview the guide at an internal quest progress value. Choose none to follow live progress.");
 			stateDropdown.addItemListener((ev) -> {
 				if (ev.getStateChange() == ItemEvent.SELECTED)
 				{
@@ -524,10 +536,11 @@ public class QuestHelperPanel extends PluginPanel
 			});
 
 			// Create a panel with label for the state dropdown
-			statePanel = makeDropdownPanel(stateDropdown, "Quest State");
+			statePanel = makeDropdownPanel(stateDropdown, "Debug progress");
 			statePanel.setPreferredSize(new Dimension(PANEL_WIDTH, DROPDOWN_HEIGHT));
 			statePanel.setVisible(false);
-			allDropdownSections.add(statePanel);
+			statePanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+			guideFooter.add(statePanel, 0);
 		}
 
 		refreshSkillFiltering();
@@ -551,6 +564,66 @@ public class QuestHelperPanel extends PluginPanel
 				g.dispose();
 			}
 		};
+	}
+
+	private static javax.swing.Icon checkIcon()
+	{
+		return new javax.swing.Icon()
+		{
+			@Override public int getIconWidth() { return 14; }
+			@Override public int getIconHeight() { return 14; }
+
+			@Override
+			public void paintIcon(Component component, Graphics graphics, int x, int y)
+			{
+				Graphics2D g = (Graphics2D) graphics.create(x, y, 14, 14);
+				g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				g.setColor(JusticiarTheme.BASE);
+				g.fillRect(0, 0, 13, 13);
+				g.setColor(JusticiarTheme.SILVER);
+				g.drawRect(0, 0, 13, 13);
+				if (((AbstractButton) component).isSelected())
+				{
+					g.setColor(JusticiarTheme.GOLD);
+					g.setStroke(new BasicStroke(2));
+					g.drawPolyline(new int[]{3, 6, 11}, new int[]{7, 10, 4}, 3);
+				}
+				g.dispose();
+			}
+		};
+	}
+
+	private static javax.swing.Icon moreIcon()
+	{
+		return new javax.swing.Icon()
+		{
+			@Override public int getIconWidth() { return 14; }
+			@Override public int getIconHeight() { return 14; }
+
+			@Override
+			public void paintIcon(Component component, Graphics graphics, int x, int y)
+			{
+				Graphics2D g = (Graphics2D) graphics.create(x, y, 14, 14);
+				g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				g.setColor(JusticiarTheme.TEXT);
+				for (int dot = 0; dot < 3; dot++)
+				{
+					g.fillOval(1 + dot * 5, 6, 3, 3);
+				}
+				g.dispose();
+			}
+		};
+	}
+
+	private static JTextArea aboutText()
+	{
+		JTextArea text = JusticiarTheme.smoothText(new JTextArea(
+			"QuestWeaver combines a live Quest Cape route with quest guides.\n\n"
+				+ "The guide engine and inherited quest content build on Quest Helper\n"
+				+ "by Zoinkwiz and its contributors, under the BSD 2-Clause licence."), 13);
+		text.setEditable(false);
+		text.setOpaque(false);
+		return text;
 	}
 
 	@Override
@@ -585,7 +658,7 @@ public class QuestHelperPanel extends PluginPanel
 
 	private static void addLink(JPopupMenu menu, String text, String url)
 	{
-		JMenuItem item = new JMenuItem(text);
+		JMenuItem item = JusticiarTheme.smoothText(new JMenuItem(text), 13);
 		item.addActionListener(event -> LinkBrowser.browse(url));
 		menu.add(item);
 	}
@@ -617,7 +690,8 @@ public class QuestHelperPanel extends PluginPanel
 	private JPanel makeDropdownPanel(JComboBox<?> dropdown, String name)
 	{
 		// Filters
-		JTextArea filterName = JGenerator.makeJTextArea(name);
+		JusticiarTheme.smoothText(dropdown, 12);
+		JTextArea filterName = JusticiarTheme.smoothText(JGenerator.makeJTextArea(name), 12);
 		filterName.setForeground(Color.WHITE);
 
 		JPanel filtersPanel = new JPanel();
@@ -650,7 +724,9 @@ public class QuestHelperPanel extends PluginPanel
 			});
 		}
 		boolean empty = questListPanel.getComponentCount() == 0;
-		questListMessage.setText(lastLoggedOut ? "Sign in to see available quests" : "No quests match your search and filters.");
+		questListMessage.setText(lastLoggedOut ? "Sign in to see available quests"
+			: completedQuestsToggle.isSelected() ? "No quests match your search and filters."
+			: "No quests match your search and filters. Completed quests are hidden. You can show them from the filters.");
 		questListMessage.setVisible(empty);
 		revalidate();
 		repaint();
@@ -686,7 +762,7 @@ public class QuestHelperPanel extends PluginPanel
 			.filter(entry -> entry.getValue() == QuestState.FINISHED
 				&& (entry.getKey().getQuestType() == QuestDetails.Type.F2P || entry.getKey().getQuestType() == QuestDetails.Type.P2P))
 			.count();
-		catalogueProgress.setText(loggedOut ? "" : finished + " catalogue quests complete");
+		catalogueProgress.setText(loggedOut ? "" : finished + (finished == 1 ? " quest" : " quests") + " complete");
 		questListPanel.removeAll();
 		questSelectPanels.clear();
 

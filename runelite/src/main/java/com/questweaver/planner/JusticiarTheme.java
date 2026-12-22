@@ -133,6 +133,30 @@ public final class JusticiarTheme
 		return button;
 	}
 
+	/** A text-only control for secondary actions inside a card. */
+	public static JButton link(String text)
+	{
+		JButton link = new JButton(text);
+		link.setUI(new BasicButtonUI());
+		link.setOpaque(false);
+		link.setContentAreaFilled(false);
+		link.setBorder(new EmptyBorder(2, 0, 2, 0));
+		link.setForeground(BLUE);
+		link.setFont(new Font(Font.DIALOG, Font.PLAIN, 11));
+		link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		link.addChangeListener(event -> link.setForeground(
+			link.getModel().isRollover() || link.isFocusOwner() ? TEXT : BLUE));
+		return link;
+	}
+
+	/** Replaces the pixel font. Popups and dialogs paint outside the sidebar, so they also need their own smoothing. */
+	public static <T extends JComponent> T smoothText(T component, int size)
+	{
+		component.setFont(new Font(Font.DIALOG, Font.PLAIN, size));
+		component.putClientProperty(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		return component;
+	}
+
 	public static void styleScrollbar(JScrollBar scrollBar)
 	{
 		scrollBar.setUI(new BasicScrollBarUI()

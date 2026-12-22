@@ -22,7 +22,7 @@ If you have stock Quest Helper enabled, switch it off while using QuestWeaver so
 
 ## Pick a quest from the catalogue
 
-Open **Quests**, search for a quest, and choose **Guide**. Use the filter icon beside the search box to narrow or reorder the list. **Requirements** and **Quest rewards** open inside the guide, and **Step tips** appears when the current step has extra details.
+Open **Quests**, search for a quest, and press its play button to be guided through that quest from start to finish. **Requirements** on each quest shows what you meet and what you still need. Use the filter icon beside the search box to narrow or reorder the list, or to show completed quests. **Requirements** and **Quest rewards** open inside the guide, and **Step tips** appears when the current step has extra details.
 
 Completed steps are crossed out as the guide observes your progress. **Now** marks the instruction to follow and **Next** shows the upcoming step when one is available. For supported NPC conversations, the suggested answer is tinted and shown with its keyboard number. You choose the answer yourself.
 

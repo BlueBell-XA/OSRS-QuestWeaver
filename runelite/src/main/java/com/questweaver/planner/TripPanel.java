@@ -35,7 +35,6 @@ public final class TripPanel extends JPanel
 	private final SpinnerNumberModel routePage = new SpinnerNumberModel(1, 1, 1, 1);
 	private final JPanel pack = column();
 	private final JPanel forecast = column();
-	private final JPanel priority = column();
 	private final JPanel guideBody = surface(new BorderLayout());
 	private final JPanel summary = column();
 	private final JPanel story = column();
@@ -147,11 +146,6 @@ public final class TripPanel extends JPanel
 		return rewards;
 	}
 
-	public JPanel priorityView()
-	{
-		return priority;
-	}
-
 	public void linkRewards(Runnable open)
 	{
 		rewardLink.addActionListener(e -> open.run());
@@ -241,11 +235,6 @@ public final class TripPanel extends JPanel
 			|| !Objects.equals(previous.getProfile(), next.getProfile()))
 		{
 			updateRewards(next);
-		}
-		if (first || !previous.getRoute().equals(next.getRoute()) || !Objects.equals(previous.getForecast(), next.getForecast())
-			|| !Objects.equals(previous.getProfile(), next.getProfile()))
-		{
-			updatePriority(next);
 		}
 
 		boolean oldBankFirst = !first && previous.getCurrent() != null && previous.getPacking() != null
@@ -616,27 +605,6 @@ public final class TripPanel extends JPanel
 		row.add(prose(title, colour, new Font(Font.DIALOG, Font.PLAIN, 11)));
 		row.add(label(String.format("%,d", value), TEXT, false), BorderLayout.EAST);
 		return row;
-	}
-
-	private void updatePriority(TripPresentation trip)
-	{
-		priority.removeAll();
-		if (trip.getProfile() == null)
-		{
-			return;
-		}
-		JPanel body = paddedColumn();
-		var routeStop = trip.getRoute().stream().filter(stop -> stop.getState() == RouteState.CURRENT).findFirst();
-		routeStop.ifPresent(stop -> addRow(body, prose("Trip · " + stop.getQuest().getName())));
-		var plan = trip.getForecast();
-		if (plan != null && !plan.order.isEmpty())
-		{
-			addRow(body, prose("XP priority · " + plan.order.get(0).quest.getName()));
-		}
-		if (body.getComponentCount() > 0)
-		{
-			addRow(priority, section("For your character", body));
-		}
 	}
 
 	private static JComponent progress(int maximum, int confirmed, int potential)
