@@ -232,12 +232,80 @@ class EarlyCapeReplayTest
 		assertEquals(updated.getRoute(), game.observe().getRoute());
 		assertTrue(tasks.isEmpty());
 
+		// Opening the bank recalculates in the background while the same steps and packing advice stay on screen.
 		game.bankOpen = true;
-		assertEquals(TripPresentation.Phase.PLANNING, game.observe().getPhase());
+		var refreshing = game.observe();
+		assertEquals(1, tasks.size());
+		assertEquals(updated.getRoute(), refreshing.getRoute());
+		assertNotNull(refreshing.getPacking());
+		assertFalse(game.controller.bankAdvice().isEmpty());
 		game.controller.clearSession("Signed out");
 		tasks.remove().run();
 		assertEquals(TripPresentation.Phase.PLANNING, game.observe().getPhase());
 		assertEquals(1, tasks.size());
+	}
+
+	/** Every quest is finished except one, which leaves few other quests to load shared skill levels. */
+	private Game onlyRemaining(QuestHelperQuest quest, int varbit, int stage, AccountType account) throws Exception
+	{
+		var game = new Game(account, directory, true);
+		for (var other : QuestHelperQuest.values()) if (other.getId() > 0) game.journal.put(other.getId(), 2);
+		game.varps.put(VarPlayerID.TUTORIAL, 1000);
+		for (var skill : Skill.values()) game.xp.put(skill, Experience.getXpForLevel(99));
+		game.points = 330;
+		game.position = COOK;
+		if (quest != null)
+		{
+			game.journal.put(quest.getId(), stage == 0 ? 1 : 0);
+			game.varbits.put(varbit, stage);
+		}
+		return game;
+	}
+
+	@Test
+	void fairytaleTwoPlansBelowItsFarmingLevelWhenItIsTheLastQuest() throws Exception
+	{
+		var game = onlyRemaining(FAIRYTALE_II__CURE_A_QUEEN, VarbitID.FAIRY2_QUEENCURE_QUEST, 0, AccountType.NORMAL);
+		game.xp.put(Skill.FARMING, Experience.getXpForLevel(48));
+		assertNotEquals(TripPresentation.Phase.DISCONNECTED, game.observe().getPhase());
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = AccountType.class, names = {"NORMAL", "IRONMAN"})
+	void missingMirrorMaterialsReserveNotedSlots(AccountType account) throws Exception
+	{
+		var pack = onlyRemaining(DESERT_TREASURE, VarbitID.DESERTTREASURE, 3, account).regionalPack(Stop.DT1_EBLIS);
+		assertEquals(12, pack.entries.stream().filter(entry -> entry.getItemId() == ItemID.MAGIC_LOGS)
+			.mapToInt(TripSupplies.Entry::getQuantity).sum());
+		// Three noted stacks, four single materials, a waterskin and a Shantay pass with its coins.
+		assertEquals(10, pack.leaveFree);
+		assertEquals(0, pack.deposit);
+	}
+
+	@Test
+	void oneGoblinMailIsDyedForEveryPriest() throws Exception
+	{
+		var game = onlyRemaining(LAND_OF_THE_GOBLINS, VarbitID.LOTG, 30, AccountType.NORMAL);
+		game.bankOpen = true;
+		game.bank.put(ItemID.GOBLIN_ARMOUR, 1);
+		var pack = game.regionalPack(Stop.LOTG_PURPLE);
+		assertEquals(1, pack.withdrawals.stream().filter(line -> line.contains("brown goblin mail")).count());
+	}
+
+	@Test
+	void capeStopsAskingForTheBankOnceItsCoinsAreKnownToFallShort() throws Exception
+	{
+		var game = onlyRemaining(null, 0, 0, AccountType.NORMAL);
+		game.points = 357;
+		assertTrue(game.observe().getCurrent().getInstruction().contains("Open your bank"));
+		game.bankOpen = true;
+		game.bank.put(ItemID.COINS, 500);
+		assertTrue(game.observe().getCurrent().getInstruction().startsWith("Earn the remaining coins"));
+		game.bankOpen = false;
+		assertTrue(game.observe().getCurrent().getInstruction().startsWith("Earn the remaining coins"));
+		assertTrue(game.controller.inGameAdvice().contains("Make another 98,500 GP."));
+		game.bag.put(ItemID.COINS, 98_500);
+		assertTrue(game.observe().getCurrent().getInstruction().startsWith("Open a bank to withdraw"));
 	}
 
 	@ParameterizedTest

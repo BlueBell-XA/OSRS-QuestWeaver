@@ -11329,7 +11329,10 @@ public final class TripSupplies
 		if (missing > 0)
 			packing.entries.add(new Entry(packing.items.ironman ? Action.OBTAIN : Action.BUY, id, missing, label,
 				packing.items.ironman ? source : "Buy at the Grand Exchange or obtain directly"));
-		return missing;
+		// Eblis accepts notes, so missing materials need one slot unless they can join a noted stack.
+		boolean notedStack = packing.items.banked(id) > 0
+			|| packing.items.inventory.stream().anyMatch(item -> item.itemId == noted && item.noted);
+		return missing > 0 && !notedStack ? 1 : 0;
 	}
 
 	private static int ancientSmokeMask(TripPacking packing, AncientTreasureProgress ancient)
@@ -11533,6 +11536,7 @@ public final class TripSupplies
 	{
 		int reserve = temple.missingKeys.size();
 		boolean needsDyeableMail = false;
+		boolean hasDyeableMail = false;
 		for (var tribe : GoblinTempleProgress.TRIBES)
 		{
 			if (!temple.missingKeys.contains(tribe))
@@ -11542,7 +11546,12 @@ public final class TripSupplies
 			else if (packing.items.equipment.stream().noneMatch(stack -> stack.itemId == tribe.mail)
 				&& packing.take(tribe.mail, 1, tribe.colour + " goblin mail") == 0)
 			{
-				if (tribe.stop == LumbridgeTrip.Stop.LOTG_BLACK_KEY) reserve += goblinBlackMail(packing);
+				if (tribe.stop == LumbridgeTrip.Stop.LOTG_BLACK_KEY)
+				{
+					// The mail dyed black can be dyed again for the other priests.
+					reserve += goblinBlackMail(packing);
+					hasDyeableMail = true;
+				}
 				else if (tribe.stop == LumbridgeTrip.Stop.LOTG_WHITE)
 					reserve += questItem(packing, tribe.mail, "white goblin mail", "Have Aggie bleach black mail using a Hemenster whitefish");
 				else
@@ -11552,7 +11561,7 @@ public final class TripSupplies
 				}
 			}
 		}
-		if (needsDyeableMail && packing.take(ItemID.GOBLIN_ARMOUR, 1, "brown goblin mail") == 0) reserve++;
+		if (needsDyeableMail && !hasDyeableMail && packing.take(ItemID.GOBLIN_ARMOUR, 1, "brown goblin mail") == 0) reserve++;
 		return reserve;
 	}
 

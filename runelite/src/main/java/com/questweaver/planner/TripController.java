@@ -1147,16 +1147,23 @@ public final class TripController
 	}
 
 	/** A manual guide selection gives control back to the player until they Continue the trip. */
-	public void suspendForManualGuide()
+	public boolean suspendForManualGuide()
 	{
-		if (preferences != null && preferences.active)
-		{
-			preferences.active = false;
-			resetGuidePreference();
-			ownedGuide = null;
-			ownedStop = null;
-			save();
-		}
+		if (preferences == null || !preferences.active) return false;
+		preferences.active = false;
+		resetGuidePreference();
+		ownedGuide = null;
+		ownedStop = null;
+		save();
+		return true;
+	}
+
+	/** Undo a suspension when the selected guide had nothing to show. The next tick restores trip guidance. */
+	public void resumeAfterFailedGuide()
+	{
+		if (preferences == null) return;
+		preferences.active = true;
+		save();
 	}
 
 	public boolean isActive()
@@ -1342,8 +1349,10 @@ public final class TripController
 		capeBankChecked |= bankAvailable;
 		boolean containersReady = supplies != null && equipment != null;
 		boolean checkBank = containersReady && supplies.bankAccess && !capeBankChecked;
+		boolean coinsShort = containersReady && !checkBank && (bankAvailable || !supplies.bankAccess)
+			&& (long) supplies.carried(ItemID.COINS) + (bankAvailable ? supplies.banked(ItemID.COINS) : 0) < CapeCompletion.PRICE;
 		boolean bankCoins = containersReady && supplies.bankAccess && bankState != BankState.LIVE
-			&& supplies.carried(ItemID.COINS) < CapeCompletion.PRICE;
+			&& !coinsShort && supplies.carried(ItemID.COINS) < CapeCompletion.PRICE;
 		boolean goingToBank = checkBank || bankCoins;
 		var pack = !containersReady || checkBank ? null : TripSupplies.capePack(supplies);
 		String location = goingToBank && CorsairProgress.cove(player) ? "Corsair Cove bank"
@@ -1352,9 +1361,10 @@ public final class TripController
 			: goingToBank ? CapeCompletion.DRAYNOR_BANK : CapeCompletion.SELLER;
 		String instruction = !containersReady ? "Wait for inventory and equipment data."
 			: checkBank ? "Open your bank to check for a stored Quest point cape and confirm your coins."
-			: bankCoins ? "Open a bank to check for the coins needed to buy the cape."
+			: coinsShort ? "Earn the remaining coins, then buy the Quest point cape and hood for 99,000 coins."
+			: bankCoins ? "Open a bank to withdraw the coins needed to buy the cape."
 			: "Talk to the Wise Old Man to buy the Quest point cape and hood for 99,000 coins.";
-		var transport = !containersReady || bankOpen ? null
+		var transport = !containersReady || bankOpen || coinsShort ? null
 			: CheckpointPlanner.travelLeg(player, target, travelAccess(houses, gnome, regional, instanced, pack));
 		if (transport != null)
 		{

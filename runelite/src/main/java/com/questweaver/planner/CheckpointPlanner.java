@@ -510,9 +510,15 @@ final class CheckpointPlanner
 			// Walking a few tiles changes the estimate, while plane, access and packing changes can invalidate a route.
 			boolean nearby = Objects.equals(start, current.start) || start != null && current.start != null
 				&& start.getPlane() == current.start.getPlane() && start.distanceTo2D(current.start) <= walkingMargin;
-			return nearby && bankOpen == current.bankOpen && interior == current.interior && passive.equals(current.passive)
-				&& travel.equals(current.travel) && requirements.equals(current.requirements)
-				&& chains.equals(current.chains) && visits.equals(current.visits);
+			return nearby && bankOpen == current.bankOpen && travel.equals(current.travel)
+				&& hasSameCheckpoints(current) && visits.equals(current.visits);
+		}
+
+		/** A route remains valid, though perhaps no longer the shortest, while the same checkpoints are ready. */
+		boolean hasSameCheckpoints(SearchInput current)
+		{
+			return interior == current.interior && passive.equals(current.passive)
+				&& requirements.equals(current.requirements) && chains.equals(current.chains);
 		}
 
 		boolean hasReadyQuest(QuestHelperQuest quest)

@@ -279,15 +279,26 @@ public class QuestManager
 	{
 		if (client.isClientThread())
 		{
-			questHelperPlugin.suspendTripForManualGuide();
-			this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig, false);
+			startManualGuide(questHelper, shouldOpenSidebarIfConfig);
 		}
 		else
 		{
-			clientThread.invokeLater(() -> {
-				questHelperPlugin.suspendTripForManualGuide();
-				this.doStartUpQuest(questHelper, shouldOpenSidebarIfConfig, false);
-			});
+			clientThread.invokeLater(() -> startManualGuide(questHelper, shouldOpenSidebarIfConfig));
+		}
+	}
+
+	private void startManualGuide(QuestHelper questHelper, boolean shouldOpenSidebarIfConfig)
+	{
+		if (!questHelperPlugin.canStartGuide())
+		{
+			return;
+		}
+		boolean suspended = questHelperPlugin.suspendTripForManualGuide();
+		doStartUpQuest(questHelper, shouldOpenSidebarIfConfig, false);
+		// A finished quest has no step to show, so leave the trip running.
+		if (suspended && selectedQuest == null)
+		{
+			questHelperPlugin.resumeTripAfterFailedGuide();
 		}
 	}
 
