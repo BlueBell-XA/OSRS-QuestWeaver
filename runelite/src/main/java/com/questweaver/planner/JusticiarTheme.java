@@ -10,6 +10,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.plaf.basic.BasicScrollBarUI;
+import javax.swing.text.DefaultCaret;
 import javax.swing.text.View;
 import net.runelite.api.Skill;
 import net.runelite.api.SpriteID;
@@ -95,6 +96,12 @@ public final class JusticiarTheme
 				}
 			}
 		};
+		// A default caret asks the enclosing scroll pane to validate the sidebar and scroll to it once per label.
+		// These labels are never edited, so opening a long view must not trigger that work or move the reader.
+		label.setCaret(new DefaultCaret()
+		{
+			@Override protected void adjustVisibility(Rectangle location) {}
+		});
 		label.setEditable(false);
 		label.setFocusable(false);
 		label.setOpaque(false);
@@ -308,6 +315,10 @@ public final class JusticiarTheme
 				double scale = Math.min((double) size / image.getWidth(c), (double) size / image.getHeight(c));
 				int width = (int) Math.round(image.getWidth(c) * scale);
 				int height = (int) Math.round(image.getHeight(c) * scale);
+				if (g instanceof Graphics2D)
+				{
+					((Graphics2D) g).setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+				}
 				g.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height, c);
 			}
 		};
@@ -315,14 +326,19 @@ public final class JusticiarTheme
 
 	public static Icon itemSprite(ItemManager items, int id, Runnable repaint)
 	{
-		if (items == null || id <= 0) return null;
-		var image = items.getImage(id);
-		if (image == null) return null;
-		image.onLoaded(() -> SwingUtilities.invokeLater(repaint));
-		return fit(image, 18);
+		return itemSprite(items, id, 1, 18, repaint);
 	}
 
-	static final class Sprites
+	static Icon itemSprite(ItemManager items, int id, int quantity, int size, Runnable repaint)
+	{
+		if (items == null || id <= 0) return null;
+		var image = quantity > 1 ? items.getImage(id, quantity, false) : items.getImage(id);
+		if (image == null) return null;
+		image.onLoaded(() -> SwingUtilities.invokeLater(repaint));
+		return fit(image, size);
+	}
+
+	public static final class Sprites
 	{
 		private final Map<Integer, Icon> items = new HashMap<>();
 		private final Map<Skill, Icon> skills = new java.util.EnumMap<>(Skill.class);
@@ -331,7 +347,7 @@ public final class JusticiarTheme
 		private Runnable repaint;
 		private Icon quest = QUEST;
 
-		void use(ItemManager itemManager, SkillIconManager skillManager, SpriteManager spriteManager, Runnable repaint)
+		public void use(ItemManager itemManager, SkillIconManager skillManager, SpriteManager spriteManager, Runnable repaint)
 		{
 			this.itemManager = itemManager;
 			this.skillManager = skillManager;
@@ -350,7 +366,7 @@ public final class JusticiarTheme
 			}
 		}
 
-		Icon quest()
+		public Icon quest()
 		{
 			return new Icon()
 			{
@@ -370,7 +386,12 @@ public final class JusticiarTheme
 			return items.computeIfAbsent(id, key -> itemSprite(itemManager, key, repaint));
 		}
 
-		Icon skill(Skill skill)
+		public Icon item(int id, int quantity, int size)
+		{
+			return itemSprite(itemManager, id, quantity, size, repaint);
+		}
+
+		public Icon skill(Skill skill)
 		{
 			return skills.computeIfAbsent(skill, key -> {
 				Image image = skillManager == null ? null : skillManager.getSkillImage(key, true);

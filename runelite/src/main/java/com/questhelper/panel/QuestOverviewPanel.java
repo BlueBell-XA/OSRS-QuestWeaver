@@ -44,6 +44,7 @@ import com.questhelper.util.Fonts;
 import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.Skill;
+import net.runelite.api.gameval.VarbitID;
 import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.SwingUtil;
@@ -71,7 +72,8 @@ public class QuestOverviewPanel extends JPanel
 	@Getter
 	private final QuestWeaverPlugin questHelperPlugin;
 	private final QuestManager questManager;
-	private final JButton hcwResetQuestProgressButton;
+	private final JButton resetProgressButton;
+	private volatile boolean canResetProgress;
 	private Runnable closeView = () -> {};
 
 	public volatile QuestHelper currentQuest;
@@ -102,14 +104,14 @@ public class QuestOverviewPanel extends JPanel
 		new Font(Font.DIALOG, Font.BOLD, 16));
 
 	private static final ImageIcon CLOSE_ICON = Icon.CLOSE.getIcon();
-	private static final ImageIcon HCW_RESET_ICON;
+	private static final ImageIcon RESET_ICON;
 	private static final String ACTIVE_STEPS_CARD = "active";
 	private static final String EMPTY_STEPS_CARD = "empty";
 	private final List<AbstractQuestSection> allQuestStepPanelList = new CopyOnWriteArrayList<>();
 
 	static
 	{
-		HCW_RESET_ICON = Icon.HCW_RESET.getIcon();
+		RESET_ICON = Icon.RESET.getIcon();
 	}
 
 	public QuestOverviewPanel(QuestWeaverPlugin questHelperPlugin, QuestManager questManager)
@@ -207,16 +209,19 @@ public class QuestOverviewPanel extends JPanel
 		questNotesList = notes.getRight();
 		overviewPanel.add(questNotesPanel);
 
-		questRewardsPanel = new QuestRewardsPanel();
+		questRewardsPanel = new QuestRewardsPanel(questHelperPlugin);
 
 		var externalResources = QuestRequirementsPanel.createGenericGroup("External Resources:");
 		questExternalResourcesList = externalResources.getRight();
 		overviewPanel.add(externalResources.getLeft());
 
-		hcwResetQuestProgressButton = JusticiarTheme.button("Reset HCW helper");
-		hcwResetQuestProgressButton.setIcon(HCW_RESET_ICON);
-		hcwResetQuestProgressButton.addActionListener(e -> {
-			if (JOptionPane.YES_OPTION == JOptionPane.showConfirmDialog(null, "Are you sure you want to manually reset this quest's helper progress?", "Quest Helper Progress Confirmation", JOptionPane.YES_NO_OPTION))
+		resetProgressButton = JusticiarTheme.button("Reset saved progress");
+		resetProgressButton.setVisible(false);
+		resetProgressButton.setToolTipText("Clear the notes QuestWeaver saved for this quest. Use this when you restart it on a new Hardcore World character.");
+		resetProgressButton.setIcon(RESET_ICON);
+		resetProgressButton.addActionListener(e -> {
+			if (JOptionPane.YES_OPTION == JOptionPane.showConfirmDialog(this,
+				"Clear QuestWeaver's saved notes for this quest? Your in-game progress stays the same.", "Reset saved progress", JOptionPane.YES_NO_OPTION))
 			{
 				if (currentQuest == null)
 				{
@@ -234,7 +239,7 @@ public class QuestOverviewPanel extends JPanel
 				}
 			}
 		});
-		introPanel.add(hcwResetQuestProgressButton, BorderLayout.NORTH);
+		introPanel.add(resetProgressButton, BorderLayout.NORTH);
 
 		requirements = new JusticiarTheme.Disclosure("Requirements", overviewPanel);
 		rewards = new JusticiarTheme.Disclosure("Quest rewards", questRewardsPanel);
@@ -666,6 +671,7 @@ public class QuestOverviewPanel extends JPanel
 
 	public void updateRequirements(Client client)
 	{
+		updateHardcoreWorldState(client.getVarbitValue(VarbitID.HC_MAIN) != 0);
 		questGeneralRequirementsPanel.update(client, questHelperPlugin);
 		questGeneralRecommendedPanel.update(client, questHelperPlugin);
 		questItemRequirementsPanel.update(client, questHelperPlugin);
@@ -686,8 +692,13 @@ public class QuestOverviewPanel extends JPanel
 		questHelperPlugin.saveSidebarOrder(currentQuest, newOrderIds);
 	}
 
-	public void updateHardcoreWorldState(boolean onHardcoreWorld)
+	/** Hardcore World characters restart after death, which leaves the saved notes for their old quests behind. */
+	private void updateHardcoreWorldState(boolean onHardcoreWorld)
 	{
-		JusticiarTheme.onEdt(() -> hcwResetQuestProgressButton.setVisible(onHardcoreWorld));
+		QuestHelper quest = currentQuest;
+		boolean resettable = onHardcoreWorld && quest != null && quest.getAllRequirements() != null;
+		if (resettable == canResetProgress) return;
+		canResetProgress = resettable;
+		JusticiarTheme.onEdt(() -> resetProgressButton.setVisible(canResetProgress));
 	}
 }

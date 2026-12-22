@@ -15,6 +15,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import net.runelite.api.Skill;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
@@ -22,17 +23,18 @@ import net.runelite.client.game.SpriteManager;
 /** Trip, reward and catalogue summary components share the same client-thread snapshot. */
 public final class TripPanel extends JPanel
 {
-	private static final int ROUTE_PAGE_SIZE = 20;
+	private static final int ROUTE_PAGE_SIZE = 25;
 	private final Sprites sprites = new Sprites();
 	private final JPanel ribbon = column();
+	private final JPanel now = column();
 	private final JPanel hero = column();
 	private final JLabel heroHeading = label("", GOLD, true);
 	private final JPanel nextStop = column();
 	private final JPanel route = column();
-	private final JPanel routeRows = paddedColumn();
-	private final JPanel routeNavigation = surface(new BorderLayout(GAP, 0));
-	private final JLabel routePageCount = label("", MUTED, false);
-	private final SpinnerNumberModel routePage = new SpinnerNumberModel(1, 1, 1, 1);
+	private final JTextArea routeIntro = prose("", MUTED, new Font(Font.DIALOG, Font.PLAIN, 11));
+	private final RouteList routeList = new RouteList(sprites.quest());
+	private final Pager topPager = new Pager();
+	private final Pager bottomPager = new Pager();
 	private final JPanel pack = column();
 	private final JPanel forecast = column();
 	private final JPanel priority = column();
@@ -45,7 +47,7 @@ public final class TripPanel extends JPanel
 	private final JPanel prerequisites = paddedColumn();
 	private final JPanel actions = column();
 	private final JButton toggle = button("Continue");
-	private final JButton skip = button("Skip stop");
+	private final JButton skip = button("Skip step");
 	private final JButton reset = button("Restore skipped");
 	private final JButton confirm = button("Confirm Cook's list");
 	private final JCheckBox lamp = new JCheckBox("X Marks lamp → Slayer");
@@ -54,7 +56,7 @@ public final class TripPanel extends JPanel
 	private final JButton rewardLink = button("View XP forecast  ›");
 	private final Disclosure guide = new Disclosure("Detailed quest guide", guideBody);
 	private final JComponent packingCard = section("Pack for this trip", pack);
-	private final Disclosure routeCard = new Disclosure("Trip route", route);
+	private final Disclosure routeCard = new Disclosure("Woven quest steps", route);
 	private final Disclosure lampCard = new Disclosure("Lamp choices", lampChoices);
 	private final Disclosure otherSkillsCard = new Disclosure("Other skill requirements", otherSkillRequirements);
 	private final Disclosure prerequisitesCard = new Disclosure("Quest prerequisites", prerequisites);
@@ -62,7 +64,7 @@ public final class TripPanel extends JPanel
 	private final TripController controller;
 	private TripPresentation model;
 	private TripPresentation displayed;
-	private boolean settingRoutePage;
+	private int routePage;
 
 	public TripPanel(TripController controller)
 	{
@@ -78,15 +80,18 @@ public final class TripPanel extends JPanel
 		JPanel buttons = surface(new GridLayout(1, 2, GAP, 0));
 		buttons.add(toggle);
 		buttons.add(skip);
+		actions.setBorder(new EmptyBorder(GAP, 0, 0, 0));
 		addRow(actions, buttons);
 		addRow(actions, reset);
 		addRow(actions, confirm);
-		skip.setToolTipText("Skip this stop and plan around it.");
-		reset.setToolTipText("Include previously skipped stops in the trip again.");
+		addRow(now, hero);
+		addRow(now, actions);
+		skip.setToolTipText("Skip this step and plan around it.");
+		reset.setToolTipText("Include previously skipped steps in the trip again.");
 		confirm.setToolTipText("Record the ingredients the Cook says you already delivered.");
 		rewardLink.setToolTipText("See which quest rewards contribute to your skill targets.");
 		guide.describe("Show or hide the current quest's requirements, rewards and steps.");
-		routeCard.describe("Show or hide the itinerary. Long routes are shown in pages.");
+		routeCard.describe("Show or hide every step left on the way to your Quest point cape.");
 		toggle.addActionListener(e -> controller.toggle(model.getProfile()));
 		skip.addActionListener(e -> controller.skip(model.getProfile()));
 		reset.addActionListener(e -> controller.resetSkipped(model.getProfile()));
@@ -116,19 +121,16 @@ public final class TripPanel extends JPanel
 		gap(rewards);
 		addRow(rewards, otherSkillsCard);
 
-		JSpinner routePageField = new JSpinner(routePage);
-		JSpinner.NumberEditor pageEditor = new JSpinner.NumberEditor(routePageField, "0");
-		pageEditor.getTextField().setColumns(3);
-		routePageField.setEditor(pageEditor);
-		routePageField.getAccessibleContext().setAccessibleName("Route page");
-		routePageField.setToolTipText("Choose a route page, or type its number and press Enter.");
-		routePage.addChangeListener(event -> refreshRoutePage());
-		routeNavigation.setBorder(new EmptyBorder(GAP, GAP, 0, GAP));
-		routeNavigation.add(routePageCount, BorderLayout.CENTER);
-		routeNavigation.add(routePageField, BorderLayout.EAST);
-		addRow(route, routeNavigation);
+		routeIntro.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
+		JPanel routeRows = surface(new BorderLayout());
+		routeRows.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
+		routeRows.add(routeList);
+		addRow(route, routeIntro);
+		addRow(route, topPager);
 		addRow(route, routeRows);
-		JButton collapseRoute = button("Collapse route");
+		addRow(route, bottomPager);
+		gap(route);
+		JButton collapseRoute = button("Hide steps");
 		collapseRoute.addActionListener(event -> routeCard.setExpanded(false));
 		addRow(route, collapseRoute);
 		routeCard.onToggle(this::refreshRoutePage);
@@ -208,7 +210,7 @@ public final class TripPanel extends JPanel
 		if (!first && !Objects.equals(previous.getProfile(), next.getProfile()))
 		{
 			routeCard.setExpanded(false);
-			routePage.setValue(1);
+			routePage = 0;
 			lampCard.setExpanded(false);
 			otherSkillsCard.setExpanded(false);
 			prerequisitesCard.setExpanded(false);
@@ -230,8 +232,6 @@ public final class TripPanel extends JPanel
 		{
 			updateRoute(next);
 		}
-		long remaining = next.getRoute().stream().filter(stop -> stop.getState() != RouteState.SKIPPED).count();
-		routeCard.setTitle("Trip route · " + remaining + " left");
 		if (first || !Objects.equals(previous.getPacking(), next.getPacking()))
 		{
 			updatePacking(next.getPacking());
@@ -254,13 +254,11 @@ public final class TripPanel extends JPanel
 		{
 			addRow(story, ribbon);
 			gap(story);
-			addRow(story, bankFirst ? packingCard : hero);
+			addRow(story, bankFirst ? packingCard : now);
 			gap(story);
-			addRow(story, bankFirst ? hero : packingCard);
+			addRow(story, bankFirst ? now : packingCard);
 			gap(story);
 			addRow(story, nextStop);
-			gap(story);
-			addRow(story, actions);
 			gap(story);
 			addRow(story, guide);
 			gap(story);
@@ -270,8 +268,8 @@ public final class TripPanel extends JPanel
 		}
 		else if (bankFirst != oldBankFirst)
 		{
-			story.setComponentZOrder(bankFirst ? packingCard : hero, 2);
-			story.setComponentZOrder(bankFirst ? hero : packingCard, 4);
+			story.setComponentZOrder(bankFirst ? packingCard : now, 2);
+			story.setComponentZOrder(bankFirst ? now : packingCard, 4);
 		}
 		ribbon.setVisible(live);
 		routeCard.setVisible(live && !next.getRoute().isEmpty());
@@ -359,8 +357,8 @@ public final class TripPanel extends JPanel
 		}
 		else if (phase == Phase.SKIPPED || phase == Phase.COMPLETE && trip.getNotice().isEmpty())
 		{
-			addRow(hero, prose(phase == Phase.COMPLETE ? "All stops in this route are complete."
-				: "Restore skipped stops to continue the route."));
+			addRow(hero, prose(phase == Phase.COMPLETE ? "All steps in this route are complete."
+				: "Restore skipped steps to continue the route."));
 		}
 		if (trip.isSaveFailed())
 		{
@@ -375,8 +373,20 @@ public final class TripPanel extends JPanel
 		if (points != null)
 		{
 			String total = points.getMaximum() > 0 ? " / " + points.getMaximum() : "";
-			addRow(ribbon, label(points.getObserved() + total + " quest points", MUTED, false));
-			if (points.getMaximum() > 0) addRow(ribbon, progress(points.getMaximum(), points.getObserved(), 0));
+			JPanel tally = column();
+			tally.add(Box.createVerticalGlue());
+			addRow(tally, label(points.getObserved() + total + " quest points", MUTED, false));
+			if (points.getMaximum() > 0) addRow(tally, progress(points.getMaximum(), points.getObserved(), 0));
+			tally.add(Box.createVerticalGlue());
+			JLabel cape = new JLabel(sprites.item(ItemID.SKILLCAPE_QP, 1, 30));
+			cape.setToolTipText("Your goal: the Quest point cape." + (points.getMaximum() > 0
+				? " Earn all " + points.getMaximum() + " quest points to unlock it." : ""));
+			cape.getAccessibleContext().setAccessibleName("Quest point cape");
+			JPanel goal = new JPanel(new BorderLayout(GAP, 0));
+			goal.setOpaque(false);
+			goal.add(tally);
+			goal.add(cape, BorderLayout.EAST);
+			addRow(ribbon, goal);
 		}
 	}
 
@@ -386,58 +396,101 @@ public final class TripPanel extends JPanel
 		nextStop.removeAll();
 		stops.stream().filter(stop -> stop.getState() == RouteState.UPCOMING).findFirst().ifPresent(stop -> {
 			JPanel preview = paddedColumn();
+			addRow(preview, prose(stop.getQuest().getName(), GOLD, new Font(Font.DIALOG, Font.BOLD, 11)));
 			addRow(preview, prose(stop.getTitle()));
 			addRow(nextStop, section("Next", preview));
 		});
 		refreshRoutePage();
 	}
 
+	private void showRoutePage(int page)
+	{
+		routePage = page;
+		refreshRoutePage();
+		// Flipping from the lower pager should start the next page at its first step.
+		SwingUtilities.invokeLater(() -> topPager.scrollRectToVisible(new Rectangle(topPager.getSize())));
+	}
+
 	private void refreshRoutePage()
 	{
-		if (!routeCard.isExpanded() || settingRoutePage) return;
+		if (!routeCard.isExpanded()) return;
 
 		List<RouteStop> stops = displayed.getRoute();
 		int pages = Math.max(1, (stops.size() + ROUTE_PAGE_SIZE - 1) / ROUTE_PAGE_SIZE);
-		int page = Math.min(routePage.getNumber().intValue(), pages);
-		settingRoutePage = true;
-		try
-		{
-			routePage.setMaximum(pages);
-			routePage.setValue(page);
-		}
-		finally
-		{
-			settingRoutePage = false;
-		}
-		routeNavigation.setVisible(pages > 1);
-		routePageCount.setText("Page " + page + " of " + pages);
-
-		// Each row contains a wrapping text component. Keep the number Swing lays out
-		// bounded even when a full Cape itinerary contains thousands of checkpoints.
-		routeRows.removeAll();
-		int start = (page - 1) * ROUTE_PAGE_SIZE;
+		routePage = Math.max(0, Math.min(routePage, pages - 1));
+		int start = routePage * ROUTE_PAGE_SIZE;
 		int end = Math.min(start + ROUTE_PAGE_SIZE, stops.size());
-		for (int i = start; i < end; i++)
+		topPager.show(routePage, pages, start, end, stops.size());
+		bottomPager.show(routePage, pages, start, end, stops.size());
+		routeIntro.setText(routeIntro(stops));
+		routeList.setStops(stops.subList(start, end));
+	}
+
+	static String routeIntro(List<RouteStop> stops)
+	{
+		long left = stops.stream().filter(stop -> stop.getState() != RouteState.SKIPPED).count();
+		long quests = stops.stream().map(RouteStop::getQuest).distinct().count();
+		String steps = String.format("%,d %s left", left, left == 1 ? "step" : "steps");
+		if (quests < 2) return steps + ".";
+		return "Your plan for the Quest point cape: " + steps + " across " + quests + " quests.\n\n"
+			+ "Steps from different quests are woven together, so jobs in the same area share a trip. "
+			+ "The aim is less walking and banking than doing one quest at a time.\n\n"
+			+ "Just follow NOW at the top. This list updates as you play.";
+	}
+
+	/** Page controls shown above and below the steps. */
+	private final class Pager extends JPanel
+	{
+		private final JButton first = pageButton("«", "First steps");
+		private final JButton previous = pageButton("‹", "Previous steps");
+		private final JButton next = pageButton("›", "Next steps");
+		private final JButton last = pageButton("»", "Last steps");
+		private final JLabel range = label("", MUTED, false);
+		private int pages;
+
+		Pager()
 		{
-			var stop = stops.get(i);
-			var row = new JPanel(new BorderLayout(4, 0));
-			row.setOpaque(false);
-			row.add(new RouteMarker(stop.getState(), i > 0, i + 1 < stops.size()), BorderLayout.WEST);
-			var content = surface(new BorderLayout(5, 0));
-			content.setBackground(stop.getState() == RouteState.CURRENT ? SELECTED : SURFACE);
-			content.setBorder(BorderFactory.createCompoundBorder(
-				stop.getState() == RouteState.CURRENT ? new LineBorder(STEEL, 1, true) : new EmptyBorder(1, 1, 1, 1),
-				new EmptyBorder(2, 2, 2, 2)));
-			content.add(new JLabel(sprites.quest()), BorderLayout.WEST);
-			String text = stop.getTitle() + (stop.getState() == RouteState.SKIPPED ? " (skipped)"
-				: stop.getState() == RouteState.PENDING ? " (waiting for its prerequisite)" : "");
-			content.add(prose(text, stop.getState() == RouteState.SKIPPED ? MUTED : TEXT, label("", TEXT, false).getFont()));
-			row.getAccessibleContext().setAccessibleName(text + ", " + stop.getState().name().toLowerCase(java.util.Locale.ROOT));
-			row.add(content);
-			addRow(routeRows, row);
+			super(new BorderLayout(4, 0));
+			setOpaque(false);
+			setBorder(new EmptyBorder(0, GAP, 0, GAP));
+			JPanel back = new JPanel(new GridLayout(1, 2, 3, 0));
+			back.setOpaque(false);
+			back.add(first);
+			back.add(previous);
+			JPanel forward = new JPanel(new GridLayout(1, 2, 3, 0));
+			forward.setOpaque(false);
+			forward.add(next);
+			forward.add(last);
+			range.setHorizontalAlignment(SwingConstants.CENTER);
+			range.setFont(new Font(Font.DIALOG, Font.PLAIN, 11));
+			add(back, BorderLayout.WEST);
+			add(range);
+			add(forward, BorderLayout.EAST);
+			first.addActionListener(event -> showRoutePage(0));
+			previous.addActionListener(event -> showRoutePage(routePage - 1));
+			next.addActionListener(event -> showRoutePage(routePage + 1));
+			last.addActionListener(event -> showRoutePage(pages - 1));
 		}
-		routeRows.revalidate();
-		routeRows.repaint();
+
+		void show(int page, int pages, int start, int end, int total)
+		{
+			this.pages = pages;
+			setVisible(pages > 1);
+			range.setText(String.format("Page %d / %d", page + 1, pages));
+			range.setToolTipText(String.format("Steps %,d to %,d of %,d.", start + 1, end, total));
+			first.setEnabled(page > 0);
+			previous.setEnabled(page > 0);
+			next.setEnabled(page + 1 < pages);
+			last.setEnabled(page + 1 < pages);
+		}
+	}
+
+	private static JButton pageButton(String text, String name)
+	{
+		JButton button = button(text);
+		button.setToolTipText(name);
+		button.getAccessibleContext().setAccessibleName(name);
+		return button;
 	}
 
 	private void updatePacking(Packing packing)
@@ -663,43 +716,6 @@ public final class TripPanel extends JPanel
 		bar.setBorder(new LineBorder(STEEL, 1, true));
 		bar.setToolTipText(confirmed + " confirmed" + (potential > 0 ? " + " + potential + " projected" : "") + " / " + maximum);
 		return bar;
-	}
-
-	private static final class RouteMarker extends JComponent
-	{
-		private final RouteState state;
-		private final boolean before;
-		private final boolean after;
-
-		RouteMarker(RouteState state, boolean before, boolean after)
-		{
-			this.state = state;
-			this.before = before;
-			this.after = after;
-			setPreferredSize(new Dimension(15, 20));
-		}
-
-		@Override
-		protected void paintComponent(Graphics graphics)
-		{
-			Graphics2D g = (Graphics2D) graphics.create();
-			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			int center = getHeight() / 2;
-			g.setColor(STEEL);
-			if (before) { g.drawLine(7, 0, 7, center - 5); }
-			if (after) { g.drawLine(7, center + 5, 7, getHeight()); }
-			g.setColor(state == RouteState.CURRENT ? BLUE : state == RouteState.SKIPPED ? STEEL : GOLD);
-			g.drawOval(3, center - 4, 8, 8);
-			if (state == RouteState.CURRENT)
-			{
-				g.fillOval(5, center - 2, 5, 5);
-			}
-			if (state == RouteState.SKIPPED)
-			{
-				g.drawLine(3, center, 11, center);
-			}
-			g.dispose();
-		}
 	}
 
 	private void chooseRewardPriorities(TripController controller)
