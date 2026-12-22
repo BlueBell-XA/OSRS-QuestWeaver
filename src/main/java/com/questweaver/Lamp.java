@@ -21,6 +21,10 @@ final class Lamp implements Comparable<Lamp>
 	Set<Skill> skills = Set.of();
 	/** Whether it works on a free-to-play world. */
 	boolean free;
+	/** A quest that must be finished before the item counts. */
+	String after;
+	/** A varbit that counts the uses, for an item that stays in the inventory after use. */
+	int used = -1;
 	/** For a dialogue choice: its quest, the progress values that offer it, and how those values count down the choices left. */
 	String quest;
 	int from;

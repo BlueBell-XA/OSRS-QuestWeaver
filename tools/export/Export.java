@@ -409,6 +409,14 @@ class Export
 			o.add("items", items);
 			o.addProperty("xp", r.xp); o.addProperty("count", r.maximumCount); o.addProperty("level", r.minimumLevel); o.add("skills", names(r.allowedSkills));
 			if (free.contains(r.name())) o.addProperty("free", true);
+			// The item stays in the inventory after use, so a varbit counts the uses.
+			var used = Map.of(QuestLampPlan.Reward.MILK, net.runelite.api.gameval.VarbitID.COWBOSS_REWARD_LAMP,
+				QuestLampPlan.Reward.LEAF, net.runelite.api.gameval.VarbitID.ANL_REWARD_LAMP_USED,
+				QuestLampPlan.Reward.GRAVEYARD, net.runelite.api.gameval.VarbitID.GRAVEYARD_REWARD_LAMPS);
+			if (used.containsKey(r)) o.addProperty("used", used.get(r));
+			var after = Map.of(QuestLampPlan.Reward.MILK, QuestHelperQuest.THE_IDES_OF_MILK, QuestLampPlan.Reward.LEAF, QuestHelperQuest.A_NEW_LEAF,
+				QuestLampPlan.Reward.DAWN, QuestHelperQuest.THE_FINAL_DAWN, QuestLampPlan.Reward.X_MARKS, QuestHelperQuest.X_MARKS_THE_SPOT);
+			if (after.containsKey(r)) o.addProperty("after", after.get(r).name());
 			if (r.itemId < 0)
 			{
 				o.addProperty("quest", r.checkpoint.quest.name());

@@ -38,6 +38,12 @@ final class Travel
 		}
 	}
 
+	/** Drops what earlier searches worked out, so memory does not grow over a long session. */
+	void forget()
+	{
+		networks.clear();
+	}
+
 	/** The transport network once the given links are open. */
 	Network network(BitSet open)
 	{

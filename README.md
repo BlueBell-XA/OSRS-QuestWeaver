@@ -9,7 +9,7 @@ It doesn’t explain each step in detail or mark things in the game. Use it next
 
 This branch is the small version meant for the Plugin Hub. The full version, with its own quest guides and packing lists, is on `main`.
 
-> **Prototype.** The route and rewards work, but nobody has played through it on a live account yet.
+<img src="docs/sidebar.png" alt="QuestWeaver's Route tab, the woven steps, the route help and the Rewards tab, with an example character">
 
 ## How it works
 
@@ -17,7 +17,7 @@ The sidebar shows the step to do now, the next one, and the whole route under **
 
 The route moves on when a quest’s progress changes in the game. Some steps happen between two progress changes, so the game doesn’t report them. Press **Mark done** to move past one, and **Undo** to bring it back. **Plan from here** works out the route again from where you’re standing.
 
-In **Rewards**, star the skills you’d rather not train by hand. They get lamps and other choose-a-skill rewards first.
+**Rewards** plays your remaining quests forward from the XP you have now. It counts each quest’s set XP, then puts lamps and other choose-a-skill rewards where they open the next quest, and repeats until you reach the cape or run out of rewards. Each skill card shows the level you need, the level your quest rewards would bring you to, and what’s left to train. Star the skills you’d rather not train by hand, and they get choose-a-skill rewards first. Lamps in your inventory and reward choices waiting in a quest dialogue appear under **XP to assign now**.
 
 ## Build and run
 

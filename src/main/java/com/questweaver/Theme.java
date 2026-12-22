@@ -375,10 +375,13 @@ final class Theme
 			this.itemManager = itemManager;
 			this.skillManager = skillManager;
 			this.repaint = repaint;
-			spriteManager.getSpriteAsync(SpriteID.TAB_QUESTS, 0, sprite -> SwingUtilities.invokeLater(() -> {
-				quest = fit(sprite, 18);
-				repaint.run();
-			}));
+			spriteManager.getSpriteAsync(SpriteID.TAB_QUESTS, 0, sprite -> {
+				if (sprite == null) return;
+				SwingUtilities.invokeLater(() -> {
+					quest = fit(sprite, 18);
+					repaint.run();
+				});
+			});
 		}
 
 		Icon quest()

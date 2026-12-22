@@ -96,13 +96,28 @@ final class QuestWeaverPanel extends PluginPanel
 		showTab();
 	}
 
+	/** Forgets what the last character had open. */
+	void reset()
+	{
+		route.reset();
+		rewards.reset();
+		rewardsTab.setForeground(TEXT);
+		rewardsTab.setToolTipText(null);
+		routeTab.setSelected(true);
+		disconnected("Sign in to plan your route.");
+	}
+
 	void update(Planner.Result result)
 	{
 		live = true;
 		var held = result.getProgress().getHeld();
 		// Rewards already held at sign-in are not news.
 		if (knownRewards != null && held.entrySet().stream()
-			.anyMatch(entry -> entry.getValue() > knownRewards.getOrDefault(entry.getKey(), 0))) rewardsTab.setForeground(GOLD);
+			.anyMatch(entry -> entry.getValue() > knownRewards.getOrDefault(entry.getKey(), 0)))
+		{
+			rewardsTab.setForeground(GOLD);
+			rewardsTab.setToolTipText("You have a new reward to assign.");
+		}
 		knownRewards = new HashMap<>(held);
 		updateQuestPoints(result.getProgress().getQuestPoints(), result.getProgress().getMaximumPoints());
 		route.update(result);
@@ -112,7 +127,11 @@ final class QuestWeaverPanel extends PluginPanel
 
 	private void showTab()
 	{
-		if (rewardsTab.isSelected()) rewardsTab.setForeground(TEXT);
+		if (rewardsTab.isSelected())
+		{
+			rewardsTab.setForeground(TEXT);
+			rewardsTab.setToolTipText(null);
+		}
 		message.setVisible(!live);
 		questPoints.setVisible(live && routeTab.isSelected());
 		route.setVisible(live && routeTab.isSelected());

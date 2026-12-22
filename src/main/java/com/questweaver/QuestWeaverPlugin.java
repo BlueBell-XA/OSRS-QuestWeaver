@@ -15,7 +15,6 @@ import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
-import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -42,7 +41,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	private static final String STARS = "starredSkills";
 	/** Reading every quest takes a moment, so it does not happen on every tick. */
 	private static final int TICKS_BETWEEN_READS = 3;
-	private static final int TUTORIAL_FINISHED = 1000;
+	private static final String TUTORIAL = "LEARNING_THE_ROPES";
 
 	@Inject
 	private Client client;
@@ -105,17 +104,18 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		if (!key.equals(profile)) signIn(key);
 		if (planning || ++ticks < TICKS_BETWEEN_READS && !changed) return;
 		ticks = 0;
-		if (client.getVarpValue(VarPlayerID.TUTORIAL) < TUTORIAL_FINISHED)
+		Progress progress = reader.read();
+		if (!changed && progress.equals(planned)) return;
+		planned = progress;
+		if (!progress.getFinished().contains(catalogue.quest(TUTORIAL)))
 		{
+			changed = false;
 			SwingUtilities.invokeLater(() -> panel.disconnected("Your route starts when you reach the mainland."));
 			return;
 		}
-		Progress progress = reader.read();
-		if (!changed && progress.equals(planned)) return;
 		if (ticked.removeIf(id -> catalogue.step(id) == null || progress.done(catalogue.step(id)))) save(DONE, ticked);
 		var tile = WorldPoint.fromLocalInstance(client, client.getLocalPlayer().getLocalLocation());
 		planning = true;
-		planned = progress;
 		planner.plan(progress, new int[]{tile.getX(), tile.getY(), tile.getPlane()}, Set.copyOf(ticked), Set.copyOf(starred), restart,
 			result -> clientThread.invoke(() -> finish(key, result)));
 		changed = false;
@@ -127,6 +127,11 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		if (!key.equals(profile)) return;
 		planning = false;
 		if (result != null) SwingUtilities.invokeLater(() -> panel.update(result));
+		else
+		{
+			// Planning is repeatable, so the same progress would fail again. Wait for a change.
+			SwingUtilities.invokeLater(() -> panel.disconnected("QuestWeaver couldn’t plan your route. It will try again when your progress changes."));
+		}
 	}
 
 	@Subscribe
@@ -149,7 +154,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		profile = key;
 		restart = true;
 		ticked.addAll(saved(DONE));
-		saved(STARS).forEach(name -> starred.add(Skill.valueOf(name)));
+		for (Skill skill : Skill.values()) if (saved(STARS).contains(skill.name())) starred.add(skill);
 		SwingUtilities.invokeLater(() -> panel.disconnected("Planning your route…"));
 	}
 
@@ -162,7 +167,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		changed = false;
 		ticked.clear();
 		starred.clear();
-		SwingUtilities.invokeLater(() -> panel.disconnected("Sign in to plan your route."));
+		SwingUtilities.invokeLater(() -> panel.reset());
 	}
 
 	private List<String> saved(String key)

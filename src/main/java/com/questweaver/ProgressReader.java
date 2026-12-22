@@ -61,7 +61,7 @@ final class ProgressReader
 		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		for (Lamp lamp : catalogue.lamps)
 		{
-			if (!members && !lamp.free) continue;
+			if (!members && !lamp.free || lamp.after != null && !finished.contains(catalogue.quest(lamp.after))) continue;
 			int count = 0;
 			for (int i = 0; inventory != null && i < lamp.items.size(); i++)
 				count += inventory.count(lamp.items.get(i)) * (lamp.chapters ? lamp.count - i : 1);
@@ -70,7 +70,8 @@ final class ProgressReader
 				int value = started.getOrDefault(catalogue.quest(lamp.quest), -1);
 				if (value >= lamp.from && value <= lamp.to) count = Math.max(1, (lamp.end - value) / lamp.step);
 			}
-			if (count > 0) held.put(lamp, Math.min(count, lamp.count));
+			int left = lamp.used >= 0 ? lamp.count - client.getVarbitValue(lamp.used) : lamp.count;
+			if (Math.min(count, left) > 0) held.put(lamp, Math.min(count, left));
 		}
 		return held;
 	}

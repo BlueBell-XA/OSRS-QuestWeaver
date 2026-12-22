@@ -37,6 +37,7 @@ final class Planner
 	}
 
 	private final Catalogue catalogue;
+	private final Travel travel;
 	private final RouteSearch search;
 	private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
 		var thread = new Thread(task, "questweaver-planner");
@@ -55,7 +56,8 @@ final class Planner
 	Planner(Catalogue catalogue)
 	{
 		this.catalogue = catalogue;
-		search = new RouteSearch(catalogue, new Travel(catalogue));
+		travel = new Travel(catalogue);
+		search = new RouteSearch(catalogue, travel);
 	}
 
 	/**
@@ -90,6 +92,7 @@ final class Planner
 			if (next == null)
 			{
 				int[] start = RouteSearch.locate(catalogue, tile[0], tile[1], tile[2]);
+				travel.forget();
 				next = search.solve(itinerary, start, route.isEmpty() ? null : route.get(0), () -> latest.get() != request);
 				if (next == null) return null;
 			}

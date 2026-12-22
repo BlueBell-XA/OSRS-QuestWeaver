@@ -42,6 +42,13 @@ final class RewardsView extends JPanel
 		for (JComponent row : List.of(readyRewards, neededSkills, moreSkillsCard, coveredCard, upcomingCard)) addRow(this, row);
 	}
 
+	void reset()
+	{
+		shown = null;
+		expandedSources.clear();
+		for (Disclosure card : List.of(moreSkillsCard, coveredCard, upcomingCard)) card.setExpanded(false);
+	}
+
 	void update(CapeRewards.Plan plan)
 	{
 		if (plan.equals(shown)) return;
@@ -115,14 +122,29 @@ final class RewardsView extends JPanel
 		JPanel heading = new JPanel(new BorderLayout(5, 0));
 		heading.setOpaque(false);
 		heading.add(new JLabel(sprites.skill(skill)), BorderLayout.WEST);
-		heading.add(label(skill.getName() + " " + need.currentLevel() + " → " + need.getLevel(), TEXT, true));
+		heading.add(prose(skill.getName() + " " + need.currentLevel() + " → " + need.getLevel(), TEXT, STRONG));
 		heading.add(star(skill, preferred.contains(skill)), BorderLayout.EAST);
 		addRow(body, heading);
 		addRow(body, prose("For " + need.reason(), MUTED, SMALL));
-		addRow(body, progress(need.targetXp(), need.getXp(), need.questXp() + need.getChoiceXp()));
-		addRow(body, label(need.getTrainingXp() == 0 ? "No training needed"
+		int rewardXp = need.questXp() + need.getChoiceXp();
+		var bar = progress(need.targetXp(), need.getXp(), rewardXp);
+		bar.setToolTipText(String.format(Locale.ENGLISH, "Blue is your %s XP now. Gold is XP from quest rewards. Full is level %d.",
+			skill.getName(), need.getLevel()));
+		addRow(body, bar);
+		if (rewardXp > 0)
+		{
+			JPanel projected = new JPanel(new BorderLayout(GAP, 0));
+			projected.setOpaque(false);
+			projected.add(prose("With rewards: level " + need.projectedLevel(), GOLD, SMALL));
+			projected.add(label(String.format(Locale.ENGLISH, "+%,d XP", rewardXp), MUTED, false), BorderLayout.EAST);
+			projected.getComponent(1).setFont(SMALL);
+			projected.setToolTipText("The level your quest rewards and the suggested reward choices would bring "
+				+ skill.getName() + " to, before any training.");
+			addRow(body, projected);
+		}
+		addRow(body, prose(need.getTrainingXp() == 0 ? "No training needed"
 			: String.format(Locale.ENGLISH, "%,d XP left to train", need.getTrainingXp()),
-			need.getTrainingXp() == 0 ? GREEN : TEXT, true));
+			need.getTrainingXp() == 0 ? GREEN : TEXT, STRONG));
 		if (need.getMilestone() != null)
 		{
 			addRow(body, prose("Needed first: level " + need.getMilestone().getLevel() + " for "

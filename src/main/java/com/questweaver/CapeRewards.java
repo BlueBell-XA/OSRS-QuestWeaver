@@ -49,6 +49,13 @@ final class CapeRewards
 			return Experience.getLevelForXp(xp);
 		}
 
+		/** The level the quest XP and suggested reward choices counted here would bring the skill to. */
+		int projectedLevel()
+		{
+			long total = (long) xp + questXp() + choiceXp;
+			return Math.min(Experience.MAX_REAL_LEVEL, Experience.getLevelForXp((int) Math.min(Experience.MAX_SKILL_XP, total)));
+		}
+
 		int targetXp()
 		{
 			return Experience.getXpForLevel(level);

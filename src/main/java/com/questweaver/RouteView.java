@@ -34,6 +34,7 @@ final class RouteView extends JPanel
 	private List<Entry> entries = List.of();
 	private int page;
 	private Step current;
+	private List<Object> shown;
 
 	RouteView(Sprites sprites, Actions actions)
 	{
@@ -82,16 +83,28 @@ final class RouteView extends JPanel
 		addRow(this, routeCard);
 	}
 
+	void reset()
+	{
+		shown = null;
+		page = 0;
+		routeCard.setExpanded(false);
+	}
+
 	void update(Planner.Result result)
 	{
 		var route = result.getRoute();
+		// Training changes the result often without changing the route. Rebuilding would reset what the player is reading.
+		var key = List.of(route, result.getLocked(), result.isTicked(), result.getRewards().getJourney(), result.getProgress().getQuestPoints());
+		if (key.equals(shown)) return;
+		shown = key;
 		current = route.isEmpty() ? null : route.get(0);
 		hero.removeAll();
-		addRow(hero, label(current == null ? "ROUTE COMPLETE" : "NOW", GOLD, true));
+		boolean waiting = current == null && !result.getLocked().isEmpty();
+		addRow(hero, label(current != null ? "NOW" : waiting ? "NOTHING OPEN YET" : "ROUTE COMPLETE", GOLD, true));
 		if (current == null)
 		{
-			addRow(hero, prose(result.getLocked().isEmpty() ? "You have finished every quest for the Quest point cape."
-				: "Nothing is left to do until you train. Open Rewards to see which skills to raise."));
+			addRow(hero, prose(waiting ? "Every step left needs something first. Woven quest steps lists what each one needs, "
+				+ "and Rewards shows which skills to train." : "You have finished every quest for the Quest point cape."));
 		}
 		else
 		{
@@ -107,7 +120,9 @@ final class RouteView extends JPanel
 		}
 		// The game always reports a finished quest, and later quests depend on it.
 		boolean last = current != null && current.id.equals(current.quest.finish);
-		done.setEnabled(current != null && !last);
+		buttons.setVisible(current != null);
+		replan.setVisible(current != null);
+		done.setEnabled(!last);
 		done.setToolTipText(last ? "This finishes the quest. The route moves on when the game says so."
 			: "Move on yourself when the game does not report this step.");
 		if (result.isTicked()) buttons.add(undo);
