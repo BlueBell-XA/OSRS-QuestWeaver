@@ -23,6 +23,7 @@ final class RouteView extends JPanel
 	private final JButton undo = button("Undo");
 	private final JButton replan = button("Plan from here");
 	private final JPanel buttons;
+	private final JPanel bring = column();
 	private final JPanel nextStop = column();
 	private final JPanel routeBody = column();
 	private final JTextArea intro = prose("", MUTED, SMALL);
@@ -78,6 +79,7 @@ final class RouteView extends JPanel
 		addRow(this, replan);
 		replan.setMaximumSize(new Dimension(Integer.MAX_VALUE, replan.getPreferredSize().height));
 		gap(this);
+		addRow(this, bring);
 		addRow(this, nextStop);
 		gap(this);
 		addRow(this, routeCard);
@@ -94,7 +96,8 @@ final class RouteView extends JPanel
 	{
 		var route = result.getRoute();
 		// Training changes the result often without changing the route. Rebuilding would reset what the player is reading.
-		var key = List.of(route, result.getLocked(), result.isTicked(), result.getRewards().getJourney(), result.getProgress().getQuestPoints());
+		var key = List.of(route, result.getLocked(), result.isTicked(), result.getRewards().getJourney(), result.getPoints(), result.goal(),
+			result.getProgress().getCarried(), result.getProgress().getBanked());
 		if (key.equals(shown)) return;
 		shown = key;
 		current = route.isEmpty() ? null : route.get(0);
@@ -104,7 +107,7 @@ final class RouteView extends JPanel
 		if (current == null)
 		{
 			addRow(hero, prose(waiting ? "Every step left needs something first. Woven quest steps lists what each one needs, "
-				+ "and Rewards shows which skills to train." : "You have finished every quest for the Quest point cape."));
+				+ "and Rewards shows which skills to train." : "You have finished " + result.goal() + "."));
 		}
 		else
 		{
@@ -128,6 +131,8 @@ final class RouteView extends JPanel
 		if (result.isTicked()) buttons.add(undo);
 		else buttons.remove(undo);
 
+		updateBring(current, result.getProgress());
+
 		nextStop.removeAll();
 		if (route.size() > 1)
 		{
@@ -139,11 +144,55 @@ final class RouteView extends JPanel
 
 		entries = entries(result);
 		routeCard.setVisible(!entries.isEmpty());
-		intro.setText(intro(route));
+		intro.setText(intro(route, result.goal()));
 		updateJourney(result);
 		refreshPage();
 		revalidate();
 		repaint();
+	}
+
+	/** What to bring for the step in front of the player, ticked off as it is carried. */
+	private void updateBring(Step step, Progress progress)
+	{
+		bring.removeAll();
+		if (step == null || step.bring.isEmpty()) return;
+		JPanel rows = paddedColumn();
+		for (Step.Bring item : step.bring)
+		{
+			if (item.item == null)
+			{
+				addRow(rows, prose(item.tip, MUTED, SMALL));
+				continue;
+			}
+			boolean have = has(progress.getCarried(), item);
+			boolean banked = !have && has(progress.getBanked(), item);
+			JPanel row = new JPanel(new BorderLayout(4, 0));
+			row.setOpaque(false);
+			row.setBorder(new EmptyBorder(2, 0, 2, 0));
+			JLabel icon = new JLabel(sprites.item(item.item, 18));
+			icon.setVerticalAlignment(SwingConstants.TOP);
+			row.add(icon, BorderLayout.WEST);
+			JPanel text = column();
+			addRow(text, prose((item.qty > 1 ? item.qty + " × " : "") + item.name, have ? MUTED : TEXT, BODY));
+			if (item.how != null && !have) addRow(text, prose(item.how, MUTED, SMALL));
+			row.add(text);
+			if (have || banked)
+			{
+				JLabel badge = label(have ? "Have" : "In bank", have ? GREEN : BLUE, true);
+				badge.setFont(new Font(Font.DIALOG, Font.BOLD, 10));
+				badge.setVerticalAlignment(SwingConstants.TOP);
+				badge.setToolTipText(have ? "You’re carrying or wearing enough." : "Your bank had enough the last time you opened it.");
+				row.add(badge, BorderLayout.EAST);
+			}
+			addRow(rows, row);
+		}
+		addRow(bring, section("Bring", rows));
+		gap(bring);
+	}
+
+	private static boolean has(java.util.Map<Integer, Integer> items, Step.Bring item)
+	{
+		return items.getOrDefault(item.item, 0) >= item.qty || item.makes != null && items.getOrDefault(item.makes, 0) > 0;
 	}
 
 	private static List<Entry> entries(Planner.Result result)
@@ -158,10 +207,10 @@ final class RouteView extends JPanel
 		return entries;
 	}
 
-	private static String intro(List<Step> route)
+	private static String intro(List<Step> route, String goal)
 	{
 		long quests = route.stream().map(step -> step.quest).distinct().count();
-		return String.format(Locale.ENGLISH, "Your plan for the Quest point cape: %,d %s across %,d %s.\n\n"
+		return String.format(Locale.ENGLISH, "Your plan for " + goal + ": %,d %s across %,d %s.\n\n"
 			+ "Steps from different quests are woven together, so jobs in the same area share a trip. "
 			+ "The aim is less walking than doing one quest at a time.\n\n"
 			+ "An open scroll marks the last step of a quest. Steps you can’t reach yet are at the end, with what they need.",
@@ -173,6 +222,7 @@ final class RouteView extends JPanel
 	{
 		journey.removeAll();
 		var reached = result.getRewards().getJourney();
+		// The reward plan counts every quest point, so compare like with like.
 		int points = result.getProgress().getQuestPoints();
 		gap(journey);
 		addRow(journey, label("Where this gets you", GOLD, true));
@@ -184,7 +234,7 @@ final class RouteView extends JPanel
 		var blocker = reached.getBlocker();
 		if (blocker == null)
 		{
-			addRow(journey, prose("That covers every quest you need for the Quest point cape.", GREEN, SMALL));
+			addRow(journey, prose("That covers " + result.goal() + ".", GREEN, SMALL));
 			return;
 		}
 		addRow(journey, label("What stops you next", GOLD, true));

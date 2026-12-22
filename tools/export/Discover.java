@@ -209,6 +209,12 @@ class Discover
 	/** Adds each step's checks to the route data, keeping one row per step as the exporter writes it. */
 	static String merge(JsonObject route, List<Rule> rules)
 	{
+		return merge(route, rules, false);
+	}
+
+	/** @param keep leave the steps' existing checks in place */
+	static String merge(JsonObject route, List<Rule> rules, boolean keep)
+	{
 		var byStep = new HashMap<String, JsonArray>();
 		for (var r : rules)
 		{
@@ -246,8 +252,8 @@ class Discover
 			for (var e : lane.getAsJsonArray("stops"))
 			{
 				var stop = e.getAsJsonObject().deepCopy();
-				stop.remove("done");
 				var checks = byStep.get(stop.get("id").getAsString());
+				if (!keep) stop.remove("done");
 				if (checks != null) stop.add("done", checks);
 				stops.add(stop);
 			}

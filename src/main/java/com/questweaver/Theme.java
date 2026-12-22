@@ -107,8 +107,8 @@ final class Theme
 		label.setOpaque(false);
 		label.setLineWrap(true);
 		label.setWrapStyleWord(true);
-		label.setMargin(new Insets(0, 0, 0, 0));
-		label.setBorder(null);
+		// A little room on the right absorbs small font differences between layout and painting.
+		label.setBorder(new EmptyBorder(0, 0, 0, 2));
 		label.setForeground(colour);
 		label.setFont(font);
 		label.setAlignmentX(Component.LEFT_ALIGNMENT);

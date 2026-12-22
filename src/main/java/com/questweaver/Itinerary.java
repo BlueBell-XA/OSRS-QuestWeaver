@@ -54,6 +54,8 @@ final class Itinerary
 		var waiting = new ArrayList<List<Step>>();
 		for (var lane : catalogue.lanes)
 		{
+			// A free world cannot reach members' quests, so they are left out rather than listed as locked.
+			if (!progress.isMembers() && !lane.get(0).quest.free) continue;
 			var left = new ArrayList<>(lane);
 			left.removeAll(done);
 			if (!left.isEmpty()) waiting.add(left);
@@ -92,7 +94,6 @@ final class Itinerary
 	private String obstacle(Step step)
 	{
 		Quest quest = step.quest;
-		if (!progress.isMembers() && !quest.free) return "needs a members’ world";
 		if (starts(step))
 		{
 			if (questPoints < quest.needPoints) return "needs " + quest.needPoints + " quest points";

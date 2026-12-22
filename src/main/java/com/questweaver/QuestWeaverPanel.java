@@ -119,9 +119,9 @@ final class QuestWeaverPanel extends PluginPanel
 			rewardsTab.setToolTipText("You have a new reward to assign.");
 		}
 		knownRewards = new HashMap<>(held);
-		updateQuestPoints(result.getProgress().getQuestPoints(), result.getProgress().getMaximumPoints());
+		updateQuestPoints(result);
 		route.update(result);
-		rewards.update(result.getRewards());
+		rewards.update(result.getRewards(), result.goal());
 		showTab();
 	}
 
@@ -140,21 +140,30 @@ final class QuestWeaverPanel extends PluginPanel
 		repaint();
 	}
 
-	private void updateQuestPoints(int points, int maximum)
+	private void updateQuestPoints(Planner.Result result)
 	{
+		int points = result.getPoints();
+		int maximum = result.getGoalPoints();
+		boolean free = result.getProgress().isFreeAccount();
 		questPoints.removeAll();
 		JPanel tally = column();
 		tally.add(Box.createVerticalGlue());
-		addRow(tally, label(points + " / " + maximum + " quest points", MUTED, false));
+		addRow(tally, prose(points + " / " + maximum + (free ? " free quest points" : " quest points"), MUTED, BODY));
 		if (maximum > 0) addRow(tally, progress(maximum, points, 0));
 		tally.add(Box.createVerticalGlue());
 		JLabel cape = new JLabel(sprites.item(ItemID.SKILLCAPE_QP, 30));
 		cape.setToolTipText("Your goal: the Quest point cape. Earn all " + maximum + " quest points to unlock it.");
+		cape.setVisible(!free);
 		JPanel goal = new JPanel(new BorderLayout(GAP, 0));
 		goal.setOpaque(false);
 		goal.add(tally);
 		goal.add(cape, BorderLayout.EAST);
 		addRow(questPoints, goal);
+		if (!result.getProgress().isMembers())
+		{
+			addRow(questPoints, prose(free ? "Free account: your route covers every free quest."
+				: "You’re on a free world, so members’ quests are hidden. Hop to a members’ world to plan them.", AMBER, SMALL));
+		}
 		gap(questPoints);
 	}
 }

@@ -34,6 +34,16 @@ final class Planner
 		Map<Step, String> locked;
 		CapeRewards.Plan rewards;
 		boolean ticked;
+		/** Quest points towards the goal, out of {@code goalPoints}. */
+		int points;
+		/** All quest points for a members account, or the free quests' points for a free account. */
+		int goalPoints;
+
+		/** The goal in a few words. */
+		String goal()
+		{
+			return progress.isFreeAccount() ? "every free quest" : "the Quest point cape";
+		}
 	}
 
 	private final Catalogue catalogue;
@@ -103,10 +113,16 @@ final class Planner
 		}
 		var unfinished = new TreeSet<>(catalogue.planned());
 		unfinished.removeAll(progress.getFinished());
+		// A free account works towards every free quest instead of the cape.
+		if (progress.isFreeAccount()) unfinished.removeIf(quest -> !quest.free);
 		var usable = progress.isMembers() ? EnumSet.allOf(Skill.class) : FREE_SKILLS;
 		var rewards = CapeRewards.plan(catalogue, progress.getExperience(), unfinished, progress.getQuestPoints(),
 			progress.getHeld(), usable, starred);
-		return new Result(progress, route, itinerary.locked, rewards, !ticked.isEmpty());
+		int goal = progress.isFreeAccount() ? catalogue.quests.stream().filter(quest -> quest.free).mapToInt(quest -> quest.points).sum()
+			: progress.getMaximumPoints();
+		int points = progress.isFreeAccount() ? progress.getFinished().stream().filter(quest -> quest.free).mapToInt(quest -> quest.points).sum()
+			: progress.getQuestPoints();
+		return new Result(progress, route, itinerary.locked, rewards, !ticked.isEmpty(), points, goal);
 	}
 
 	/** The rest of the current route, when the player simply followed it. Otherwise null. */

@@ -8,6 +8,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.Client;
+import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.WorldType;
 import net.runelite.api.gameval.InventoryID;
@@ -30,7 +31,8 @@ class ProgressReaderTest
 	private Progress read()
 	{
 		var items = (ItemContainer) Proxy.newProxyInstance(getClass().getClassLoader(), new Class[]{ItemContainer.class},
-			(proxy, method, args) -> method.getName().equals("count") ? inventory.getOrDefault((Integer) args[0], 0) : null);
+			(proxy, method, args) -> method.getName().equals("count") ? inventory.getOrDefault((Integer) args[0], 0)
+				: method.getName().equals("getItems") ? inventory.entrySet().stream().map(e -> new Item(e.getKey(), e.getValue())).toArray(Item[]::new) : null);
 		var client = (Client) Proxy.newProxyInstance(getClass().getClassLoader(), new Class[]{Client.class}, (proxy, method, args) -> {
 			switch (method.getName())
 			{
@@ -142,6 +144,18 @@ class ProgressReaderTest
 		assertFalse(read().getChecked().contains(step));
 		bank.put(check.item, check.min);
 		assertTrue(read().getChecked().contains(step));
+	}
+
+	@Test
+	void carriedItemsAndTheBankAreReported()
+	{
+		inventory.put(ItemID.BALL_OF_WOOL, 20);
+		bank.put(ItemID.SHEARS, 1);
+		var progress = read();
+		assertEquals(20, progress.getCarried().get(ItemID.BALL_OF_WOOL));
+		assertEquals(1, progress.getBanked().get(ItemID.SHEARS));
+		var fred = catalogue.step("HELP_FRED");
+		assertTrue(fred.bring.stream().anyMatch(item -> item.item == ItemID.BALL_OF_WOOL && item.qty == 20));
 	}
 
 	@Test

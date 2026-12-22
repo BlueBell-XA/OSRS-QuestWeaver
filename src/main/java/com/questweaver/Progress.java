@@ -15,11 +15,18 @@ class Progress
 	Map<Skill, Integer> experience;
 	int questPoints;
 	int maximumPoints;
+	/** Whether this world is a members' world. */
 	boolean members;
+	/** Whether the account itself has no membership. Known only on a free world. */
+	boolean freeAccount;
 	/** Rewards ready to assign, with how many. */
 	Map<Lamp, Integer> held;
 	/** Open steps that the game shows are done in another way, such as an item the player now holds. */
 	Set<Step> checked;
+	/** Items in the inventory and worn. */
+	Map<Integer, Integer> carried;
+	/** Items in the bank, from the last time it was open. Empty when unknown. */
+	Map<Integer, Integer> banked;
 
 	boolean done(Step step)
 	{

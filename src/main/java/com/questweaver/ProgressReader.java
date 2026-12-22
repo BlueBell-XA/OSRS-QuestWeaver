@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.runelite.api.Client;
+import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.ScriptID;
@@ -55,8 +56,11 @@ final class ProgressReader
 		var experience = new EnumMap<Skill, Integer>(Skill.class);
 		for (Skill skill : Skill.values()) experience.put(skill, client.getSkillExperience(skill));
 		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
+		// The game keeps the membership days left, which shows a free account even on a free world.
+		boolean freeAccount = !members && client.getVarpValue(VarPlayerID.ACCOUNT_CREDIT) == 0;
 		return new Progress(started, finished, experience, client.getVarpValue(VarPlayerID.QP),
-			client.getVarbitValue(VarbitID.QP_MAX), members, held(started, finished, members), checked(started, bank));
+			client.getVarbitValue(VarbitID.QP_MAX), members, freeAccount, held(started, finished, members), checked(started, bank),
+			carried(), Map.copyOf(bank));
 	}
 
 	private Set<Step> checked(Map<Quest, Integer> started, Map<Integer, Integer> bank)
@@ -85,6 +89,7 @@ final class ProgressReader
 
 	private boolean holds(Step.Check check, ItemContainer inventory, ItemContainer worn, Map<Integer, Integer> bank, WorldPoint at)
 	{
+		if (check.all != null) return check.all.stream().allMatch(part -> holds(part, inventory, worn, bank, at));
 		if (check.area != null)
 		{
 			int[] a = check.area;
@@ -102,6 +107,19 @@ final class ProgressReader
 		if (check.eq != null) return value == check.eq;
 		if (check.bit != null) return (value & check.bit) != 0;
 		return check.in != null && Arrays.stream(check.in).anyMatch(x -> x == value);
+	}
+
+	private Map<Integer, Integer> carried()
+	{
+		var carried = new HashMap<Integer, Integer>();
+		for (int id : new int[]{InventoryID.INV, InventoryID.WORN})
+		{
+			ItemContainer container = client.getItemContainer(id);
+			if (container == null) continue;
+			for (Item item : container.getItems())
+				if (item.getId() >= 0 && item.getQuantity() > 0) carried.merge(item.getId(), item.getQuantity(), Integer::sum);
+		}
+		return carried;
 	}
 
 	private static int count(ItemContainer container, int item)

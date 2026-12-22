@@ -49,11 +49,27 @@ class PlannerTest
 	}
 
 	@Test
+	void aFreeAccountWorksTowardsEveryFreeQuest() throws Exception
+	{
+		var base = RouteTest.account(30, Map.of(), Set.of(catalogue.quest("LEARNING_THE_ROPES")));
+		var free = new Progress(Map.of(), base.getFinished(), base.getExperience(), 1, 357, false, true, Map.of(), Set.of(), Map.of(), Map.of());
+		var result = plan(free, Set.of(), Set.of());
+		assertTrue(result.getRoute().stream().allMatch(step -> step.quest.free));
+		assertEquals(Map.of(), result.getLocked(), "members' quests are left out, not listed as locked");
+		assertTrue(result.getRewards().getNeeds().stream().allMatch(need -> need.getQuest().free));
+		assertEquals("every free quest", result.goal());
+		assertEquals(catalogue.quests.stream().filter(quest -> quest.free).mapToInt(quest -> quest.points).sum(), result.getGoalPoints());
+		assertEquals(1, result.getPoints());
+		var members = new Progress(Map.of(), base.getFinished(), base.getExperience(), 1, 357, false, false, Map.of(), Set.of(), Map.of(), Map.of());
+		assertEquals("the Quest point cape", plan(members, Set.of(), Set.of()).goal());
+	}
+
+	@Test
 	void aLampInHandGetsAdvice() throws Exception
 	{
 		var base = RouteTest.account(50, Map.of(), Set.of());
 		Lamp lamp = catalogue.lamps.stream().filter(held -> held.name.equals("King’s Ransom lamp")).findFirst().orElseThrow();
-		var progress = new Progress(Map.of(), Set.of(), base.getExperience(), 0, 357, true, Map.of(lamp, 1), Set.of());
+		var progress = new Progress(Map.of(), Set.of(), base.getExperience(), 0, 357, true, false, Map.of(lamp, 1), Set.of(), Map.of(), Map.of());
 		var ready = plan(progress, Set.of(), Set.of()).getRewards().getReady();
 		assertEquals(1, ready.size());
 		assertEquals(1, ready.get(0).count());

@@ -5,7 +5,7 @@ Work towards your **Quest point cape** without having to work out the next trip 
 - **Route** weaves the steps you have left in every quest into one order, so jobs in the same area share a trip.
 - **Rewards** shows where to use quest XP, and which skills you still need to train.
 
-It doesn’t explain each step in detail or mark things in the game. Use it next to a quest guide such as Quest Helper.
+It doesn’t explain each step in detail or mark things in the game. Use it next to a quest guide such as Quest Helper. QuestWeaver can’t open the matching guide in Quest Helper for you yet, because Quest Helper doesn’t accept requests from other plugins.
 
 This branch is the small version meant for the Plugin Hub. The full version, with its own quest guides and packing lists, is on `main`.
 
@@ -16,6 +16,10 @@ This branch is the small version meant for the Plugin Hub. The full version, wit
 The sidebar shows the step to do now, the next one, and the whole route under **Woven quest steps**. Steps you can’t reach yet are at the end of the list, with what they need.
 
 The route moves on when a quest’s progress changes in the game. Most steps in between are ticked off from other signs: a game value, an item in your inventory, worn or in the bank (from your last bank visit), or where you’re standing. For the few that have no sign, press **Mark done** to move past one, and **Undo** to bring it back. **Plan from here** works out the route again from where you’re standing.
+
+When a step needs items, **Bring** lists them with where to get each one, and marks the ones you already carry or had in your bank.
+
+On a free world, members’ quests are hidden. A free account is recognised from its membership days, and then the goal becomes every free quest instead of the Quest point cape.
 
 **Rewards** plays your remaining quests forward from the XP you have now. It counts each quest’s set XP, then puts lamps and other choose-a-skill rewards where they open the next quest, and repeats until you reach the cape or run out of rewards. Each skill card shows the level you need, the level your quest rewards would bring you to, and what’s left to train. Star the skills you’d rather not train by hand, and they get choose-a-skill rewards first. Lamps in your inventory and reward choices waiting in a quest dialogue appear under **XP to assign now**.
 

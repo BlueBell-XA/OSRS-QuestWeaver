@@ -26,7 +26,7 @@ class RouteTest
 		var xp = new EnumMap<Skill, Integer>(Skill.class);
 		for (Skill skill : Skill.values()) xp.put(skill, Experience.getXpForLevel(skill == Skill.HITPOINTS ? Math.max(10, level) : level));
 		int points = finished.stream().mapToInt(quest -> quest.points).sum();
-		return new Progress(started, finished, xp, points, 357, true, Map.of(), Set.of());
+		return new Progress(started, finished, xp, points, 357, true, false, Map.of(), Set.of(), Map.of(), Map.of());
 	}
 
 	private static List<Step> route(Itinerary itinerary)
@@ -51,10 +51,12 @@ class RouteTest
 			assertFalse(step.title.isEmpty() || step.text.isEmpty() || step.place.isEmpty(), step.id);
 			for (Step.Check check : step.done)
 			{
-				int kinds = (check.varbit != null ? 1 : 0) + (check.varp != null ? 1 : 0) + (check.item != null ? 1 : 0) + (check.area != null ? 1 : 0);
+				int kinds = (check.varbit != null ? 1 : 0) + (check.varp != null ? 1 : 0) + (check.item != null ? 1 : 0) + (check.area != null ? 1 : 0)
+					+ (check.all != null ? 1 : 0);
 				assertEquals(1, kinds, step.id);
 				int tests = (check.ge != null ? 1 : 0) + (check.eq != null ? 1 : 0) + (check.bit != null ? 1 : 0) + (check.in != null ? 1 : 0);
 				assertEquals(check.varbit != null || check.varp != null ? 1 : 0, tests, step.id);
+				if (check.all != null) assertTrue(check.all.size() >= 2 && check.all.stream().allMatch(part -> part.all == null), step.id);
 				assertTrue(check.area == null || check.area.length == 5 && check.area[0] <= check.area[2] && check.area[1] <= check.area[3], step.id);
 				assertTrue(check.from <= step.last, step.id + " check starts after the step ends");
 			}
@@ -138,7 +140,7 @@ class RouteTest
 		var step = CATALOGUE.step("MEET_COOK");
 		assertTrue(route(new Itinerary(CATALOGUE, progress, Set.of())).contains(step));
 		assertFalse(route(new Itinerary(CATALOGUE, progress, Set.of(step.id))).contains(step));
-		var free = new Progress(Map.of(), Set.of(), progress.getExperience(), 0, 357, false, Map.of(), Set.of());
+		var free = new Progress(Map.of(), Set.of(), progress.getExperience(), 0, 357, false, false, Map.of(), Set.of(), Map.of(), Map.of());
 		var route = route(new Itinerary(CATALOGUE, free, Set.of()));
 		assertFalse(route.isEmpty());
 		assertTrue(route.stream().allMatch(stop -> stop.quest.free));

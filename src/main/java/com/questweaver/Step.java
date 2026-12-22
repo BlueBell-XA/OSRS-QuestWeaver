@@ -21,6 +21,8 @@ final class Step
 	int prep;
 	/** Ways the game shows the step is done before the quest's progress value moves on. Any one is enough. */
 	List<Check> done = List.of();
+	/** What to bring, and where to get it for a player who owns none of it. */
+	List<Bring> bring = List.of();
 	/** Places to visit in order. Each is x, y, plane, region, and the entrance's x and y when it is indoors. */
 	int[][] path = {};
 	transient Quest quest;
@@ -45,6 +47,21 @@ final class Step
 		int min = 1;
 		/** x1, y1, x2, y2 and plane. */
 		int[] area;
+		/** Checks that must all hold at once. */
+		List<Check> all;
+	}
+
+	/** One item to bring, or a tip about what to take. */
+	static final class Bring
+	{
+		Integer item;
+		int qty = 1;
+		String name;
+		String how;
+		String tip;
+		/** What this item is used to make, such as a pot for a pot of flour. Having that counts too. */
+		@com.google.gson.annotations.SerializedName("for")
+		Integer makes;
 	}
 
 	@Override

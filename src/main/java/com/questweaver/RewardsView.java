@@ -29,6 +29,7 @@ final class RewardsView extends JPanel
 	private final Disclosure upcomingCard = new Disclosure("Rewards to come", upcomingRewards);
 	private final EnumSet<Skill> expandedSources = EnumSet.noneOf(Skill.class);
 	private CapeRewards.Plan shown;
+	private String goal = "";
 
 	RewardsView(Sprites sprites, Actions actions)
 	{
@@ -49,10 +50,11 @@ final class RewardsView extends JPanel
 		for (Disclosure card : List.of(moreSkillsCard, coveredCard, upcomingCard)) card.setExpanded(false);
 	}
 
-	void update(CapeRewards.Plan plan)
+	void update(CapeRewards.Plan plan, String goal)
 	{
-		if (plan.equals(shown)) return;
+		if (plan.equals(shown) && goal.equals(this.goal)) return;
 		shown = plan;
+		this.goal = goal;
 		for (JPanel section : List.of(readyRewards, neededSkills, moreSkills, coveredSkills, upcomingRewards)) section.removeAll();
 
 		if (!plan.getReady().isEmpty())
@@ -67,7 +69,7 @@ final class RewardsView extends JPanel
 		var covered = plan.getNeeds().stream().filter(need -> need.getTrainingXp() == 0
 			&& !plan.getPreferred().contains(need.getSkill())).collect(Collectors.toList());
 		var listed = plan.getNeeds().stream().filter(need -> !covered.contains(need)).collect(Collectors.toList());
-		addRow(neededSkills, label("Skills for the quest cape", TEXT, true));
+		addRow(neededSkills, prose("Skills for " + goal, TEXT, STRONG));
 		addRow(neededSkills, prose(plan.getNeeds().isEmpty() ? "You have every skill level your remaining quests need."
 			: listed.isEmpty() ? "Your remaining quest rewards cover every skill level you need."
 			: "Star a skill to send reward XP there first.", MUTED, SMALL));
