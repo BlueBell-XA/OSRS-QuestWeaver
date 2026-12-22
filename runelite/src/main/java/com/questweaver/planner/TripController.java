@@ -54,7 +54,6 @@ import com.questhelper.helpers.quests.ragandboneman.RagBoneState;
 import com.questweaver.planner.LumbridgeTrip.Stop;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -819,8 +818,7 @@ public final class TripController
 			: failed ? "QuestWeaver could not calculate this itinerary." : "Calculating the itinerary from your current progress.";
 		inGameAdvice = preferences.active && !conflict ? List.of(notice) : List.of();
 		var view = new TripPresentation(profile, phase, notice, null, List.of(), null, null,
-			preferences.active, !preferences.skipped.isEmpty(), false, preferences.useSlayerLamp,
-			preferences.useKourendSlayerLamps, saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
+			preferences.active, !preferences.skipped.isEmpty(), false, saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
 		SwingUtilities.invokeLater(() -> panel.update(view));
 	}
 
@@ -849,8 +847,7 @@ public final class TripController
 		}
 		String notice = conflict ? "Turn off stock Quest Helper to use QuestWeaver guidance." : "";
 		var snapshot = new TripPresentation(profile, phase, notice, action, List.copyOf(route), null, null,
-			preferences.active, !preferences.skipped.isEmpty(), false, preferences.useSlayerLamp,
-			preferences.useKourendSlayerLamps, saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
+			preferences.active, !preferences.skipped.isEmpty(), false, saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
 		SwingUtilities.invokeLater(() -> panel.update(snapshot));
 	}
 
@@ -1339,8 +1336,7 @@ public final class TripController
 		if (capeOwned)
 		{
 			var complete = new TripPresentation(profile, Phase.COMPLETE, "Quest point cape confirmed.", null, List.of(),
-				null, null, preferences.active, false, false, preferences.useSlayerLamp, preferences.useKourendSlayerLamps,
-				saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
+				null, null, preferences.active, false, false, saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
 			SwingUtilities.invokeLater(() -> panel.update(complete));
 			return;
 		}
@@ -1384,8 +1380,7 @@ public final class TripController
 		var packing = new Packing(pack, bankState, bankOpen, supplies == null ? 0 : supplies.inventory.size(),
 			equipment == null ? null : equipment.size());
 		var snapshot = new TripPresentation(profile, phase, conflict ? "Turn off stock Quest Helper to use QuestWeaver guidance." : "",
-			new CurrentAction(null, instruction, location), List.of(), packing, null, preferences.active, false, false,
-			preferences.useSlayerLamp, preferences.useKourendSlayerLamps, saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
+			new CurrentAction(null, instruction, location), List.of(), packing, null, preferences.active, false, false, saveFailed, List.of(), questPointProgress(), preferences.preferredRewardSkills);
 		SwingUtilities.invokeLater(() -> panel.update(snapshot));
 	}
 
@@ -1436,17 +1431,23 @@ public final class TripController
 			phase = preferences.active ? Phase.GUIDING : Phase.PAUSED;
 		}
 
-		var forecast = forecast(heldLamp, heldKourendLamps);
-		var lamps = lampRecommendations(skillGaps, forecast != null, heldLamp, heldKourendLamps, supplies, regional);
+		var held = heldRewards(heldLamp, heldKourendLamps, supplies, regional);
+		var capeRewards = capeRewards(regional);
+		var lamps = lampRecommendations(skillGaps, capeRewards.gaps(), held, regional);
+		// Without inventory data, a held reward would look new once the inventory loads.
+		var rewards = supplies == null ? null : capeRewards.plan(lamps, held, preferences.preferredRewardSkills);
 		skillGatePending = current == null && phase == Phase.BLOCKED && !skillGaps.isEmpty() && !conflict;
 		inGameAdvice = conflict ? List.of() : prepareInGameAdvice(phase, notice, current, pack, transport);
 		var currentLamp = current != null && phase == Phase.GUIDING && transport == null
 			? lamps.stream().filter(lamp -> lamp.getReward().checkpoint == current
 				|| current == Stop.TC_LAMP && lamp.getReward() == QuestLampPlan.Reward.ANTIQUE).findFirst().orElse(null) : null;
-		if (skillGatePending && !lamps.isEmpty())
+		// Interrupt the skill gate message only for a reward that helps with it or goes to a starred skill.
+		var gateLamp = !skillGatePending ? null : lamps.stream().filter(lamp ->
+			preferences.preferredRewardSkills.contains(lamp.getTarget().getSkill())
+				|| skillGaps.stream().anyMatch(gap -> gap.getSkill() == lamp.getTarget().getSkill())).findFirst().orElse(null);
+		if (gateLamp != null)
 		{
-			var nextLamp = lamps.get(0);
-			inGameAdvice = List.of(nextLamp.instruction(), nextLamp.outcome());
+			inGameAdvice = List.of(gateLamp.instruction(), gateLamp.outcome());
 		}
 		else if (currentLamp != null)
 		{
@@ -1457,9 +1458,8 @@ public final class TripController
 				? new CurrentAction(current.quest, currentLamp.instruction(), current.location) : currentAction(current);
 		var route = TripPresentation.route(chains, stops, preferences.skipped, gated);
 		Packing packing = current == null ? null : new Packing(pack, bankState, bankOpen, slots, equipped);
-		var snapshot = new TripPresentation(profile, phase, notice, action, route, packing, forecast,
-			preferences.active, canRestore, needsCookConfirmation && !conflict, preferences.useSlayerLamp,
-			preferences.useKourendSlayerLamps, saveFailed, lamps, questPointProgress(), preferences.preferredRewardSkills);
+		var snapshot = new TripPresentation(profile, phase, notice, action, route, packing, rewards,
+			preferences.active, canRestore, needsCookConfirmation && !conflict, saveFailed, lamps, questPointProgress(), preferences.preferredRewardSkills);
 		SwingUtilities.invokeLater(() -> panel.update(snapshot));
 	}
 
@@ -1487,10 +1487,25 @@ public final class TripController
 		return new CurrentAction(current.quest, instruction, location);
 	}
 
-	private List<QuestLampPlan.Recommendation> lampRecommendations(List<SkillGap> gaps, boolean forecastActive,
-		boolean heldLamp, int heldKourendLamps, TripSupplies.Snapshot supplies, RegionalRoute regional)
+	private CapeRewards capeRewards(RegionalRoute regional)
 	{
-		if (supplies == null) return List.of();
+		var unfinished = EnumSet.noneOf(QuestHelperQuest.class);
+		for (var quest : CapeRewards.quests())
+		{
+			// The regional route has already read most of these quests this tick.
+			var state = regional == null ? null : regional.observedState(quest);
+			if ((state == null ? quest.getState(client) : state) != QuestState.FINISHED) unfinished.add(quest);
+		}
+		var experience = new EnumMap<Skill, Integer>(Skill.class);
+		for (Skill skill : Skill.values()) experience.put(skill, client.getSkillExperience(skill));
+		return new CapeRewards(experience, unfinished);
+	}
+
+	/** Rewards in the inventory, plus dialogue choices the player can claim now. */
+	private Map<QuestLampPlan.Reward, Integer> heldRewards(boolean heldLamp, int heldKourendLamps,
+		TripSupplies.Snapshot supplies, RegionalRoute regional)
+	{
+		if (supplies == null) return Map.of();
 		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
 		var carried = new EnumMap<QuestLampPlan.Reward, Integer>(QuestLampPlan.Reward.class);
 		for (var reward : QuestLampPlan.Reward.values())
@@ -1499,15 +1514,16 @@ public final class TripController
 			switch (reward)
 			{
 				case X_MARKS:
-					count = heldLamp && !(members && forecastActive && preferences.useSlayerLamp) ? 1 : 0;
+					count = heldLamp ? 1 : 0;
 					break;
 				case KOUREND:
-					count = members && !(forecastActive && preferences.useKourendSlayerLamps) ? heldKourendLamps : 0;
+					count = members ? heldKourendLamps : 0;
 					break;
 				case ERNEST:
 				case ARRAV:
 				case ROMEO:
 				case DEMON:
+				case KNIGHTS:
 				case MUDFOOT:
 					count = supplies.carried(reward.itemId);
 					break;
@@ -1558,7 +1574,14 @@ public final class TripController
 			}
 			if (count > 0) carried.put(reward, count);
 		}
+		return carried;
+	}
+
+	private List<QuestLampPlan.Recommendation> lampRecommendations(List<SkillGap> gaps, List<SkillGap> capeGaps,
+		Map<QuestLampPlan.Reward, Integer> carried, RegionalRoute regional)
+	{
 		if (carried.isEmpty()) return List.of();
+		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
 		var eligible = members ? EnumSet.allOf(Skill.class) : EnumSet.of(Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE,
 			Skill.HITPOINTS, Skill.RANGED, Skill.PRAYER, Skill.MAGIC, Skill.COOKING, Skill.WOODCUTTING, Skill.FISHING,
 			Skill.FIREMAKING, Skill.CRAFTING, Skill.SMITHING, Skill.MINING, Skill.RUNECRAFT);
@@ -1575,18 +1598,19 @@ public final class TripController
 				if (gaps.stream().noneMatch(gap -> gap.getCheckpoint() == target.getCheckpoint() && gap.getSkill() == target.getSkill()))
 					targets.add(target);
 		}
-		var advice = QuestLampPlan.plan(targets, eligible, carried, client::getRealSkillLevel, preferences.preferredRewardSkills);
+		var advice = QuestLampPlan.plan(targets, capeGaps, eligible, carried, client::getRealSkillLevel, preferences.preferredRewardSkills);
 		if (regional == null || !carried.containsKey(QuestLampPlan.Reward.TOURIST)) return advice;
 
 		// An available dialogue reward can target a future skill gate even while that quest still has prerequisites.
 		var tourist = advice.stream().filter(recommendation -> recommendation.getReward() == QuestLampPlan.Reward.TOURIST)
 			.findFirst().orElse(null);
-		if (tourist != null && (preferences.preferredRewardSkills.isEmpty()
-			|| preferences.preferredRewardSkills.contains(tourist.getTarget().getSkill()))) return advice;
+		boolean helpsRoute = tourist != null && targets.contains(tourist.getTarget());
+		if (tourist != null && (preferences.preferredRewardSkills.contains(tourist.getTarget().getSkill())
+			|| helpsRoute && preferences.preferredRewardSkills.isEmpty())) return advice;
 		int stage = client.getVarpValue(QuestVarPlayer.QUEST_THE_TOURIST_TRAP.getId());
 		var future = QuestLampPlan.plan(regional.touristFutureGaps(stage), eligible, Map.of(QuestLampPlan.Reward.TOURIST, 1),
 			client::getRealSkillLevel, preferences.preferredRewardSkills);
-		if (future.isEmpty() || tourist != null && !preferences.preferredRewardSkills.contains(future.get(0).getTarget().getSkill()))
+		if (future.isEmpty() || helpsRoute && !preferences.preferredRewardSkills.contains(future.get(0).getTarget().getSkill()))
 			return advice;
 		var recommendations = new ArrayList<QuestLampPlan.Recommendation>();
 		for (var recommendation : advice)
@@ -1595,24 +1619,6 @@ public final class TripController
 		}
 		recommendations.add(future.get(0));
 		return List.copyOf(recommendations);
-	}
-
-	private SlayerForecast.Forecast forecast(boolean heldLamp, int heldKourendLamps)
-	{
-		if (QuestHelperQuest.THE_PATH_OF_GLOUPHRIE.getState(client) == QuestState.FINISHED)
-		{
-			return null;
-		}
-		EnumMap<Skill, Integer> xp = new EnumMap<>(Skill.class);
-		Arrays.stream(Skill.values()).forEach(skill -> xp.put(skill, client.getSkillExperience(skill)));
-		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
-		var completed = SlayerForecast.finishedInputs(client);
-		if (members && preferences.useKourendSlayerLamps && QuestHelperQuest.CLIENT_OF_KOUREND.getState(client) == QuestState.FINISHED)
-		{
-			completed.add(QuestHelperQuest.CLIENT_OF_KOUREND);
-		}
-		return SlayerForecast.forecast(xp, completed, members && preferences.useSlayerLamp, heldLamp,
-			members && preferences.useKourendSlayerLamps, heldKourendLamps);
 	}
 
 	void toggle(String expected)
@@ -1663,14 +1669,16 @@ public final class TripController
 		});
 	}
 
-	void useLamp(String expected, boolean useLamp)
+	/** Changes one skill at a time so quick clicks on several stars all count. */
+	void starRewardSkill(String expected, Skill skill, boolean starred)
 	{
-		change(expected, prefs -> prefs.useSlayerLamp = useLamp);
-	}
-
-	void useKourendLamps(String expected, boolean selected)
-	{
-		change(expected, prefs -> prefs.useKourendSlayerLamps = selected);
+		change(expected, prefs -> {
+			var skills = EnumSet.noneOf(Skill.class);
+			skills.addAll(prefs.preferredRewardSkills);
+			if (starred) skills.add(skill);
+			else skills.remove(skill);
+			prefs.preferredRewardSkills = Set.copyOf(skills);
+		});
 	}
 
 	void preferRewardSkills(String expected, Set<Skill> selected)

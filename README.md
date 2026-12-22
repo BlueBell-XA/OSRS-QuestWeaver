@@ -5,7 +5,7 @@ Work towards your **Quest point cape** without having to work out the next trip 
 <p>
   <img src="docs/images/trip.png" width="225" align="top" alt="QuestWeaver Trip showing the current instruction, what to pack, and the next stop">
   <img src="docs/images/guide.png" width="225" align="top" alt="Sheep Shearer guide showing a crossed-out completed step, the current step, and an expanded tip">
-  <img src="docs/images/rewards.png" width="225" align="top" alt="QuestWeaver Rewards showing confirmed Slayer XP, projected quest XP, and how much is left to train">
+  <img src="docs/images/rewards.png" width="225" align="top" alt="QuestWeaver Rewards listing each skill the quest cape still needs, its target level, and how much is left to train">
 </p>
 
 *QuestWeaver’s sidebar with an example character.*
@@ -30,7 +30,9 @@ Use **Resume trip** to go back to the Cape route. You can close the guide view a
 
 ## Make quest XP count
 
-Open **Rewards** to see the XP you’ve already earned, the XP available from eligible quests and how much you’d still need to train. Expand **Quest XP sources** to see which quests contribute. **XP priority** lets you tell QuestWeaver which skills to favour for flexible rewards such as lamps.
+Open **Rewards** to see which skills still hold back your quest cape. Each one shows the level you need, the quest that needs it, and what’s left to train after your remaining quest rewards. Expand **Reward XP** to see which quests contribute.
+
+When you have a lamp or a choose-a-skill reward, **XP to assign now** suggests where to use it, and the Rewards button glows until you’ve had a look. **Rewards to come** does the same for quests you haven’t finished. Star the skills you’d rather not train by hand and they’ll get reward XP first.
 
 ## Help and credits
 

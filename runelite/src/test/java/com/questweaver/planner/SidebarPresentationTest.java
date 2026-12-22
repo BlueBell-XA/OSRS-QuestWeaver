@@ -22,9 +22,14 @@ import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.DetailedQuestStep;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Toolkit;
+import java.awt.event.AWTEventListenerProxy;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -33,6 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import net.runelite.api.Client;
@@ -79,14 +85,14 @@ class SidebarPresentationTest
 			var lesson = new CurrentAction(LEARNING_THE_ROPES, "Finish the Magic lesson.", "Tutorial Island");
 			var remaining = List.of(new RouteStop(LEARNING_THE_ROPES, "Finish the Magic lesson", RouteState.CURRENT));
 			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "", lesson, remaining, null, null,
-				true, false, false, false, false, false, List.of(), new QuestPointProgress(0, 357), Set.of()));
+				true, false, false, false, List.of(), new QuestPointProgress(0, 357), Set.of()));
 			fixture.layout(225, 630);
 			assertTrue(activeText(fixture.sidebar).contains("Finish the Magic lesson"));
 			assertTrue(activeText(fixture.sidebar).contains("0 / 357 quest points"));
 			assertFalse(activeText(fixture.sidebar).contains("Pack for this trip"));
 
 			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "", lesson, remaining, null, null,
-				true, false, false, false, false, false, List.of(), new QuestPointProgress(1, 357), Set.of()));
+				true, false, false, false, List.of(), new QuestPointProgress(1, 357), Set.of()));
 			assertTrue(activeText(fixture.sidebar).contains("1 / 357 quest points"));
 			fixture.capture("tutorial", 225, 400);
 		});
@@ -103,14 +109,9 @@ class SidebarPresentationTest
 		assertTrue(pack.entries.stream().anyMatch(entry -> entry.getItemId() == ItemID.WOOL && entry.getQuantity() == 8
 			&& entry.getAction() == TripSupplies.Action.OBTAIN));
 		assertEquals("Withdraw 12 × ball of wool (unnoted)", pack.withdrawals.get(0));
-		var forecast = forecast();
-		var slayer = forecast.skills.stream().filter(gate -> gate.getSkill() == Skill.SLAYER).findFirst().orElseThrow();
-		assertEquals(2_380, slayer.trainingXp());
-		assertEquals(58_000, slayer.getProjected() - slayer.getConfirmed());
-		assertEquals(3, slayer.getContributions().size());
-		assertTrue(forecast.prerequisites.isEmpty());
-		var thieving = forecast.skills.stream().filter(gate -> gate.getSkill() == Skill.THIEVING).findFirst().orElseThrow();
-		assertEquals(THE_HEART_OF_DARKNESS, thieving.getContributions().get(0).getQuest());
+		assertEquals(3, slayerNeed().getSources().size());
+		assertEquals(58_000, slayerNeed().questXp());
+		assertEquals(2_380, slayerNeed().getTrainingXp());
 	}
 
 	@Test
@@ -136,7 +137,7 @@ class SidebarPresentationTest
 			assertSame(skip, findButton(fixture.sidebar, "Skip step"));
 			assertEquals(position, scroll.getVerticalScrollBar().getValue());
 			fixture.trip.update(new TripPresentation("fixture", Phase.PLANNING, "Calculating", null,
-				List.of(), null, null, true, false, false, false, false, false));
+				List.of(), null, null, true, false, false, false));
 			fixture.layout(225, 700);
 			assertTrue(activeText(fixture.sidebar).contains("Pack for this trip"));
 			assertSame(skip, findButton(fixture.sidebar, "Skip step"));
@@ -194,7 +195,7 @@ class SidebarPresentationTest
 			}
 			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "",
 				new CurrentAction(THE_PATH_OF_GLOUPHRIE, "Return to the highlighted target.", "Tree Gnome Stronghold"),
-				largeRoute, new Packing(null, BankState.REMEMBERED, false, 0, null), forecast(), true, false, false, false, false, false));
+				largeRoute, new Packing(null, BankState.REMEMBERED, false, 0, null), rewardPlan(false, Set.of()), true, false, false, false));
 			fixture.layout(190, 640);
 			fixture.assertLayout();
 			assertTrue(scroll.getVerticalScrollBar().getMaximum() < 1_000);
@@ -221,7 +222,7 @@ class SidebarPresentationTest
 			assertTrue(routeText(fixture).endsWith("Checkpoint 1200"));
 
 			fixture.trip.update(new TripPresentation("fixture", Phase.COMPLETE, "", null,
-				TripPresentation.route(List.of(), List.of(), Set.of()), null, null, true, false, false, false, false, false));
+				TripPresentation.route(List.of(), List.of(), Set.of()), null, null, true, false, false, false));
 			fixture.layout(190, 420);
 			fixture.assertLayout();
 			assertTrue(activeText(fixture.sidebar).contains("TRIP COMPLETE"));
@@ -323,16 +324,120 @@ class SidebarPresentationTest
 		});
 	}
 
-	private static SlayerForecast.Forecast forecast()
+	@Test
+	void rewardsTabShowsWhereToUseXpAndPulsesUntilThePlayerLooks() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			var fixture = new SidebarFixture();
+			var tab = findButton(fixture.sidebar, "Rewards");
+			var calm = tab.getBackground();
+			fixture.trip.update(rewardSnapshot(Phase.PLANNING, null, Set.of()));
+			tab.doClick(0);
+			assertTrue(activeText(fixture.sidebar).contains("Working out which skills"));
+			assertFalse(activeText(fixture.sidebar).contains("complete"));
+			// The route can be ready before the inventory loads.
+			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "",
+				new CurrentAction(SHEEP_SHEARER, "Talk to Fred.", "Lumbridge farm"), List.of(), null, null, true, false, false, false));
+			assertTrue(activeText(fixture.sidebar).contains("Working out which skills"));
+			findButton(fixture.sidebar, "Trip").doClick(0);
+
+			// A lamp that was already in the inventory at sign-in is not new.
+			fixture.trip.update(rewardSnapshot(Phase.GUIDING, rewardPlan(true, Set.of()), Set.of()));
+			assertFalse(pulsing());
+			fixture.trip.update(rewardSnapshot(Phase.GUIDING, rewardPlan(false, Set.of()), Set.of()));
+			fixture.trip.update(rewardSnapshot(Phase.GUIDING, rewardPlan(true, Set.of()), Set.of()));
+			assertTrue(pulsing());
+			assertFalse(activeText(fixture.sidebar).contains("Dreamy lamp"));
+			assertFalse(activeText(fixture.sidebar).contains("XP forecast"));
+			fixture.trip.update(TripPresentation.disconnected("Sign in to plan your trip."));
+			assertFalse(pulsing());
+			fixture.trip.update(rewardSnapshot(Phase.GUIDING, rewardPlan(true, Set.of()), Set.of()));
+			assertTrue(pulsing());
+			tab.doClick(0);
+			assertFalse(pulsing());
+			fixture.layout(225, 700);
+			fixture.assertLayout();
+			var text = activeText(fixture.sidebar);
+			assertTrue(text.contains("XP to assign now") && text.contains("Dreamy lamp"));
+			assertTrue(text.contains("15,000 XP to "));
+			fixture.capture("rewards-lamp", 225, 900);
+
+			// While the tab is open, a click or scroll inside it is enough.
+			for (int event : new int[]{MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_WHEEL})
+			{
+				fixture.trip.update(rewardSnapshot(Phase.GUIDING, rewardPlan(false, Set.of()), Set.of()));
+				fixture.trip.update(rewardSnapshot(Phase.GUIDING, rewardPlan(true, Set.of()), Set.of()));
+				assertTrue(pulsing());
+				var target = fixture.trip.rewardsView();
+				target.dispatchEvent(event == MouseEvent.MOUSE_WHEEL
+					? new MouseWheelEvent(target, event, 0, 0, 5, 5, 0, false, 0, 3, 1)
+					: new MouseEvent(target, event, 0, 0, 5, 5, 1, false));
+				assertFalse(pulsing());
+			}
+			assertNotEquals(calm, tab.getBackground());
+			findButton(fixture.sidebar, "Trip").doClick(0);
+			assertEquals(calm, tab.getBackground());
+		});
+	}
+
+	@Test
+	void freshCharacterRewardsStayShortAndReadable() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			var fixture = new SidebarFixture();
+			var xp = new EnumMap<Skill, Integer>(Skill.class);
+			xp.put(Skill.HITPOINTS, Experience.getXpForLevel(10));
+			var plan = new CapeRewards(xp, CapeRewards.quests()).plan(List.of(), Map.of(), Set.of(Skill.AGILITY));
+			fixture.trip.update(rewardSnapshot(Phase.GUIDING, plan, Set.of(Skill.AGILITY)));
+			findButton(fixture.sidebar, "Rewards").doClick(0);
+			for (int width : new int[]{190, 225})
+			{
+				fixture.layout(width, 700);
+				fixture.assertLayout();
+			}
+			assertEquals(1, descendants(fixture.sidebar, JToggleButton.class).stream()
+				.filter(button -> "★".equals(button.getText())).count());
+			fixture.capture("rewards-new", 225, 900);
+			descendants(fixture.sidebar, JToggleButton.class).stream().filter(button -> button.getText() != null
+				&& (button.getText().startsWith("Rewards to come") || button.getText().startsWith("Reward XP"))
+				&& isShowingInFixture(button)).collect(Collectors.toList()).forEach(button -> button.doClick(0));
+			fixture.layout(190, 700);
+			fixture.assertLayout();
+			fixture.capture("rewards-new-open", 225, 3600);
+		});
+	}
+
+	private static boolean pulsing()
+	{
+		// The panel listens for player input only while its Rewards tab is pulsing.
+		return Arrays.stream(Toolkit.getDefaultToolkit().getAWTEventListeners())
+			.map(listener -> listener instanceof AWTEventListenerProxy ? ((AWTEventListenerProxy) listener).getListener() : listener)
+			.anyMatch(listener -> listener.getClass().getName().startsWith(QuestHelperPanel.class.getName()));
+	}
+
+	private static TripPresentation rewardSnapshot(Phase phase, CapeRewards.Plan plan, Set<Skill> preferred)
+	{
+		return new TripPresentation("fixture", phase, "", null, List.of(), null, plan, true, false, false, false,
+			List.of(), new QuestPointProgress(18, 357), preferred);
+	}
+
+	/** A character with a Dream Mentor lamp, six unfinished quests and Slayer as the last gap. */
+	private static CapeRewards.Plan rewardPlan(boolean lamp, Set<Skill> preferred)
 	{
 		var xp = new EnumMap<Skill, Integer>(Skill.class);
-		for (Skill skill : Skill.values())
-		{
-			xp.put(skill, Experience.getXpForLevel(60));
-		}
+		for (Skill skill : Skill.values()) xp.put(skill, Experience.getXpForLevel(60));
 		xp.put(Skill.SLAYER, Experience.getXpForLevel(52));
-		return SlayerForecast.forecast(xp, Set.of(CHILDREN_OF_THE_SUN, TWILIGHTS_PROMISE, A_PORCINE_OF_INTEREST,
-			X_MARKS_THE_SPOT, THE_EYES_OF_GLOUPHRIE, THE_GRAND_TREE, WATERFALL_QUEST, TREE_GNOME_VILLAGE), false);
+		var cape = new CapeRewards(xp, EnumSet.of(PERILOUS_MOON, SHADOWS_OF_CUSTODIA, THE_HEART_OF_DARKNESS,
+			THE_PATH_OF_GLOUPHRIE, LEGENDS_QUEST, SWAN_SONG));
+		var held = lamp ? Map.of(QuestLampPlan.Reward.DREAM, 1) : Map.<QuestLampPlan.Reward, Integer>of();
+		var advice = QuestLampPlan.plan(List.of(), cape.gaps(), EnumSet.allOf(Skill.class), held, skill -> 60, preferred);
+		return cape.plan(advice, held, preferred);
+	}
+
+	private static CapeRewards.SkillNeed slayerNeed()
+	{
+		return rewardPlan(false, Set.of()).getNeeds().stream().filter(need -> need.getSkill() == Skill.SLAYER)
+			.findFirst().orElseThrow();
 	}
 
 	private static TripPresentation snapshot(Phase phase, boolean bankOpen, boolean overfull)
@@ -362,7 +467,7 @@ class SidebarPresentationTest
 			TripPresentation.route(List.of(remaining), remaining, Set.of()),
 			new Packing(pack, overfull ? BankState.LOADING : bankOpen ? BankState.LIVE : BankState.REMEMBERED,
 				bankOpen, inventory.size(), 0),
-			forecast(), phase == Phase.GUIDING, false, false, false, false, false, List.of(), new QuestPointProgress(18, 357), Set.of());
+			rewardPlan(false, Set.of()), phase == Phase.GUIDING, false, false, false, List.of(), new QuestPointProgress(18, 357), Set.of());
 	}
 
 	private static void mountExampleGuide(SidebarFixture fixture)

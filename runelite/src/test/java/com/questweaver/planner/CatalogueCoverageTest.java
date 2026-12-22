@@ -213,8 +213,6 @@ class CatalogueCoverageTest
 		Map.entry("Sheep Herder", 15422087), Map.entry("Big Chompy Bird Hunting", 15411096),
 		Map.entry("Mourning's End Part I", 15432886), Map.entry("Mourning's End Part II", 15432887),
 		Map.entry("Song of the Elves", 15386173));
-	private static final Set<String> FORECAST = Set.of("A Porcine of Interest", "Perilous Moons",
-		"Shadows of Custodia", "The Heart of Darkness", "The Path of Glouphrie", "X Marks the Spot");
 	// These reviewed miniquest requirements were omitted by the reference parser.
 	// The Desert Treasure and Restless Ghost links require progress to the relevant items.
 	private static final Map<String, Integer> SUPPORTING_LINK_REVISIONS =
@@ -417,7 +415,7 @@ class CatalogueCoverageTest
 			csv.add(String.join(",", cell(name), mandatory ? "Cape" : "Supporting", Integer.toString(revision),
 				guided ? "Yes" : "Missing", Long.toString(checkpoints), Integer.toString(windowsStops.getOrDefault(name, 0)),
 				Integer.toString(claimedPoints), cell(plannedXp.toString()), cell(expectedXp.toString()),
-				reviewed ? "Pinned reference" : FORECAST.contains(name) ? "Slayer forecast subset" : "Pending",
+				reviewed ? "Pinned reference" : "Pending",
 				cell(replays.containsKey(name) ? String.join("; ", replays.get(name))
 					: plannedChapters ? "See chapter rows" : "See verification.md for checkpoint evidence"),
 				cell(referencePrerequisites.toString()), cell(directPrerequisites == null ? "" : directPrerequisites.toString())));
