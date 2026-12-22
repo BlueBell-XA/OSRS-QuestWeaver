@@ -1,5 +1,6 @@
 package com.questweaver;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.Value;
@@ -23,6 +24,8 @@ class Progress
 	Map<Lamp, Integer> held;
 	/** Open steps that the game shows are done in another way, such as an item the player now holds. */
 	Set<Step> checked;
+	/** For quests with a guide: the guide block and the part it is on. */
+	Map<Quest, List<Integer>> guides;
 	/** Items in the inventory and worn. */
 	Map<Integer, Integer> carried;
 	/** Items in the bank, from the last time it was open. Empty when unknown. */
@@ -36,6 +39,12 @@ class Progress
 	/** Whether the quest has moved past this step for good. */
 	boolean passed(Step step)
 	{
-		return finished.contains(step.quest) || started.getOrDefault(step.quest, Integer.MIN_VALUE) > step.last;
+		if (finished.contains(step.quest)) return true;
+		int value = started.getOrDefault(step.quest, Integer.MIN_VALUE);
+		if (step.guide == null || step.quest.guide == null) return value > step.last;
+		// The guide knows the quest's steps better than the progress value alone.
+		var position = guides.get(step.quest);
+		return value > step.quest.guide.get(step.guide[0]).last()
+			|| position != null && position.get(0) == step.guide[0] && position.get(1) > step.guide[1];
 	}
 }

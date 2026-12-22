@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -58,9 +59,53 @@ final class ProgressReader
 		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
 		// The game keeps the membership days left, which shows a free account even on a free world.
 		boolean freeAccount = !members && client.getVarpValue(VarPlayerID.ACCOUNT_CREDIT) == 0;
+		var guides = guides(started, finished, bank);
 		return new Progress(started, finished, experience, client.getVarpValue(VarPlayerID.QP),
-			client.getVarbitValue(VarbitID.QP_MAX), members, freeAccount, held(started, finished, members), checked(started, bank),
+			client.getVarbitValue(VarbitID.QP_MAX), members, freeAccount, held(started, finished, members), checked(started, bank), guides,
 			carried(), Map.copyOf(bank));
+	}
+
+	/** Where each unfinished quest's guide is, as its block and part. */
+	private Map<Quest, List<Integer>> guides(Map<Quest, Integer> started, Set<Quest> finished, Map<Integer, Integer> bank)
+	{
+		var guides = new HashMap<Quest, List<Integer>>();
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		WorldPoint at = location();
+		for (Quest quest : catalogue.quests)
+		{
+			if (quest.guide == null || finished.contains(quest)) continue;
+			int value = started.getOrDefault(quest, 0);
+			for (int b = 0; b < quest.guide.size(); b++)
+			{
+				var block = quest.guide.get(b);
+				if (!block.covers(value)) continue;
+				int part = -1;
+				int fallback = -1;
+				int rank = Integer.MAX_VALUE;
+				for (int p = 0; p < block.parts.size(); p++)
+				{
+					var candidate = block.parts.get(p);
+					if (candidate.unknown) continue;
+					if (candidate.when == null) fallback = fallback < 0 ? p : fallback;
+					else if (candidate.rank < rank && holds(candidate.when, inventory, worn, bank, at))
+					{
+						rank = candidate.rank;
+						part = p;
+					}
+				}
+				if (part < 0) part = fallback;
+				guides.put(quest, List.of(b, part));
+				break;
+			}
+		}
+		return guides;
+	}
+
+	private WorldPoint location()
+	{
+		Player player = client.getLocalPlayer();
+		return player == null ? null : WorldPoint.fromLocalInstance(client, player.getLocalLocation());
 	}
 
 	private Set<Step> checked(Map<Quest, Integer> started, Map<Integer, Integer> bank)
@@ -68,8 +113,7 @@ final class ProgressReader
 		var checked = new HashSet<Step>();
 		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		Player player = client.getLocalPlayer();
-		WorldPoint at = player == null ? null : WorldPoint.fromLocalInstance(client, player.getLocalLocation());
+		WorldPoint at = location();
 		started.forEach((quest, value) -> {
 			for (Step step : catalogue.steps(quest))
 			{
@@ -90,6 +134,8 @@ final class ProgressReader
 	private boolean holds(Step.Check check, ItemContainer inventory, ItemContainer worn, Map<Integer, Integer> bank, WorldPoint at)
 	{
 		if (check.all != null) return check.all.stream().allMatch(part -> holds(part, inventory, worn, bank, at));
+		if (check.any != null) return check.any.stream().anyMatch(part -> holds(part, inventory, worn, bank, at));
+		if (check.not != null) return !holds(check.not, inventory, worn, bank, at);
 		if (check.area != null)
 		{
 			int[] a = check.area;
@@ -98,14 +144,23 @@ final class ProgressReader
 		if (check.item != null)
 		{
 			String where = check.where == null ? "inv,worn,bank" : check.where;
-			int count = (where.contains("inv") ? count(inventory, check.item) : 0) + (where.contains("worn") ? count(worn, check.item) : 0)
-				+ (where.contains("bank") ? bank.getOrDefault(check.item, 0) : 0);
+			int count = 0;
+			for (int item : check.items == null ? new int[]{check.item} : java.util.stream.IntStream.concat(
+				java.util.stream.IntStream.of(check.item), Arrays.stream(check.items)).toArray())
+			{
+				count += (where.contains("inv") ? count(inventory, item) : 0) + (where.contains("worn") ? count(worn, item) : 0)
+					+ (where.contains("bank") ? bank.getOrDefault(item, 0) : 0);
+			}
 			return count >= check.min;
 		}
 		int value = check.varbit != null ? client.getVarbitValue(check.varbit) : client.getVarpValue(check.varp);
 		if (check.ge != null) return value >= check.ge;
 		if (check.eq != null) return value == check.eq;
 		if (check.bit != null) return (value & check.bit) != 0;
+		if (check.gt != null) return value > check.gt;
+		if (check.lt != null) return value < check.lt;
+		if (check.le != null) return value <= check.le;
+		if (check.ne != null) return value != check.ne;
 		return check.in != null && Arrays.stream(check.in).anyMatch(x -> x == value);
 	}
 

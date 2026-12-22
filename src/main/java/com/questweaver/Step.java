@@ -23,6 +23,8 @@ final class Step
 	List<Check> done = List.of();
 	/** What to bring, and where to get it for a player who owns none of it. */
 	List<Bring> bring = List.of();
+	/** The guide block and part done at this step's place. Once the guide moves past it, so has the player. */
+	int[] guide;
 	/** Places to visit in order. Each is x, y, plane, region, and the entrance's x and y when it is indoors. */
 	int[][] path = {};
 	transient Quest quest;
@@ -49,6 +51,16 @@ final class Step
 		int[] area;
 		/** Checks that must all hold at once. */
 		List<Check> all;
+		/** Checks of which any one is enough. */
+		List<Check> any;
+		/** A check that must not hold. */
+		Check not;
+		Integer gt;
+		Integer lt;
+		Integer le;
+		Integer ne;
+		/** Other items that count as the same, such as charged versions. */
+		int[] items;
 	}
 
 	/** One item to bring, or a tip about what to take. */

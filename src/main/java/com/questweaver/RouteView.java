@@ -24,6 +24,7 @@ final class RouteView extends JPanel
 	private final JButton replan = button("Plan from here");
 	private final JPanel buttons;
 	private final JPanel bring = column();
+	private final JPanel guide = column();
 	private final JPanel nextStop = column();
 	private final JPanel routeBody = column();
 	private final JTextArea intro = prose("", MUTED, SMALL);
@@ -79,6 +80,7 @@ final class RouteView extends JPanel
 		addRow(this, replan);
 		replan.setMaximumSize(new Dimension(Integer.MAX_VALUE, replan.getPreferredSize().height));
 		gap(this);
+		addRow(this, guide);
 		addRow(this, bring);
 		addRow(this, nextStop);
 		gap(this);
@@ -97,7 +99,7 @@ final class RouteView extends JPanel
 		var route = result.getRoute();
 		// Training changes the result often without changing the route. Rebuilding would reset what the player is reading.
 		var key = List.of(route, result.getLocked(), result.isTicked(), result.getRewards().getJourney(), result.getPoints(), result.goal(),
-			result.getProgress().getCarried(), result.getProgress().getBanked());
+			result.getProgress().getCarried(), result.getProgress().getBanked(), result.getProgress().getGuides());
 		if (key.equals(shown)) return;
 		shown = key;
 		current = route.isEmpty() ? null : route.get(0);
@@ -131,6 +133,7 @@ final class RouteView extends JPanel
 		if (result.isTicked()) buttons.add(undo);
 		else buttons.remove(undo);
 
+		updateGuide(current, result.getProgress());
 		updateBring(current, result.getProgress());
 
 		nextStop.removeAll();
@@ -149,6 +152,33 @@ final class RouteView extends JPanel
 		refreshPage();
 		revalidate();
 		repaint();
+	}
+
+	/** The finer steps of the current quest stage, from the quest's Quest Helper guide. */
+	private void updateGuide(Step step, Progress progress)
+	{
+		guide.removeAll();
+		if (step == null || step.quest.guide == null) return;
+		var position = progress.getGuides().get(step.quest);
+		if (position == null) return;
+		var parts = step.quest.guide.get(position.get(0)).parts;
+		int at = position.get(1);
+		if (parts.size() < 2) return;
+		JPanel rows = paddedColumn();
+		if (at > 0) addRow(rows, prose("✓ " + at + (at == 1 ? " step done" : " steps done"), GREEN, SMALL));
+		if (at < 0) addRow(rows, prose("The guide can’t tell yet which of these you’re on.", AMBER, SMALL));
+		int from = Math.max(0, at);
+		for (int i = from; i < Math.min(parts.size(), from + 4); i++)
+		{
+			boolean now = i == at;
+			String text = parts.get(i).text.isEmpty() ? "Continue the quest." : parts.get(i).text;
+			addRow(rows, prose((now ? "▶ " : "• ") + text, now ? GOLD : MUTED, now ? STRONG : SMALL));
+		}
+		if (parts.size() > from + 4) addRow(rows, prose("+ " + (parts.size() - from - 4) + " more", MUTED, SMALL));
+		var card = section("Guide steps", rows);
+		card.setToolTipText("These come from the quest’s Quest Helper guide and update as you play.");
+		addRow(guide, card);
+		gap(guide);
 	}
 
 	/** What to bring for the step in front of the player, ticked off as it is carried. */

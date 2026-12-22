@@ -54,6 +54,7 @@ final class Catalogue
 		List<Link> links;
 		List<Quest> quests;
 		List<Lane> lanes;
+		Map<String, List<Guide.Block>> guides = Map.of();
 	}
 
 	private static final class RewardFile
@@ -107,6 +108,7 @@ final class Catalogue
 			}
 			lanes.add(Collections.unmodifiableList(lane.stops));
 		}
+		route.guides.forEach((id, blocks) -> quest(id).guide = blocks);
 		awards.forEach(award -> award.source = quest(award.quest));
 		for (int i = 0; i < lamps.size(); i++) lamps.get(i).index = i;
 	}

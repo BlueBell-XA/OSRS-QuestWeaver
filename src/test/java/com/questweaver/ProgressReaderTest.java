@@ -159,6 +159,29 @@ class ProgressReaderTest
 	}
 
 	@Test
+	void sheepShearerFollowsItsQuestHelperGuide()
+	{
+		var quest = catalogue.quest("SHEEP_SHEARER");
+		status.put(quest.script, 0);
+		varps.put(quest.varp, 1);
+		java.util.function.Supplier<String> now = () -> {
+			var position = read().getGuides().get(quest);
+			return quest.guide.get(position.get(0)).parts.get(position.get(1)).text;
+		};
+		assertTrue(now.get().startsWith("Pickup the shears"), now.get());
+		inventory.put(ItemID.SHEARS, 1);
+		assertTrue(now.get().startsWith("Shear sheep"), now.get());
+		inventory.put(ItemID.WOOL, 20);
+		assertTrue(now.get().startsWith("Climb the staircase"), now.get());
+		inventory.remove(ItemID.WOOL);
+		inventory.put(ItemID.BALL_OF_WOOL, 20);
+		assertTrue(now.get().startsWith("Bring Fred"), now.get());
+		var fred = catalogue.step("HELP_FRED");
+		assertNotNull(fred.guide, "our step is linked to the guide's hand-in");
+		assertFalse(read().passed(fred));
+	}
+
+	@Test
 	void questsWithoutAScriptUseTheirProgressValue()
 	{
 		var part = catalogue.quest("RECIPE_FOR_DISASTER_DWARF");

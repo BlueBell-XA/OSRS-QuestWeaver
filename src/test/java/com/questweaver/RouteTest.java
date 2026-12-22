@@ -26,7 +26,7 @@ class RouteTest
 		var xp = new EnumMap<Skill, Integer>(Skill.class);
 		for (Skill skill : Skill.values()) xp.put(skill, Experience.getXpForLevel(skill == Skill.HITPOINTS ? Math.max(10, level) : level));
 		int points = finished.stream().mapToInt(quest -> quest.points).sum();
-		return new Progress(started, finished, xp, points, 357, true, false, Map.of(), Set.of(), Map.of(), Map.of());
+		return new Progress(started, finished, xp, points, 357, true, false, Map.of(), Set.of(), Map.of(), Map.of(), Map.of());
 	}
 
 	private static List<Step> route(Itinerary itinerary)
@@ -51,18 +51,38 @@ class RouteTest
 			assertFalse(step.title.isEmpty() || step.text.isEmpty() || step.place.isEmpty(), step.id);
 			for (Step.Check check : step.done)
 			{
-				int kinds = (check.varbit != null ? 1 : 0) + (check.varp != null ? 1 : 0) + (check.item != null ? 1 : 0) + (check.area != null ? 1 : 0)
-					+ (check.all != null ? 1 : 0);
-				assertEquals(1, kinds, step.id);
-				int tests = (check.ge != null ? 1 : 0) + (check.eq != null ? 1 : 0) + (check.bit != null ? 1 : 0) + (check.in != null ? 1 : 0);
-				assertEquals(check.varbit != null || check.varp != null ? 1 : 0, tests, step.id);
-				if (check.all != null) assertTrue(check.all.size() >= 2 && check.all.stream().allMatch(part -> part.all == null), step.id);
-				assertTrue(check.area == null || check.area.length == 5 && check.area[0] <= check.area[2] && check.area[1] <= check.area[3], step.id);
+				checkShape(check, step.id);
 				assertTrue(check.from <= step.last, step.id + " check starts after the step ends");
 			}
+			if (step.guide != null)
+			{
+				assertNotNull(step.quest.guide, step.id);
+				assertTrue(step.guide[1] < step.quest.guide.get(step.guide[0]).parts.size(), step.id);
+			}
+		}
+		for (Quest quest : CATALOGUE.quests)
+		{
+			if (quest.guide == null) continue;
+			for (var block : quest.guide)
+				for (var part : block.parts)
+					if (part.when != null) checkShape(part.when, quest.id);
 		}
 		CATALOGUE.links.stream().filter(link -> link.need != null).forEach(link -> assertNotNull(CATALOGUE.step(link.need), link.name));
 		assertEquals(357, CATALOGUE.quests.stream().mapToInt(quest -> quest.points).sum());
+	}
+
+	/** Exactly one kind of check, with one test for a game value, and areas the right way round. */
+	private static void checkShape(Step.Check check, String where)
+	{
+		int kinds = (check.varbit != null ? 1 : 0) + (check.varp != null ? 1 : 0) + (check.item != null ? 1 : 0) + (check.area != null ? 1 : 0)
+			+ (check.all != null ? 1 : 0) + (check.any != null ? 1 : 0) + (check.not != null ? 1 : 0);
+		assertEquals(1, kinds, where);
+		int tests = (check.ge != null ? 1 : 0) + (check.eq != null ? 1 : 0) + (check.bit != null ? 1 : 0) + (check.in != null ? 1 : 0)
+			+ (check.gt != null ? 1 : 0) + (check.lt != null ? 1 : 0) + (check.le != null ? 1 : 0) + (check.ne != null ? 1 : 0);
+		assertEquals(check.varbit != null || check.varp != null ? 1 : 0, tests, where);
+		assertTrue(check.area == null || check.area.length == 5 && check.area[0] <= check.area[2] && check.area[1] <= check.area[3], where);
+		for (var part : check.all != null ? check.all : check.any != null ? check.any : java.util.List.<Step.Check>of()) checkShape(part, where);
+		if (check.not != null) checkShape(check.not, where);
 	}
 
 	@Test
@@ -140,7 +160,7 @@ class RouteTest
 		var step = CATALOGUE.step("MEET_COOK");
 		assertTrue(route(new Itinerary(CATALOGUE, progress, Set.of())).contains(step));
 		assertFalse(route(new Itinerary(CATALOGUE, progress, Set.of(step.id))).contains(step));
-		var free = new Progress(Map.of(), Set.of(), progress.getExperience(), 0, 357, false, false, Map.of(), Set.of(), Map.of(), Map.of());
+		var free = new Progress(Map.of(), Set.of(), progress.getExperience(), 0, 357, false, false, Map.of(), Set.of(), Map.of(), Map.of(), Map.of());
 		var route = route(new Itinerary(CATALOGUE, free, Set.of()));
 		assertFalse(route.isEmpty());
 		assertTrue(route.stream().allMatch(stop -> stop.quest.free));

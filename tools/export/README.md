@@ -9,3 +9,9 @@ To run them, compile them into the `com.questweaver.planner` package together wi
 `Discover` adds a `done` list to steps in `route.json`. For each quest and stage it changes one varbit, varp, item or player position at a time, and records which steps the full version then drops. It needs a copy of `TripSupplies.java` from `main` whose private `available` method first calls `Log.item(id)`, compiled ahead of `main`'s classes, so it can see which items the full version asks about. Run `com.questweaver.planner.Discover <route.json> <output>`; it takes about a minute.
 
 `Agree` then sets two of the found signals at once and compares the full version's open steps with what the checks say.
+
+## Quest Helper guides (pilot)
+
+`QhWalk` loads Quest Helper's guides from `main` the way Quest Helper's own tests do (compile it with `main`'s `MockedTest` and `MockedTestBase` from `runelite/src/test`). For each quest it writes the guide's steps per progress value, in the guide's sidebar order, with the condition Quest Helper uses to pick each step and the order it tests them in. Conditions it cannot express as data (dialogue, chat, widgets, and the guide's own choices) are marked `unknown`. Run `com.questhelper.QhWalk <guides.json> <QUEST,QUEST,...>`.
+
+`merge_guides.py <route.json> <guides.json> <out.json>` adds those guides to `route.json` and links each step to the guide step at its place, so the step counts as done once the guide moves past it.

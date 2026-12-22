@@ -29,6 +29,8 @@ final class Quest implements Comparable<Quest>
 	List<String> after = List.of();
 	String finish;
 	transient int index;
+	/** The quest's Quest Helper guide as data, when the plugin has it. */
+	transient List<Guide.Block> guide;
 
 	int pointsForRewards()
 	{
