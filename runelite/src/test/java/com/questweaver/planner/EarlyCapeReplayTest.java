@@ -4541,6 +4541,8 @@ class EarlyCapeReplayTest
 				// Observe the player closing the remaining gap outside the quest.
 				xp.merge(Skill.HUNTER, remainingHunterXp, Integer::sum);
 			}
+			// The plan leaves part of the Smithing gap to rewards this script earns later, so the player trains it here.
+			observeCheckpointSkillRequirement(Stop.DOV_START, Skill.SMITHING, 55);
 			int hunter = experience(Skill.HUNTER);
 			int smithing = experience(Skill.SMITHING);
 			bankRagBoneCombatFood(8);
@@ -8830,8 +8832,9 @@ class EarlyCapeReplayTest
 
 		private void investigateTheSleeperPlague()
 		{
+			// The lamps went to The Path of Glouphrie, which needs less XP than this quest. The player trains the rest.
+			observeCheckpointSkillRequirement(Stop.SIN_START, Skill.ATTACK, 50);
 			var gate = regionalPlan();
-			assertTrue(client.getRealSkillLevel(Skill.ATTACK) >= 50);
 			assertFalse(gate.skillGaps.stream().anyMatch(gap -> gap.getCheckpoint() == Stop.SIN_START && gap.getSkill() == Skill.ATTACK));
 			var fletching = gate.skillGaps.stream()
 				.filter(gap -> gap.getCheckpoint() == Stop.SIN_START && gap.getSkill() == Skill.FLETCHING).findFirst().orElseThrow();
@@ -8843,6 +8846,8 @@ class EarlyCapeReplayTest
 			assertTrue(gate.blocked.get(Stop.SIN_START).contains(SkillGap.xpNeeded(fletching.getXpAfterRewards())));
 			// Only an observed XP change clears the gate. This fixture leaves the training method to the player.
 			xp.put(Skill.FLETCHING, requiredXp);
+			// The route lists the quests that cover Crafting once no other level blocks this one.
+			observeCheckpointSkillRequirement(Stop.SIN_START, Skill.CRAFTING, 56);
 			takeKourendFerry(PISCARILIUS, VEOS_SARIM);
 			prepareForKroyAndTheTrek();
 			assertTrue(regionalRoute().hasDrakansMedallion());

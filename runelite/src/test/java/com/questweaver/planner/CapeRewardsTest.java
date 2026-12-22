@@ -390,6 +390,38 @@ class CapeRewardsTest
 		assertTrue(plan.getUpcoming().isEmpty());
 	}
 
+	@Test
+	void aRewardGoesToASkillThatCanTakeItTodayWhenThatCostsNothing()
+	{
+		// Devious Minds is next, but Smithing is a level too low for the tome. Herblore needs the XP just as much.
+		var xp = experience(80);
+		xp.put(Skill.SMITHING, Experience.getXpForLevel(59));
+		xp.put(Skill.HERBLORE, Experience.getXpForLevel(61));
+		var held = Map.of(QuestLampPlan.Reward.SIN_TOME, 1);
+		var tome = plan(xp, EnumSet.of(DEVIOUS_MINDS, SONG_OF_THE_ELVES), held, Set.of());
+		assertEquals(Map.of(Skill.HERBLORE, 1), tome.getReady().get(0).getSkills());
+		assertNull(tome.keepAdvice(QuestLampPlan.Reward.SIN_TOME));
+		// With nothing else to use it on, it waits.
+		assertEquals("Keep the Sins of the Father tome for Smithing. It needs level 60.",
+			plan(xp, EnumSet.of(DEVIOUS_MINDS), held, Set.of()).keepAdvice(QuestLampPlan.Reward.SIN_TOME));
+	}
+
+	@Test
+	void theRemainingDialogueChoicesArePlannedTogether()
+	{
+		// One choice leaves King's Ransom 13,000 XP short. The plan has to know that a second can finish the job.
+		var xp = experience(80);
+		xp.put(Skill.DEFENCE, Experience.getXpForLevel(65) - 43_000);
+		var plan = plan(xp, EnumSet.of(LEGENDS_QUEST, KINGS_RANSOM), Map.of(QuestLampPlan.Reward.LEGENDS, 4), Set.of());
+		var choice = plan.getReady().get(0);
+		assertEquals(Map.of(Skill.DEFENCE, 2), choice.getSkills());
+		assertEquals(4, choice.count());
+		assertEquals(0, needs(plan).get(Skill.DEFENCE).getTrainingXp());
+		// The dialogue still asks for one skill at a time.
+		assertEquals(1, plan.getRecommendations().size());
+		assertEquals(Skill.DEFENCE, plan.getRecommendations().get(0).getTarget().getSkill());
+	}
+
 	private static Map<Skill, CapeRewards.SkillNeed> needs(CapeRewards.Plan plan)
 	{
 		return plan.getNeeds().stream().collect(Collectors.toMap(CapeRewards.SkillNeed::getSkill, need -> need));

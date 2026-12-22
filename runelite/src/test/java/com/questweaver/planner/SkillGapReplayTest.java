@@ -96,7 +96,9 @@ class SkillGapReplayTest
 		assertTrue(game.observe().getLampRecommendations().isEmpty());
 
 		when(game.client.getVarpValue(progress)).thenReturn(50);
-		var choices = game.observe().getLampRecommendations();
+		var trip = game.observe();
+		assertEquals(4, trip.getRewards().getReady().get(0).count());
+		var choices = trip.getLampRecommendations();
 		assertEquals(1, choices.size());
 		assertEquals(QuestLampPlan.Reward.LEGENDS, choices.get(0).getReward());
 		assertEquals(Skill.MAGIC, choices.get(0).getTarget().getSkill());
@@ -107,6 +109,9 @@ class SkillGapReplayTest
 		assertEquals(12_000, game.observe().getLampRecommendations().get(0).getRemainingXp());
 		game.xp.merge(Skill.MAGIC, 30_000, Integer::sum);
 		assertEquals(0, game.observe().getLampRecommendations().get(0).getRemainingXp());
+		assertEquals(3, game.observe().getRewards().getReady().get(0).count());
+		when(game.client.getVarpValue(progress)).thenReturn(65);
+		assertEquals(1, game.observe().getRewards().getReady().get(0).count());
 		when(game.client.getVarpValue(progress)).thenReturn(70);
 		assertTrue(game.observe().getLampRecommendations().isEmpty());
 	}

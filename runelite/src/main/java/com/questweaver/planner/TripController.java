@@ -1440,8 +1440,11 @@ public final class TripController
 		skillGatePending = current == null && phase == Phase.BLOCKED && !skillGaps.isEmpty() && !conflict;
 		inGameAdvice = conflict ? List.of() : prepareInGameAdvice(phase, notice, current, pack, transport);
 		var currentLamp = current != null && phase == Phase.GUIDING && transport == null
-			? lamps.stream().filter(lamp -> lamp.getReward().checkpoint == current
-				|| current == Stop.TC_LAMP && lamp.getReward() == QuestLampPlan.Reward.ANTIQUE).findFirst().orElse(null) : null;
+			? lamps.stream().filter(lamp -> usedAt(current, lamp.getReward())).findFirst().orElse(null) : null;
+		// The route stops to use every held reward. Say so when this one is worth more later.
+		var keepLamp = current != null && rewards != null && transport == null && currentLamp == null
+			? held.keySet().stream().filter(reward -> usedAt(current, reward)).map(rewards::keepAdvice)
+				.filter(Objects::nonNull).findFirst().orElse(null) : null;
 		// Interrupt the skill gate message only for a reward that a quest needs.
 		var gateLamp = !skillGatePending ? null : lamps.stream()
 			.filter(lamp -> lamp.getTarget().getCheckpoint() != null).findFirst().orElse(null);
@@ -1455,7 +1458,8 @@ public final class TripController
 		}
 		CurrentAction action = current == null ? null : transport != null
 			? new CurrentAction(current.quest, transport.instruction, transport.location) : currentLamp != null
-				? new CurrentAction(current.quest, currentLamp.instruction(), current.location) : currentAction(current);
+				? new CurrentAction(current.quest, currentLamp.instruction(), current.location) : keepLamp != null
+					? new CurrentAction(current.quest, keepLamp + " Skip this stop for now.", current.location) : currentAction(current);
 		var route = TripPresentation.route(chains, stops, preferences.skipped, gated);
 		Packing packing = current == null ? null : new Packing(pack, bankState, bankOpen, slots, equipped);
 		var snapshot = new TripPresentation(profile, phase, notice, action, route, packing, rewards,
@@ -1485,6 +1489,11 @@ public final class TripController
 			}
 		}
 		return new CurrentAction(current.quest, instruction, location);
+	}
+
+	private static boolean usedAt(Stop stop, QuestLampPlan.Reward reward)
+	{
+		return reward.checkpoint == stop || stop == Stop.TC_LAMP && reward == QuestLampPlan.Reward.ANTIQUE;
 	}
 
 	private CapeRewards.Plan capeRewards(Map<QuestLampPlan.Reward, Integer> held, RegionalRoute regional)
@@ -1549,15 +1558,14 @@ public final class TripController
 						&& QuestHelperQuest.SHADOW_OF_THE_STORM.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
 					break;
 				case ISLES:
-					// Present one choice at a time so the next one uses the XP observed after the first.
 					int islesStage = client.getVarbitValue(VarbitID.FRIS_QUEST);
 					count = members && islesStage >= 330 && islesStage <= 332
-						&& QuestHelperQuest.THE_FREMENNIK_ISLES.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
+						&& QuestHelperQuest.THE_FREMENNIK_ISLES.getState(client) == QuestState.IN_PROGRESS ? Math.max(1, 332 - islesStage) : 0;
 					break;
 				case TOURIST:
 					int touristStage = client.getVarpValue(QuestVarPlayer.QUEST_THE_TOURIST_TRAP.getId());
 					count = members && touristStage >= 27 && touristStage <= 29
-						&& QuestHelperQuest.THE_TOURIST_TRAP.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
+						&& QuestHelperQuest.THE_TOURIST_TRAP.getState(client) == QuestState.IN_PROGRESS ? Math.max(1, 29 - touristStage) : 0;
 					break;
 				case GRAVEYARD:
 					count = regional != null && regional.graveyard != null ? regional.graveyard.carriedLamps : 0;
@@ -1566,10 +1574,10 @@ public final class TripController
 					count = members ? HallowvaleProgress.chaptersIn(supplies) : 0;
 					break;
 				case LEGENDS:
-					// Read the next choice from Radimus's dialogue progress after each observed award.
+					// Radimus moves on five stages after each of the four choices.
 					int legendsStage = client.getVarpValue(QuestVarPlayer.QUEST_LEGENDS_QUEST.getId());
 					count = members && legendsStage >= 50 && legendsStage <= 65
-						&& QuestHelperQuest.LEGENDS_QUEST.getState(client) == QuestState.IN_PROGRESS ? 1 : 0;
+						&& QuestHelperQuest.LEGENDS_QUEST.getState(client) == QuestState.IN_PROGRESS ? (74 - legendsStage) / 5 : 0;
 					break;
 				case KINGDOM:
 					// Fullore can hand out a second lamp using the former miniquest's separate item ID.

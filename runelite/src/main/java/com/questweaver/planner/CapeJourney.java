@@ -115,7 +115,8 @@ final class CapeJourney
 	private Journey journey;
 
 	CapeJourney(Map<Skill, Integer> experience, Set<QuestHelperQuest> unfinished, int questPoints,
-		Map<QuestLampPlan.Reward, Integer> held, Set<Skill> usable, Set<Skill> preferred, boolean handFirst)
+		Map<QuestLampPlan.Reward, Integer> held, Set<Skill> usable, Set<Skill> preferred,
+		boolean useToday, boolean handFirst)
 	{
 		this.handFirst = handFirst;
 		for (Skill skill : Skill.values()) if (skill != OVERALL) start.put(skill, experience.getOrDefault(skill, 0));
@@ -131,7 +132,7 @@ final class CapeJourney
 			});
 		held.forEach((reward, count) -> {
 			for (int i = 0; i < Math.min(count, reward.maximumCount); i++)
-				earn(new Reward(reward, null, reward.xp, reward.minimumLevel, allowed(reward.allowedSkills, usable)));
+				earn(new Reward(reward, null, reward.xp, reward.minimumLevel, skillsFor(reward, useToday)));
 		});
 		// The dialogue already offers this reward, so do not count it again when the quest ends.
 		claiming = held.keySet().stream().filter(reward -> reward.itemId < 0 && reward.checkpoint != null)
@@ -165,6 +166,14 @@ final class CapeJourney
 		allowed.remove(OVERALL);
 		if (!skills.isEmpty()) allowed.retainAll(skills);
 		return allowed;
+	}
+
+	/** The skills a held reward may go to. With {@code useToday}, skills that are too low for it only count when no other will do. */
+	private Set<Skill> skillsFor(QuestLampPlan.Reward reward, boolean useToday)
+	{
+		var skills = allowed(reward.allowedSkills, usable);
+		var today = skills.stream().filter(skill -> usableNow(skill, reward.minimumLevel)).collect(Collectors.toSet());
+		return useToday && !today.isEmpty() ? today : skills;
 	}
 
 	private void earn(Reward reward)
@@ -547,8 +556,13 @@ final class CapeJourney
 	/** Whether a held reward can go to its skill today. The plan may count on quests or training that come first. */
 	private boolean usableNow(Reward reward)
 	{
-		return usable.contains(reward.skill) && !lockedAtStart.contains(UNLOCKED_BY.get(reward.skill))
-			&& Experience.getLevelForXp(start.get(reward.skill)) >= reward.minimumLevel;
+		return usableNow(reward.skill, reward.minimumLevel);
+	}
+
+	private boolean usableNow(Skill skill, int minimumLevel)
+	{
+		return usable.contains(skill) && !lockedAtStart.contains(UNLOCKED_BY.get(skill))
+			&& Experience.getLevelForXp(start.get(skill)) >= minimumLevel;
 	}
 
 	private List<Choice> readyChoices()
@@ -590,8 +604,11 @@ final class CapeJourney
 
 	private List<QuestLampPlan.Recommendation> recommendations()
 	{
+		// A dialogue offers one choice at a time, so the next one can use the XP observed after the first.
+		var dialogues = EnumSet.noneOf(QuestLampPlan.Reward.class);
 		return rewards.stream().filter(reward -> reward.held != null && reward.skill != null && usableNow(reward))
 			.sorted(Comparator.comparing((Reward reward) -> reward.held).thenComparingInt(reward -> reward.order))
+			.filter(reward -> reward.held.itemId >= 0 || dialogues.add(reward.held))
 			.map(reward -> {
 				var target = reward.target != null ? reward.target
 					: new SkillGap(null, reward.skill, Experience.getLevelForXp(start.get(reward.skill)), 0);

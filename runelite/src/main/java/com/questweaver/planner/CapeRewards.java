@@ -409,6 +409,20 @@ final class CapeRewards
 		List<QuestLampPlan.Recommendation> recommendations;
 		Journey journey;
 
+		/** What to wait for when no copy of this held reward should be used yet. Otherwise null. */
+		String keepAdvice(QuestLampPlan.Reward reward)
+		{
+			return ready.stream().filter(choice -> choice.name.equals(reward.title()) && choice.skills.isEmpty() && choice.spare.isEmpty())
+				.flatMap(choice -> choice.keep.keySet().stream()).findFirst()
+				.map(skill -> "Keep the " + reward.name + " for " + skill.getName() + (reward.minimumLevel > 1
+					? ". It needs level " + reward.minimumLevel + "." : " until you unlock it.")).orElse(null);
+		}
+
+		private boolean costsNoMoreThan(Plan other)
+		{
+			return trainingXp() <= other.trainingXp() && journey.questPoints >= other.journey.questPoints;
+		}
+
 		private long trainingXp()
 		{
 			return needs.stream().mapToLong(SkillNeed::getTrainingXp).sum();
@@ -423,10 +437,18 @@ final class CapeRewards
 	static Plan plan(Map<Skill, Integer> experience, Set<QuestHelperQuest> unfinished, int questPoints,
 		Map<QuestLampPlan.Reward, Integer> held, Set<Skill> usable, Set<Skill> preferred)
 	{
-		var plan = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, false).plan();
+		var plan = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, false, false).plan();
+		boolean useToday = plan.ready.stream().anyMatch(choice -> !choice.keep.isEmpty());
+		if (useToday)
+		{
+			// Another needed skill may take the reward now, instead of keeping it until the next quest's skill is high enough.
+			var today = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, true, false).plan();
+			useToday = today.costsNoMoreThan(plan);
+			if (useToday) plan = today;
+		}
 		if (plan.ready.stream().allMatch(choice -> choice.spare.isEmpty())) return plan;
 		// A reward in hand should not go spare while a later one opens a quest. Swap them if that costs the player nothing.
-		var handFirst = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, true).plan();
-		return handFirst.trainingXp() <= plan.trainingXp() && handFirst.journey.questPoints >= plan.journey.questPoints ? handFirst : plan;
+		var handFirst = new CapeJourney(experience, unfinished, questPoints, held, usable, preferred, useToday, true).plan();
+		return handFirst.costsNoMoreThan(plan) ? handFirst : plan;
 	}
 }
