@@ -56,6 +56,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.awt.event.AWTEventListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.awt.event.MouseAdapter;
@@ -95,6 +96,9 @@ public class QuestHelperPanel extends PluginPanel
 	private final Map<String, Integer> scrollPositions = new HashMap<>();
 	private final Map<String, JToggleButton> navigation = new LinkedHashMap<>();
 	private int navigationRevision;
+	private final javax.swing.Timer rewardPulse = new javax.swing.Timer(60, event -> paintRewardPulse());
+	private long rewardPulseStart;
+	private final AWTEventListener rewardActivity = this::noticeRewardActivity;
 	private String returnFromSettings = VIEW_TRIP;
 
 	private final class SidebarViewport extends JPanel implements Scrollable
@@ -161,7 +165,7 @@ public class QuestHelperPanel extends PluginPanel
 	{
 		tripPanel = trip;
 		trip.mountGuide(questOverviewPanel);
-		trip.linkRewards(() -> showView(VIEW_REWARDS));
+		trip.onRewardAlert(this::pulseRewards);
 		questCatalogue.add(trip.priorityView(), BorderLayout.CENTER);
 		viewportContent.add(trip, VIEW_TRIP);
 		viewportContent.add(trip.rewardsView(), VIEW_REWARDS);
@@ -573,14 +577,61 @@ public class QuestHelperPanel extends PluginPanel
 		JToggleButton tab = new JToggleButton(name);
 		JusticiarTheme.button(tab);
 		tab.setToolTipText(VIEW_TRIP.equals(view) ? "See the current trip, packing and itinerary."
-			: VIEW_REWARDS.equals(view) ? "See projected quest XP, skill targets and lamp options."
+			: VIEW_REWARDS.equals(view) ? "See where to use quest XP and which skills the quest cape still needs."
 			: "Browse quests or return to the active guide.");
 		tab.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(JusticiarTheme.STEEL),
 			new EmptyBorder(4, 2, 4, 2)));
-		tab.addActionListener(event -> showView(VIEW_QUEST_LIST.equals(view)
-			&& questOverviewPanel.getParent() == focusedGuide ? VIEW_GUIDE : view));
+		tab.addActionListener(event -> {
+			if (VIEW_REWARDS.equals(view)) tripPanel.acknowledgeRewards();
+			showView(VIEW_QUEST_LIST.equals(view) && questOverviewPanel.getParent() == focusedGuide ? VIEW_GUIDE : view);
+		});
 		navigation.put(view, tab);
 		tabs.add(tab);
+	}
+
+	private void pulseRewards(boolean unseen)
+	{
+		if (unseen == rewardPulse.isRunning()) return;
+		if (unseen)
+		{
+			rewardPulseStart = System.nanoTime();
+			rewardPulse.start();
+			// Child controls consume their own clicks, so watch the whole view until the player responds.
+			Toolkit.getDefaultToolkit().addAWTEventListener(rewardActivity,
+				AWTEvent.MOUSE_EVENT_MASK | AWTEvent.MOUSE_WHEEL_EVENT_MASK);
+		}
+		else
+		{
+			rewardPulse.stop();
+			Toolkit.getDefaultToolkit().removeAWTEventListener(rewardActivity);
+			paintRewardsTab(0);
+		}
+	}
+
+	private void paintRewardPulse()
+	{
+		double seconds = (System.nanoTime() - rewardPulseStart) / 1e9;
+		paintRewardsTab(0.25 * (1 - Math.cos(seconds * Math.PI)));
+	}
+
+	private void paintRewardsTab(double glow)
+	{
+		JToggleButton tab = navigation.get(VIEW_REWARDS);
+		Color base = tab.isSelected() ? JusticiarTheme.SELECTED : JusticiarTheme.HEADER;
+		Color gold = JusticiarTheme.GOLD;
+		tab.setBackground(new Color((int) (base.getRed() + (gold.getRed() - base.getRed()) * glow),
+			(int) (base.getGreen() + (gold.getGreen() - base.getGreen()) * glow),
+			(int) (base.getBlue() + (gold.getBlue() - base.getBlue()) * glow)));
+	}
+
+	private void noticeRewardActivity(AWTEvent event)
+	{
+		if ((event.getID() == MouseEvent.MOUSE_PRESSED || event.getID() == MouseEvent.MOUSE_WHEEL)
+			&& VIEW_REWARDS.equals(activeView) && event.getSource() instanceof Component
+			&& SwingUtilities.isDescendingFrom((Component) event.getSource(), scrollableContainer))
+		{
+			tripPanel.acknowledgeRewards();
+		}
 	}
 
 	private static void addLink(JPopupMenu menu, String text, String url)

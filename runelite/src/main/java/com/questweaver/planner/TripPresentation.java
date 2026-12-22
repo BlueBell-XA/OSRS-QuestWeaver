@@ -29,12 +29,11 @@ class TripPresentation
 	CurrentAction current;
 	List<RouteStop> route;
 	Packing packing;
-	SlayerForecast.Forecast forecast;
+	/** Null until the character, inventory and route are known. */
+	CapeRewards.Plan rewards;
 	boolean active;
 	boolean canRestore;
 	boolean needsConfirmation;
-	boolean slayerLamp;
-	boolean kourendSlayerLamps;
 	boolean saveFailed;
 	List<QuestLampPlan.Recommendation> lampRecommendations;
 	QuestPointProgress questPoints;
@@ -48,17 +47,16 @@ class TripPresentation
 	}
 
 	TripPresentation(String profile, Phase phase, String notice, CurrentAction current, List<RouteStop> route,
-		Packing packing, SlayerForecast.Forecast forecast, boolean active, boolean canRestore, boolean needsConfirmation,
-		boolean slayerLamp, boolean kourendSlayerLamps, boolean saveFailed)
+		Packing packing, CapeRewards.Plan rewards, boolean active, boolean canRestore, boolean needsConfirmation, boolean saveFailed)
 	{
-		this(profile, phase, notice, current, route, packing, forecast, active, canRestore, needsConfirmation,
-			slayerLamp, kourendSlayerLamps, saveFailed, List.of(), null, Set.of());
+		this(profile, phase, notice, current, route, packing, rewards, active, canRestore, needsConfirmation,
+			saveFailed, List.of(), null, Set.of());
 	}
 
 	static TripPresentation disconnected(String message)
 	{
 		return new TripPresentation(null, Phase.DISCONNECTED, message, null, List.of(), null, null,
-			false, false, false, false, false, false);
+			false, false, false, false);
 	}
 
 	static List<RouteStop> route(List<List<Stop>> chains, List<Stop> remaining, Set<Stop> skipped)

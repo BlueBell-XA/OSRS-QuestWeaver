@@ -13,8 +13,6 @@ final class TripPreferences
 	boolean active = true;
 	final TreeSet<Stop> skipped = new TreeSet<Stop>();
 	int cookDeliveries;
-	boolean useSlayerLamp;
-	boolean useKourendSlayerLamps;
 	Set<Skill> preferredRewardSkills = Set.of();
 
 	static TripPreferences read(String stored)
@@ -56,9 +54,8 @@ final class TripPreferences
 				}
 			}
 		}
+		// Older versions stored two Slayer lamp choices in the other flags. Starred skills replace them.
 		preferences.active = (flags & 1) != 0;
-		preferences.useSlayerLamp = (flags & 2) != 0;
-		preferences.useKourendSlayerLamps = (flags & 4) != 0;
 		preferences.cookDeliveries = deliveries;
 		if (fields.length == 2)
 		{
@@ -75,7 +72,7 @@ final class TripPreferences
 
 	String encode()
 	{
-		String flags = Integer.toString((active ? 1 : 0) | (useSlayerLamp ? 2 : 0) | (useKourendSlayerLamps ? 4 : 0));
+		String flags = active ? "1" : "0";
 		String names = skipped.isEmpty() ? "0" : ":" + skipped.stream().map(Stop::name).collect(Collectors.joining(",")) + ":";
 		String preferred = preferredRewardSkills.isEmpty() ? "" : "|" + preferredRewardSkills.stream().sorted()
 			.map(Skill::name).collect(Collectors.joining(","));

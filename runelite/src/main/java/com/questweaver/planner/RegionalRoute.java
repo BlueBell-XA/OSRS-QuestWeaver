@@ -2498,6 +2498,12 @@ final class RegionalRoute
 		return states.get(quest) == FINISHED;
 	}
 
+	/** The state read for this route, or null when the route does not cover the quest. */
+	QuestState observedState(QuestHelperQuest quest)
+	{
+		return states.get(quest);
+	}
+
 	boolean needsDesertPass(Stop stop)
 	{
 		WorldPoint target = stop.quest == THE_GOLEM || stop.quest == SHADOW_OF_THE_STORM

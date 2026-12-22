@@ -6,11 +6,16 @@ import com.questhelper.questinfo.QuestHelperQuest;
 import com.questweaver.planner.TripPresentation.*;
 import java.awt.*;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
@@ -23,6 +28,7 @@ import net.runelite.client.game.SpriteManager;
 public final class TripPanel extends JPanel
 {
 	private static final int ROUTE_PAGE_SIZE = 20;
+	private static final int SKILLS_SHOWN = 6;
 	private final Sprites sprites = new Sprites();
 	private final JPanel ribbon = column();
 	private final JPanel hero = column();
@@ -34,35 +40,36 @@ public final class TripPanel extends JPanel
 	private final JLabel routePageCount = label("", MUTED, false);
 	private final SpinnerNumberModel routePage = new SpinnerNumberModel(1, 1, 1, 1);
 	private final JPanel pack = column();
-	private final JPanel forecast = column();
 	private final JPanel priority = column();
 	private final JPanel guideBody = surface(new BorderLayout());
-	private final JPanel summary = column();
 	private final JPanel story = column();
 	private final JPanel rewards = column();
-	private final JPanel lampChoices = paddedColumn();
-	private final JPanel otherSkillRequirements = column();
-	private final JPanel prerequisites = paddedColumn();
+	private final JPanel rewardMessage = column();
+	private final JPanel readyRewards = column();
+	private final JPanel neededSkills = column();
+	private final JPanel moreSkills = column();
+	private final JPanel coveredSkills = column();
+	private final JPanel upcomingRewards = paddedColumn();
 	private final JPanel actions = column();
 	private final JButton toggle = button("Continue");
 	private final JButton skip = button("Skip stop");
 	private final JButton reset = button("Restore skipped");
 	private final JButton confirm = button("Confirm Cook's list");
-	private final JCheckBox lamp = new JCheckBox("X Marks lamp → Slayer");
-	private final JCheckBox kourendLamps = new JCheckBox("Kourend lamps → Slayer");
-	private final JButton rewardPriority = button("XP priority · Automatic");
-	private final JButton rewardLink = button("View XP forecast  ›");
 	private final Disclosure guide = new Disclosure("Detailed quest guide", guideBody);
 	private final JComponent packingCard = section("Pack for this trip", pack);
 	private final Disclosure routeCard = new Disclosure("Trip route", route);
-	private final Disclosure lampCard = new Disclosure("Lamp choices", lampChoices);
-	private final Disclosure otherSkillsCard = new Disclosure("Other skill requirements", otherSkillRequirements);
-	private final Disclosure prerequisitesCard = new Disclosure("Quest prerequisites", prerequisites);
+	private final Disclosure moreSkillsCard = new Disclosure("More skills", moreSkills);
+	private final Disclosure coveredCard = new Disclosure("Covered by quest rewards", coveredSkills);
+	private final Disclosure upcomingCard = new Disclosure("Rewards still to come", upcomingRewards);
 	private final EnumSet<Skill> expandedSources = EnumSet.noneOf(Skill.class);
 	private final TripController controller;
 	private TripPresentation model;
 	private TripPresentation displayed;
 	private boolean settingRoutePage;
+	private String rewardProfile;
+	private Map<String, Integer> knownRewards;
+	private boolean unseenReward;
+	private Consumer<Boolean> rewardAlert = unseen -> {};
 
 	public TripPanel(TripController controller)
 	{
@@ -84,7 +91,6 @@ public final class TripPanel extends JPanel
 		skip.setToolTipText("Skip this stop and plan around it.");
 		reset.setToolTipText("Include previously skipped stops in the trip again.");
 		confirm.setToolTipText("Record the ingredients the Cook says you already delivered.");
-		rewardLink.setToolTipText("See which quest rewards contribute to your skill targets.");
 		guide.describe("Show or hide the current quest's requirements, rewards and steps.");
 		routeCard.describe("Show or hide the itinerary. Long routes are shown in pages.");
 		toggle.addActionListener(e -> controller.toggle(model.getProfile()));
@@ -95,26 +101,16 @@ public final class TripPanel extends JPanel
 			confirmCookList(value -> controller.confirmCook(promptedProfile, value));
 		});
 
-		lamp.setOpaque(false);
-		lamp.setForeground(TEXT);
-		lamp.setToolTipText("Allocate the X Marks the Spot lamp to Slayer in this character's forecast.");
-		lamp.addActionListener(e -> controller.useLamp(model.getProfile(), lamp.isSelected()));
 		rewards.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
-		kourendLamps.setOpaque(false);
-		kourendLamps.setForeground(TEXT);
-		kourendLamps.setToolTipText("Include eligible Client of Kourend lamps in this character's Slayer forecast.");
-		kourendLamps.addActionListener(e -> controller.useKourendLamps(model.getProfile(), kourendLamps.isSelected()));
-		rewardPriority.setToolTipText("Choose which skill gaps to prioritise when assigning eligible quest XP.");
-		rewardPriority.addActionListener(e -> chooseRewardPriorities(controller));
-		addRow(rewards, forecast);
-		gap(rewards);
-		addRow(rewards, rewardPriority);
-		gap(rewards);
-		addRow(rewards, lampCard);
-		gap(rewards);
-		addRow(rewards, prerequisitesCard);
-		gap(rewards);
-		addRow(rewards, otherSkillsCard);
+		moreSkillsCard.describe("Show or hide the skills with less XP left to train.");
+		coveredCard.describe("Show or hide skills that your remaining quest rewards already cover.");
+		upcomingCard.describe("Show or hide where to put choose-a-skill rewards from unfinished quests.");
+		addRow(rewards, rewardMessage);
+		addRow(rewards, readyRewards);
+		addRow(rewards, neededSkills);
+		addRow(rewards, moreSkillsCard);
+		addRow(rewards, coveredCard);
+		addRow(rewards, upcomingCard);
 
 		JSpinner routePageField = new JSpinner(routePage);
 		JSpinner.NumberEditor pageEditor = new JSpinner.NumberEditor(routePageField, "0");
@@ -152,9 +148,16 @@ public final class TripPanel extends JPanel
 		return priority;
 	}
 
-	public void linkRewards(Runnable open)
+	/** Reports whether the player has a new reward to assign that they have not looked at yet. */
+	public void onRewardAlert(Consumer<Boolean> listener)
 	{
-		rewardLink.addActionListener(e -> open.run());
+		rewardAlert = listener;
+	}
+
+	public void acknowledgeRewards()
+	{
+		unseenReward = false;
+		rewardAlert.accept(false);
 	}
 
 	public void mountGuide(JComponent details)
@@ -190,6 +193,7 @@ public final class TripPanel extends JPanel
 			return;
 		}
 		model = next;
+		noticeNewRewards(next);
 		TripPresentation previous = displayed;
 		// Keep the previous itinerary mounted while a new search runs. Emptying the view
 		// temporarily would let Swing clamp the scroll position to the top.
@@ -209,9 +213,9 @@ public final class TripPanel extends JPanel
 		{
 			routeCard.setExpanded(false);
 			routePage.setValue(1);
-			lampCard.setExpanded(false);
-			otherSkillsCard.setExpanded(false);
-			prerequisitesCard.setExpanded(false);
+			moreSkillsCard.setExpanded(false);
+			coveredCard.setExpanded(false);
+			upcomingCard.setExpanded(false);
 			expandedSources.clear();
 		}
 		boolean live = next.getProfile() != null;
@@ -236,13 +240,12 @@ public final class TripPanel extends JPanel
 		{
 			updatePacking(next.getPacking());
 		}
-		if (first || !Objects.equals(previous.getForecast(), next.getForecast())
-			|| !previous.getLampRecommendations().equals(next.getLampRecommendations())
-			|| !Objects.equals(previous.getProfile(), next.getProfile()))
+		if (first || !Objects.equals(previous.getRewards(), next.getRewards())
+			|| next.getRewards() == null || !Objects.equals(previous.getProfile(), next.getProfile()))
 		{
 			updateRewards(next);
 		}
-		if (first || !previous.getRoute().equals(next.getRoute()) || !Objects.equals(previous.getForecast(), next.getForecast())
+		if (first || !previous.getRoute().equals(next.getRoute()) || !Objects.equals(previous.getRewards(), next.getRewards())
 			|| !Objects.equals(previous.getProfile(), next.getProfile()))
 		{
 			updatePriority(next);
@@ -264,8 +267,6 @@ public final class TripPanel extends JPanel
 			gap(story);
 			addRow(story, guide);
 			gap(story);
-			addRow(story, summary);
-			gap(story);
 			addRow(story, routeCard);
 		}
 		else if (bankFirst != oldBankFirst)
@@ -284,16 +285,6 @@ public final class TripPanel extends JPanel
 		toggle.setToolTipText(next.isActive() ? "Pause trip guidance so you can play freely." : "Resume trip guidance from your current progress.");
 		reset.setVisible(next.isCanRestore());
 		confirm.setVisible(next.isNeedsConfirmation());
-		lamp.setVisible(live && !tutorial);
-		lampCard.setVisible(live && !tutorial);
-		lamp.setSelected(next.isSlayerLamp());
-		kourendLamps.setVisible(live && !tutorial);
-		kourendLamps.setSelected(next.isKourendSlayerLamps());
-		rewardPriority.setVisible(live && !tutorial);
-		int preferredSkills = next.getPreferredRewardSkills().size();
-		rewardPriority.setText(preferredSkills == 0 ? "XP priority · Automatic"
-			: "XP priority · " + preferredSkills + (preferredSkills == 1 ? " skill" : " skills"));
-		summary.setVisible(next.getForecast() != null || !next.getLampRecommendations().isEmpty());
 		revalidate();
 		repaint();
 	}
@@ -525,88 +516,172 @@ public final class TripPanel extends JPanel
 		return row;
 	}
 
+	private void noticeNewRewards(TripPresentation trip)
+	{
+		var plan = trip.getRewards();
+		if (plan != null)
+		{
+			var held = new HashMap<String, Integer>();
+			plan.getReady().forEach(choice -> held.merge(choice.getName(), choice.count(), Integer::sum));
+			// Rewards already held at sign-in are not news.
+			if (!Objects.equals(rewardProfile, trip.getProfile())) unseenReward = false;
+			else if (held.entrySet().stream().anyMatch(entry -> entry.getValue() > knownRewards.getOrDefault(entry.getKey(), 0)))
+				unseenReward = true;
+			if (held.isEmpty()) unseenReward = false;
+			rewardProfile = trip.getProfile();
+			knownRewards = held;
+		}
+		rewardAlert.accept(unseenReward && Objects.equals(rewardProfile, trip.getProfile()));
+	}
+
 	private void updateRewards(TripPresentation trip)
 	{
-		forecast.removeAll();
-		summary.removeAll();
-		lampChoices.removeAll();
-		otherSkillRequirements.removeAll();
-		prerequisites.removeAll();
-		otherSkillsCard.setVisible(false);
-		prerequisitesCard.setVisible(false);
-		var lamps = trip.getLampRecommendations();
-		if (!lamps.isEmpty())
-		{
-			for (var lamp : lamps)
-			{
-				addRow(lampChoices, prose(lamp.instruction()));
-				addRow(lampChoices, prose(lamp.outcome()));
-				gap(lampChoices);
-			}
-			JPanel glance = paddedColumn();
-			addRow(glance, prose(lamps.get(0).instruction()));
-			addRow(glance, rewardLink);
-			addRow(summary, section("Quest XP choice available", glance));
-		}
-		addRow(lampChoices, lamp);
-		addRow(lampChoices, kourendLamps);
-		var plan = trip.getForecast();
+		var plan = trip.getRewards();
+		for (JPanel section : List.of(rewardMessage, readyRewards, neededSkills, moreSkills, coveredSkills, upcomingRewards))
+			section.removeAll();
+		moreSkillsCard.setVisible(false);
+		coveredCard.setVisible(false);
+		upcomingCard.setVisible(false);
 		if (plan == null)
 		{
-			addRow(forecast, prose(trip.getProfile() == null ? "Sign in to see your quest XP forecast."
-				: "The Path of Glouphrie is complete."));
+			addRow(rewardMessage, prose(missingRewardsMessage(trip)));
 			return;
 		}
-		addRow(forecast, label("XP forecast", TEXT, true));
-		addRow(forecast, prose("The Path of Glouphrie", MUTED, label("", MUTED, false).getFont()));
-		gap(forecast);
 
-		JPanel glance = paddedColumn();
-		addRow(glance, prose(plan.trainingXp() == 0 ? "Projected XP reaches Slayer 56."
-			: String.format("Slayer 56 · %,d XP to train", plan.trainingXp())));
-		if (lamps.isEmpty()) addRow(glance, rewardLink);
-		addRow(summary, section("Quest XP forecast", glance));
+		if (!plan.getReady().isEmpty())
+		{
+			JPanel choices = paddedColumn();
+			plan.getReady().forEach(choice -> addChoice(choices, choice, true));
+			addRow(readyRewards, section("XP to assign now", choices));
+			gap(readyRewards);
+		}
 
-		plan.skills.stream().sorted(Comparator.comparingInt(gate -> gate.getSkill().ordinal())).forEachOrdered(gate -> {
-			JPanel body = paddedColumn();
-			JPanel hit = new JPanel(new BorderLayout(5, 0));
-			hit.setOpaque(false);
-			hit.add(new JLabel(sprites.skill(gate.getSkill())), BorderLayout.WEST);
-			hit.add(label(gate.getSkill().getName() + " " + gate.getLevel(), TEXT, true));
-			addRow(body, hit);
-			addRow(body, progress(gate.target(), gate.getConfirmed(), gate.getProjected() - gate.getConfirmed()));
-			addRow(body, xpLine("Confirmed XP", gate.getConfirmed(), BLUE));
-			addRow(body, xpLine("Projected quest XP", gate.getProjected() - gate.getConfirmed(), GOLD));
-			gap(body);
-			addRow(body, label(gate.trainingXp() == 0 ? "No training required"
-				: String.format("%,d XP left to train", gate.trainingXp()), gate.trainingXp() == 0 ? GREEN : TEXT, true));
-			if (!gate.getContributions().isEmpty())
-			{
-				JPanel entries = paddedColumn();
-				for (var source : gate.getContributions())
-				{
-					addRow(entries, prose(String.format("%s · +%,d XP%s", source.getQuest().getName(), source.getXp(),
-						source.isLamp() ? " (lamp)" : "")));
-				}
-				gap(body);
-				Disclosure sources = new Disclosure("Quest XP sources", entries);
-				sources.setExpanded(expandedSources.contains(gate.getSkill()));
-				sources.onToggle(() -> {
-					if (sources.isExpanded()) expandedSources.add(gate.getSkill());
-					else expandedSources.remove(gate.getSkill());
-				});
-				addRow(body, sources);
-			}
-			JPanel card = surface(new BorderLayout());
-			card.setBorder(new LineBorder(STEEL, 1, true));
-			card.add(body);
-			JPanel target = gate.getSkill() == Skill.SLAYER ? forecast : otherSkillRequirements;
-			addRow(target, card);
+		// Starred skills stay in view even when rewards cover them, so the player can see what the star did.
+		var covered = plan.getNeeds().stream().filter(need -> need.getTrainingXp() == 0
+			&& !plan.getPreferred().contains(need.getSkill())).collect(Collectors.toList());
+		var shown = plan.getNeeds().stream().filter(need -> !covered.contains(need)).collect(Collectors.toList());
+		addRow(neededSkills, label("Skills for the quest cape", TEXT, true));
+		addRow(neededSkills, prose(plan.getNeeds().isEmpty() ? "You have every skill level your remaining quests need."
+			: shown.isEmpty() ? "Your remaining quest rewards cover every skill level you need."
+			: "Star a skill to send reward XP there first.", MUTED, new Font(Font.DIALOG, Font.PLAIN, 11)));
+		gap(neededSkills);
+		for (int i = 0; i < shown.size(); i++)
+		{
+			JPanel target = i < SKILLS_SHOWN ? neededSkills : moreSkills;
+			addRow(target, skillCard(shown.get(i), plan.getPreferred()));
 			gap(target);
+		}
+		showGroup(moreSkillsCard, "More skills", shown.size() - SKILLS_SHOWN);
+		for (var need : covered)
+		{
+			addRow(coveredSkills, skillCard(need, plan.getPreferred()));
+			gap(coveredSkills);
+		}
+		showGroup(coveredCard, "Covered by rewards", covered.size());
+		plan.getUpcoming().forEach(choice -> addChoice(upcomingRewards, choice, false));
+		showGroup(upcomingCard, "Rewards to come", plan.getUpcoming().size());
+	}
+
+	private static void showGroup(Disclosure group, String title, int size)
+	{
+		group.setVisible(size > 0);
+		if (size > 0) group.setTitle(title + " · " + size);
+	}
+
+	private static String missingRewardsMessage(TripPresentation trip)
+	{
+		if (trip.getProfile() == null) return "Sign in to see where to use your quest XP.";
+		if (trip.getCurrent() != null && trip.getCurrent().getQuest() == QuestHelperQuest.LEARNING_THE_ROPES)
+			return "Reward advice starts when you reach the mainland.";
+		// Buying the cape, or owning it, means every quest is done.
+		if (trip.getPhase() == Phase.COMPLETE || trip.getCurrent() != null && trip.getCurrent().getQuest() == null)
+			return "All quests are complete. There are no more quest cape skills to plan for.";
+		return trip.getPhase() == Phase.BLOCKED && !trip.getNotice().isEmpty() ? trip.getNotice()
+			: "Working out which skills your remaining quests need.";
+	}
+
+	private void addChoice(JPanel target, CapeRewards.Choice choice, boolean ready)
+	{
+		if (target.getComponentCount() > 0) gap(target);
+		addRow(target, prose(choice.getName(), TEXT, new Font(Font.DIALOG, Font.BOLD, 12)));
+		choice.getSkills().forEach((skill, count) -> {
+			JPanel row = new JPanel(new BorderLayout(5, 0));
+			row.setOpaque(false);
+			row.add(new JLabel(sprites.skill(skill)), BorderLayout.WEST);
+			row.add(prose(amount(count, choice.getXp()) + " to " + skill.getName(), ready ? GOLD : MUTED,
+				label("", TEXT, false).getFont()));
+			addRow(target, row);
 		});
-		otherSkillsCard.setVisible(otherSkillRequirements.getComponentCount() > 0);
-		plan.prerequisites.forEach(quest -> addRow(prerequisites, prose(quest.getName())));
-		prerequisitesCard.setVisible(!plan.prerequisites.isEmpty());
+		if (choice.getUnassigned() == 0) return;
+		String advice = !choice.isKeep() ? "Your choice. No quest cape skill needs it."
+			: choice.getMinimumLevel() > 1 ? "Keep it until a skill you need reaches level " + choice.getMinimumLevel() + "."
+			: "Keep it until you unlock a skill that needs it.";
+		addRow(target, prose(amount(choice.getUnassigned(), choice.getXp()) + " · " + advice, MUTED,
+			new Font(Font.DIALOG, Font.PLAIN, 11)));
+	}
+
+	private static String amount(int count, int xp)
+	{
+		return (count > 1 ? count + " × " : "") + String.format(Locale.ENGLISH, "%,d XP", xp);
+	}
+
+	private JPanel skillCard(CapeRewards.SkillNeed need, Set<Skill> preferred)
+	{
+		Skill skill = need.getSkill();
+		var small = new Font(Font.DIALOG, Font.PLAIN, 11);
+		JPanel body = paddedColumn();
+		JPanel heading = new JPanel(new BorderLayout(5, 0));
+		heading.setOpaque(false);
+		heading.add(new JLabel(sprites.skill(skill)), BorderLayout.WEST);
+		heading.add(label(skill.getName() + " " + need.currentLevel() + " → " + need.getLevel(), TEXT, true));
+		heading.add(star(skill, preferred.contains(skill)), BorderLayout.EAST);
+		addRow(body, heading);
+		addRow(body, prose("For " + need.getQuest().getName(), MUTED, small));
+		addRow(body, progress(need.targetXp(), need.getXp(), need.questXp() + need.getChoiceXp()));
+		addRow(body, label(need.getTrainingXp() == 0 ? "No training needed"
+			: String.format(Locale.ENGLISH, "%,d XP left to train", need.getTrainingXp()),
+			need.getTrainingXp() == 0 ? GREEN : TEXT, true));
+		if (need.getMilestone() != null)
+		{
+			addRow(body, prose("Needed first: level " + need.getMilestone().getLevel() + " for "
+				+ need.getMilestone().getQuest().getName(), MUTED, small));
+		}
+		if (need.questXp() > 0 || need.getChoiceXp() > 0)
+		{
+			JPanel entries = paddedColumn();
+			for (var source : need.getSources()) addRow(entries, xpLine(source.getQuest().getName(), source.getXp(), MUTED));
+			if (need.getChoiceXp() > 0) addRow(entries, xpLine("Suggested reward choices", need.getChoiceXp(), GOLD));
+			gap(body);
+			Disclosure sources = new Disclosure("Reward XP", entries);
+			sources.describe("Show or hide the quest rewards counted for " + skill.getName() + ".");
+			sources.setExpanded(expandedSources.contains(skill));
+			sources.onToggle(() -> {
+				if (sources.isExpanded()) expandedSources.add(skill);
+				else expandedSources.remove(skill);
+			});
+			addRow(body, sources);
+		}
+		JPanel card = surface(new BorderLayout());
+		card.setBorder(new LineBorder(preferred.contains(skill) ? GOLD : STEEL, 1, true));
+		card.add(body);
+		return card;
+	}
+
+	private JToggleButton star(Skill skill, boolean selected)
+	{
+		var star = new JToggleButton(selected ? "★" : "☆", selected);
+		button(star);
+		star.setForeground(selected ? GOLD : MUTED);
+		star.setBorder(new EmptyBorder(1, 4, 1, 4));
+		String action = selected ? "Stop prioritising " + skill.getName() : "Prioritise " + skill.getName();
+		star.setToolTipText(action + " for lamps and other choose-a-skill rewards.");
+		star.getAccessibleContext().setAccessibleName(action);
+		star.addActionListener(event -> {
+			star.setText(star.isSelected() ? "★" : "☆");
+			star.setForeground(star.isSelected() ? GOLD : MUTED);
+			controller.starRewardSkill(model.getProfile(), skill, star.isSelected());
+		});
+		return star;
 	}
 
 	private static JPanel xpLine(String title, int value, Color colour)
@@ -628,10 +703,11 @@ public final class TripPanel extends JPanel
 		JPanel body = paddedColumn();
 		var routeStop = trip.getRoute().stream().filter(stop -> stop.getState() == RouteState.CURRENT).findFirst();
 		routeStop.ifPresent(stop -> addRow(body, prose("Trip · " + stop.getQuest().getName())));
-		var plan = trip.getForecast();
-		if (plan != null && !plan.order.isEmpty())
+		var plan = trip.getRewards();
+		if (plan != null)
 		{
-			addRow(body, prose("XP priority · " + plan.order.get(0).quest.getName()));
+			plan.getNeeds().stream().filter(need -> need.getTrainingXp() > 0).findFirst().ifPresent(need ->
+				addRow(body, prose("Skill to train · " + need.getSkill().getName() + " " + need.getLevel())));
 		}
 		if (body.getComponentCount() > 0)
 		{
@@ -699,32 +775,6 @@ public final class TripPanel extends JPanel
 				g.drawLine(3, center, 11, center);
 			}
 			g.dispose();
-		}
-	}
-
-	private void chooseRewardPriorities(TripController controller)
-	{
-		String profile = model.getProfile();
-		var selected = model.getPreferredRewardSkills();
-		var options = new EnumMap<Skill, JCheckBox>(Skill.class);
-		var grid = new JPanel(new GridLayout(0, 2, GAP, 0));
-		for (Skill skill : Skill.values())
-		{
-			if (skill == Skill.OVERALL) continue;
-			var checkbox = new JCheckBox(skill.getName(), selected.contains(skill));
-			options.put(skill, checkbox);
-			grid.add(checkbox);
-		}
-		Object[] fields = {"Choose skills to prioritise when a quest reward can help close a gap.",
-			"Leave all skills clear for automatic recommendations.", grid};
-		if (JOptionPane.showConfirmDialog(this, fields, "Quest XP priority", JOptionPane.OK_CANCEL_OPTION)
-			== JOptionPane.OK_OPTION)
-		{
-			var skills = EnumSet.noneOf(Skill.class);
-			options.forEach((skill, checkbox) -> {
-				if (checkbox.isSelected()) skills.add(skill);
-			});
-			controller.preferRewardSkills(profile, skills);
 		}
 	}
 
