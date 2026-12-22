@@ -57,20 +57,20 @@ import java.util.*;
 public class MyArmsBigAdventure extends BasicQuestHelper
 {
 	//Items Required
-	ItemRequirement goutLump, bucket, bucketHighlight, farmingManual, ugthanki3, rake, dibber, spade, hardyGout, superCompost,
-		rakeHighlight, dibberHighlight, hardyGoutHighlight, superCompostHighlight, spadeHighlight, plantCureHighlight,
+	ItemRequirement goutLump, bucket, bucketHighlight, farmingManual, ugthanki3, rake, dibber, spade, hardyGout,
+		rakeHighlight, dibberHighlight, hardyGoutHighlight, spadeHighlight,
 		supercompost7, cureOrCompost, rakeHead, rakeHandle, climbingBoots, superCompost8;
 
 	//Items Recommended
 	ItemRequirement food, prayerPotions, combatGear, gamesNecklace;
 
-	Requirement inStrongholdFloor1, inStrongholdFloor2, inPrison, onRoof, added3Dung, added7Comp, usedRake, givenCompost, givenHardy, givenDibber,
-		givenCure, hasRakeHeadAndHandle, rakeHeadNearby, babyNearby, giantNearby;
+	Requirement inStrongholdFloor1, inStrongholdFloor2, inPrison, onRoof, added3Dung, added7Comp, usedRake, givenHardy, givenDibber,
+		hasRakeHeadAndHandle, rakeHeadNearby, babyNearby, giantNearby;
 
 	DetailedQuestStep enterStronghold, goDownToChef, goUpToChef, talkToBurntmeat, talkToMyArm, useBucketOnPot, enterStrongholdWithLump, goDownToArmWithLump, goUpToArmWithLump, talkToArmWithLump,
 		enterStrongholdAfterLump, goDownAfterLump, goUpAfterLump, talkToArmAfterLump, goUpFromF1ToMyArm, goUpToMyArm, talkToMyArmUpstairs, readBook, talkToMyArmAfterReading, useUgthankiDung,
 		useCompost, talkToMyArmAfterFertilising, talkToBarnaby, talkToMyArmAtTai, talkToMurcaily, talkToMyArmAfterMurcaily, enterStrongholdForFight, goUpToRoofForFight, talkToMyArmForFight, giveRake,
-		goUpFromF1ForFight, goUpFromPrisonForFight, giveSupercompost, giveHardyGout, giveDibber, giveCure, talkAfterBoat, pickUpRakeHead, repairRake, talkToMyArmAfterBaby,
+		goUpFromF1ForFight, goUpFromPrisonForFight, giveHardyGout, giveDibber, giveCure, talkAfterBoat, pickUpRakeHead, repairRake, talkToMyArmAfterBaby,
 		talkToMyArmAfterGrow, killBabyRoc, killGiantRoc, giveSpade, goDownFromMyArmToBurntmeat, goDownToBurntmeat, talkToBurntmeatAgain, goUpToMyArmFinish, talkToMyArmAfterHarvest,
 		goUpFromBurntmeatFinish, talkToMyArmFinish, enterStrongholdFinish;
 
@@ -112,12 +112,7 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 
 		steps.put(60, getGout);
 
-		ConditionalStep talkAfterLump = new ConditionalStep(this, enterStrongholdAfterLump);
-		talkAfterLump.addStep(new Conditions(inStrongholdFloor1), talkToArmWithLump);
-		talkAfterLump.addStep(new Conditions(inStrongholdFloor2), goDownToArmWithLump);
-		talkAfterLump.addStep(new Conditions(inPrison), goUpAfterLump);
-
-		steps.put(70, talkAfterLump);
+		steps.put(70, getGout);
 
 		ConditionalStep talkToArmOnRoofSteps = new ConditionalStep(this, enterStrongholdAfterLump);
 		talkToArmOnRoofSteps.addStep(new Conditions(onRoof), talkToMyArmUpstairs);
@@ -127,7 +122,9 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 
 		steps.put(80, talkToArmOnRoofSteps);
 
-		steps.put(90, readBook);
+		ConditionalStep fetchOrReadBook = new ConditionalStep(this, talkToArmOnRoofSteps);
+		fetchOrReadBook.addStep(farmingManual.alsoCheckBank(), readBook);
+		steps.put(90, fetchOrReadBook);
 
 		ConditionalStep readBookForArm = new ConditionalStep(this, enterStrongholdAfterLump);
 		readBookForArm.addStep(new Conditions(onRoof), talkToMyArmAfterReading);
@@ -140,7 +137,7 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		ConditionalStep treatPatch = new ConditionalStep(this, useUgthankiDung);
 		treatPatch.addStep(added3Dung, useCompost);
 
-		steps.put(110, treatPatch);
+		steps.put(110, returnToRoof(treatPatch));
 
 		ConditionalStep talkToArmAfterMakingPatch = new ConditionalStep(this, enterStrongholdAfterLump);
 		talkToArmAfterMakingPatch.addStep(new Conditions(onRoof), talkToMyArmAfterFertilising);
@@ -173,25 +170,25 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		steps.put(230, prepareToFight);
 
 		ConditionalStep growGout = new ConditionalStep(this, giveRake);
-		growGout.addStep(new Conditions(givenHardy, givenCompost), giveDibber);
-		growGout.addStep(givenCompost, giveHardyGout);
-		growGout.addStep(usedRake, giveSupercompost);
+		growGout.addStep(givenDibber, giveCure);
+		growGout.addStep(givenHardy, giveDibber);
+		growGout.addStep(usedRake, giveHardyGout);
 		growGout.addStep(hasRakeHeadAndHandle, repairRake);
 		growGout.addStep(rakeHeadNearby, pickUpRakeHead);
 
-		steps.put(240, growGout);
+		steps.put(240, returnToRoof(growGout));
 
 		ConditionalStep dealWithSmallBird = new ConditionalStep(this, talkToMyArmAfterGrow);
 		dealWithSmallBird.addStep(babyNearby, killBabyRoc);
 
-		steps.put(250, dealWithSmallBird);
+		steps.put(250, returnToRoof(dealWithSmallBird));
 
 		ConditionalStep dealWithBigBird = new ConditionalStep(this, talkToMyArmAfterBaby);
 		dealWithBigBird.addStep(giantNearby, killGiantRoc);
 
-		steps.put(260, dealWithBigBird);
+		steps.put(260, returnToRoof(dealWithBigBird));
 
-		steps.put(270, giveSpade);
+		steps.put(270, returnToRoof(giveSpade));
 
 		steps.put(280, talkToMyArmAfterHarvest);
 
@@ -212,6 +209,16 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		return steps;
 	}
 
+	private ConditionalStep returnToRoof(QuestStep roofStep)
+	{
+		var approach = new ConditionalStep(this, enterStrongholdAfterLump);
+		approach.addStep(onRoof, roofStep);
+		approach.addStep(inStrongholdFloor2, goUpToMyArm);
+		approach.addStep(inStrongholdFloor1, goUpFromF1ToMyArm);
+		approach.addStep(inPrison, goUpAfterLump);
+		return approach;
+	}
+
 	@Override
 	protected void setupRequirements()
 	{
@@ -228,7 +235,6 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		rake = new ItemRequirement("Rake", ItemID.RAKE).isNotConsumed();
 		dibber = new ItemRequirement("Seed dibber", ItemID.DIBBER).isNotConsumed();
 		spade = new ItemRequirement("Spade", ItemID.SPADE).isNotConsumed();
-		superCompost = new ItemRequirement("Supercompost", ItemID.BUCKET_SUPERCOMPOST);
 		hardyGout = new ItemRequirement("Hardy gout tubers", ItemID.MYARM_HARDYTUBERS);
 		hardyGout.setTooltip("You can get more from Murcaily");
 		combatGear = new ItemRequirement("Combat gear, preferably magic", -1, -1).isNotConsumed();
@@ -239,13 +245,9 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		rakeHighlight = rake.highlighted();
 		dibberHighlight = dibber.highlighted();
 		spadeHighlight = spade.highlighted();
-		superCompostHighlight = new ItemRequirement("Supercompost", ItemID.BUCKET_SUPERCOMPOST);
-		superCompostHighlight.setHighlightInInventory(true);
 		hardyGoutHighlight = new ItemRequirement("Hardy gout tubers", ItemID.MYARM_HARDYTUBERS);
 		hardyGoutHighlight.setTooltip("You can get more from Murcaily");
 		hardyGoutHighlight.setHighlightInInventory(true);
-		plantCureHighlight = new ItemRequirement("Plant cure", ItemID.PLANT_CURE);
-		plantCureHighlight.setHighlightInInventory(true);
 
 		supercompost7 = new ItemRequirement("Supercompost", ItemID.BUCKET_SUPERCOMPOST, 7);
 		superCompost8 = new ItemRequirement("Supercompost", ItemID.BUCKET_SUPERCOMPOST, 8);
@@ -283,11 +285,9 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		added7Comp = new VarbitRequirement(VarbitID.MYARM_SUPERCOMPOST, 7);
 
 		givenHardy = new VarbitRequirement(VarbitID.MYARM_TUBERS, 1);
-		usedRake = new VarbitRequirement(VarbitID.MYARM_FAKEPATCH, 6);
-		givenCompost = new VarbitRequirement(VarbitID.MYARM_FAKEPATCH, 7);
+		usedRake = new VarbitRequirement(VarbitID.MYARM_FAKEPATCH, 6, Operation.GREATER_EQUAL);
 
 		givenDibber = new VarbitRequirement(VarbitID.MYARM_FAKEPATCH, 9, Operation.GREATER_EQUAL);
-		givenCure = new VarbitRequirement(VarbitID.MYARM_BARNABYSWAP, 1);
 
 		hasRakeHeadAndHandle = new Conditions(rakeHead, rakeHandle);
 		rakeHeadNearby = new ItemOnTileRequirement(rakeHead);
@@ -358,7 +358,7 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		talkToMyArmAfterMurcaily = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2781, 3123, 0), "Talk to My Arm again east of the Tai Bwo Wannai general store.");
 
 		enterStrongholdForFight = new ObjectStep(this, ObjectID.TROLL_STRONGHOLD_DOOR, new WorldPoint(2839, 3690, 0),
-			"Return to My Arm on the roof. Be prepared to fight a baby and giant Roc.", combatGear, rake, superCompost, hardyGout, dibber, spade);
+			"Return to My Arm on the roof. Be prepared to fight a baby and giant Roc.", combatGear, rake, cureOrCompost, hardyGout, dibber, spade);
 		goUpToRoofForFight = new ObjectStep(this, ObjectID.MYARM_LADDER, new WorldPoint(2831, 10077, 2), "Climb back up to My Arm.");
 		goUpFromF1ForFight = new ObjectStep(this, ObjectID.TROLL_STRONGHOLD_STAIRS, new WorldPoint(2843, 10052, 1), "Go up to the roof of the Stronghold and talk to My Arm.");
 		goUpFromPrisonForFight = new ObjectStep(this, ObjectID.TROLL_STRONGHOLD_STAIRS, new WorldPoint(2853, 10107, 0), "Return to My Arm, ready to fight.");
@@ -370,13 +370,12 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 		pickUpRakeHead = new ItemStep(this, "Pick up the rake head and repair the rake.", rakeHead);
 		repairRake = new DetailedQuestStep(this, "Repair the rake.", rakeHead, rakeHandle);
 		giveRake.addSubSteps(pickUpRakeHead, repairRake);
-		giveSupercompost = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0), "Give My Arm some supercompost.", superCompostHighlight);
-		giveSupercompost.addIcon(ItemID.BUCKET_SUPERCOMPOST);
 		giveHardyGout = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0), "Give My Arm some hardy gout tubers.", hardyGoutHighlight);
 		giveHardyGout.addIcon(ItemID.MYARM_HARDYTUBERS);
 		giveDibber = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0), "Give My Arm a seed dibber.", dibberHighlight);
 		giveDibber.addIcon(ItemID.DIBBER);
-		giveCure = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0), "Give My Arm some plant cure.", plantCureHighlight);
+		giveCure = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0),
+			"Offer supercompost or ultracompost while the goutweed grows, or give plant cure if it becomes diseased.", cureOrCompost);
 		giveCure.addIcon(ItemID.PLANT_CURE);
 
 		talkToMyArmAfterGrow = new NpcStep(this, NpcID.MYARM_FIXED, new WorldPoint(2829, 3695, 0),
@@ -474,9 +473,9 @@ public class MyArmsBigAdventure extends BasicQuestHelper
 			Arrays.asList(climbingBoots, bucket, spade, supercompost7, ugthanki3),
 			Collections.singletonList(gamesNecklace)));
 		allSteps.add(new PanelDetails("Karamja adventure", Arrays.asList(talkToBarnaby, talkAfterBoat, talkToMyArmAtTai, talkToMurcaily, talkToMyArmAfterMurcaily)));
-		allSteps.add(new PanelDetails("Troll farming", Arrays.asList(talkToMyArmForFight, giveRake, giveSupercompost, giveHardyGout,
-			giveDibber, talkToMyArmAfterGrow, killBabyRoc, killGiantRoc, giveSpade, talkToMyArmAfterHarvest, talkToBurntmeatAgain,
-			talkToMyArmFinish), combatGear, rake, superCompost, dibber, spade, hardyGout));
+		allSteps.add(new PanelDetails("Troll farming", Arrays.asList(talkToMyArmForFight, giveRake, giveHardyGout, giveDibber,
+			giveCure, talkToMyArmAfterGrow, killBabyRoc, killGiantRoc, giveSpade, talkToMyArmAfterHarvest, talkToBurntmeatAgain,
+			talkToMyArmFinish), combatGear, rake, cureOrCompost, dibber, spade, hardyGout));
 		return allSteps;
 	}
 }

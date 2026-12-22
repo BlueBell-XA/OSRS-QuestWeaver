@@ -94,6 +94,7 @@ public class ATailOfTwoCats extends BasicQuestHelper
 		steps.put(35, talkToSphinx);
 
 		ConditionalStep doChores = new ConditionalStep(this, useRake);
+		doChores.addStep(new Conditions(grownPotatoes, madeBed, litLogs, placedMilk, usedShears), reportToUnferth);
 		doChores.addStep(new Conditions(plantedSeed, madeBed, litLogs, placedMilk, usedShears), waitForPotatoesToGrow);
 		doChores.addStep(new Conditions(plantedSeed, madeBed, litLogs, placedMilk), useShearsOnUnferth);
 		doChores.addStep(new Conditions(plantedSeed, madeBed, litLogs, placedCake), useMilkOnTable);
@@ -152,7 +153,9 @@ public class ATailOfTwoCats extends BasicQuestHelper
 
 		vialOfWater = new ItemRequirement("Vial of water", ItemID.VIAL_WATER);
 		desertBottom = new ItemRequirement("Desert robe", ItemID.DESERT_ROBE, 1, true).isNotConsumed();
+		desertBottom.addAlternates(ItemID.DRUIDROBEBOTTOM);
 		desertTop = new ItemRequirement("Desert shirt", ItemID.DESERT_SHIRT, 1, true).isNotConsumed();
+		desertTop.addAlternates(ItemID.DRUIDROBETOP, ItemID.DOCTOR_GOWN);
 		hat = new ItemRequirement("Doctor's or Nurse hat", ItemID.TWOCATS_DOCTORS_HAT, 1, true).isNotConsumed();
 		hat.addAlternates(ItemID.TWOCATS_NURSES_HAT);
 		hat.setDisplayMatchedItemName(true);
@@ -225,7 +228,7 @@ public class ATailOfTwoCats extends BasicQuestHelper
 		talkToApoth.addTeleport(varrockTeleport);
 
 		talkToUnferthAsDoctor = new NpcStep(this, NpcID.TWOCATS_UNFERTH_BALD, new WorldPoint(2919, 3559, 0),
-			"Talk to Unferth whilst wearing the doctor/nurse hat, a desert shirt and a desert robe, and no weapon/shield.", cat, catspeakEWorn, hat, desertTop, desertBottom, vialOfWater);
+			"Talk to Unferth wearing the doctor or nurse hat and a suitable disguise. Unequip your weapon and shield.", cat, catspeakEWorn, hat, desertTop, desertBottom, vialOfWater);
 		talkToUnferthAsDoctor.addTeleport(burthorpeTeleport);
 		findBobToFinish = new DetailedQuestStep(this, "Use the catspeak amulet (e) to locate Bob once more.", catspeakE);
 		findBobToFinish.addTeleport(varrockTeleport);
@@ -256,7 +259,7 @@ public class ATailOfTwoCats extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return Arrays.asList(
-				new ItemReward("2,500 Experience Lamps (Any skill over level 30).", ItemID.THOSF_REWARD_LAMP, 2),
+				new ItemReward("2,500 Experience Lamps (Any skill at level 30 or higher).", ItemID.TWOCATS_REWARDLAMP, 2),
 				new ItemReward("A Doctors hat", ItemID.TWOCATS_DOCTORS_HAT, 1),
 				new ItemReward("A Nurse hat", ItemID.TWOCATS_NURSES_HAT, 1),
 				new ItemReward("A Mouse Toy", ItemID.TWOCATS_MOUSE_TOY, 1)); //4447 Is Placeholder.

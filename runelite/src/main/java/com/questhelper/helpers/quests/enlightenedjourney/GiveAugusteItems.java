@@ -59,7 +59,7 @@ public class GiveAugusteItems extends NpcStep
 		givenYellowDye = new VarbitRequirement(VarbitID.ZEP_YDYE, 1); // 2879 = 1 as well, maybe both dyes done
 		givenSandbags = new VarbitRequirement(VarbitID.ZEP_SANDBAGS, 1);
 		givenSilk = new VarbitRequirement(VarbitID.ZEP_SILK, 1);
-		givenBowl = new VarbitRequirement(VarbitID.ZEP_LOGS, 1);
+		givenBowl = new VarbitRequirement(VarbitID.ZEP_BOWL, 1);
 	}
 
 	@Subscribe

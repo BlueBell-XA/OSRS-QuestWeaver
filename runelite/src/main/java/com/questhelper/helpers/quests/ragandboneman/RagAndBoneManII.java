@@ -153,10 +153,19 @@ public class RagAndBoneManII extends BasicQuestHelper
 		strongholdReqs, feldipReqs;
 
 	ConditionalStep pickupBoneSteps;
+	private RagBoneState.TripWork tripWork;
+	private RagBoneState tripBone;
+
+	public void setTripWork(RagBoneState.TripWork work, RagBoneState bone)
+	{
+		tripWork = work;
+		tripBone = bone;
+	}
 
 	@Override
 	public Map<Integer, QuestStep> loadSteps()
 	{
+		RagBoneState.useProfileJournal(configManager);
 		initializeRequirements();
 		setupConditions();
 		setupSteps();
@@ -172,7 +181,19 @@ public class RagAndBoneManII extends BasicQuestHelper
 		cookingSteps.setLockingCondition(allBonesPolished);
 
 		collectBonesSteps = new ConditionalStep(this, new DetailedQuestStep(this, "Unknown state general."));
+		var mixBatch = new ConditionalStep(this, makePotOfVinegar);
+		mixBatch.addStep(potOfVinegar, useBonesOnVinegar);
+		var tradeVinegar = new NpcStep(this, NpcID.RAG_WINE_MERCHANT, new WorldPoint(3085, 3251, 0), "Buy vinegar from Fortunato.");
+		makePotOfVinegar.addSubSteps(tradeVinegar);
+		collectBonesSteps.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.REVIEW),
+			new QuestSyncStep(this, getQuest(), "Open the Rag and Bone Man II journal to sync accepted bones."));
+		collectBonesSteps.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.VINEGAR), tradeVinegar);
+		collectBonesSteps.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.MIX), mixBatch);
+		collectBonesSteps.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.BOIL), cleanBones);
+		collectBonesSteps.addStep(RagBoneState.follows(() -> tripWork == RagBoneState.TripWork.HAND), giveBones);
 		collectBonesSteps.addStep(boneNearby, pickupBoneSteps);
+		stepsForRagAndBoneManII.forEach((bone, step) ->
+			collectBonesSteps.addStep(RagBoneState.follows(() -> tripBone == bone), step));
 		collectBonesSteps.addStep(allBonesPolished, giveBones);
 		collectBonesSteps.addStep(allBonesAtLeastAddedToVinegar, cookingSteps);
 		collectBonesSteps.addStep(hadAllBones, preparingBonesSteps);
@@ -274,6 +295,7 @@ public class RagAndBoneManII extends BasicQuestHelper
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		RagBoneState.observeJournal(client, configManager);
 		AtomicInteger winesNeededQuantity = new AtomicInteger(27);
 
 		stepsForRagAndBoneManII.forEach((RagBoneState state, QuestStep step) -> {

@@ -24,6 +24,8 @@
  */
 package com.questhelper.helpers.quests.thequeenofthieves;
 
+import static com.questhelper.requirements.util.LogicHelper.not;
+
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
@@ -113,6 +115,7 @@ public class TheQueenOfThieves extends BasicQuestHelper
 		steps.put(10, exposeHughes);
 
 		ConditionalStep talkToLawry2Conditional = new ConditionalStep(this, talkToLawry2);
+		talkToLawry2Conditional.addStep(not(hughesLetter), exposeHughes);
 		talkToLawry2Conditional.addStep(inUpstairsHughesHouse, leaveKingstown);
 		steps.put(11, talkToLawry2Conditional);
 

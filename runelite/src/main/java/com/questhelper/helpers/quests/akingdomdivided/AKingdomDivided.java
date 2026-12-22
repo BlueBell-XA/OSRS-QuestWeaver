@@ -48,6 +48,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -60,6 +61,29 @@ import java.util.*;
 
 public class AKingdomDivided extends BasicQuestHelper
 {
+	public enum Errand { ARCEUUS, HOSIDIUS, LOVAKENGJ, PISCARILIUS, SHAYZIEN }
+
+	private Errand preferredErrand;
+
+	public void setPreferredErrand(Errand preferredErrand)
+	{
+		this.preferredErrand = preferredErrand;
+	}
+
+	@Override
+	public void shutDown()
+	{
+		preferredErrand = null;
+		super.shutDown();
+	}
+
+	private void addErrandStep(ConditionalStep fallback, Map<Errand, ConditionalStep> errands, Errand errand,
+		Requirement requirement, QuestStep step)
+	{
+		fallback.addStep(requirement, step);
+		errands.get(errand).addStep(requirement, step);
+	}
+
 	QuestStep talkToMartinHolt, talkToCommanderFullore, talkToCommanderFulloreOutsideHouse, talkToTomasLawry,
 		goToLovakengjPub, talkToCabinBoyHerbert, talkToCabinBoyHerbertSidebar, fightJudgeofYama,
 		talkToCommanderFulloreAfterYama, talkToCommanderFullore2, talkToMartinHolt2, teleportArcheio,
@@ -290,51 +314,57 @@ public class AKingdomDivided extends BasicQuestHelper
 
 
 		ConditionalStep megaStep = new ConditionalStep(this, talkToAllLeadersLookout);
-
-		megaStep.addStep(new Conditions(LogicType.OR, helpingHosidius0, helpingArceuus0, helpingShayzien0, helpingLova0, helpingPisc0), talkToAllLeadersLookout);
-		megaStep.addStep(helpingLova2, new XericsLookoutStepper(this, talkToFulloreAboutLovaXericsLookout, 0));
+		var errands = new EnumMap<Errand, ConditionalStep>(Errand.class);
+		for (Errand errand : Errand.values())
+		{
+			errands.put(errand, new ConditionalStep(this, megaStep));
+		}
+		Requirement needBriefing = new Conditions(LogicType.OR, helpingHosidius0, helpingArceuus0, helpingShayzien0,
+			helpingLova0, helpingPisc0);
+		megaStep.addStep(needBriefing, talkToAllLeadersLookout);
+		addErrandStep(megaStep, errands, Errand.LOVAKENGJ, helpingLova2, new XericsLookoutStepper(this, talkToFulloreAboutLovaXericsLookout, 0));
 
 		ConditionalStep talkToKaalMejSanConditional = new ConditionalStep(this, talkToKaalMejSanGoDownElevator);
 		talkToKaalMejSanConditional.addStep(inMountKaruulm, talkToKaalMejSan);
 
-		megaStep.addStep(new Conditions(LogicType.OR, helpingArceuus2, helpingArceuus4), talkToKaalMejSanConditional);
-		megaStep.addStep(new Conditions(helpingArceuus6, hasSulphurPotion), talkToKaalMejSanWithSulphurPotion);
-		megaStep.addStep(helpingArceuus6, mixDefencePotionWithSulphur);
-		megaStep.addStep(helpingArceuus8, useShieldingPotionOnDinhsDoor);
+		addErrandStep(megaStep, errands, Errand.ARCEUUS, new Conditions(LogicType.OR, helpingArceuus2, helpingArceuus4), talkToKaalMejSanConditional);
+		addErrandStep(megaStep, errands, Errand.ARCEUUS, new Conditions(helpingArceuus6, hasSulphurPotion), talkToKaalMejSanWithSulphurPotion);
+		addErrandStep(megaStep, errands, Errand.ARCEUUS, helpingArceuus6, mixDefencePotionWithSulphur);
+		addErrandStep(megaStep, errands, Errand.ARCEUUS, helpingArceuus8, useShieldingPotionOnDinhsDoor);
 
 		ConditionalStep fightBarbarianWarlord = new ConditionalStep(this, goDownLadderInKourendWoodland);
 		fightBarbarianWarlord.addStep(barbarianWarlordNearby, killBarbarianInKourendWoodland);
 
-		megaStep.addStep(new Conditions(LogicType.OR, helpingHosidius2, helpingHosidius4), fightBarbarianWarlord);
+		addErrandStep(megaStep, errands, Errand.HOSIDIUS, new Conditions(LogicType.OR, helpingHosidius2, helpingHosidius4), fightBarbarianWarlord);
 
 		ConditionalStep talkToPhileasConditional = new ConditionalStep(this, goDownLadderInKourendAfterBarbFight);
 		talkToPhileasConditional.addStep(phileasRimorNearby, talkToPhileasRimor);
 
-		megaStep.addStep(helpingHosidius6, talkToPhileasConditional);
+		addErrandStep(megaStep, errands, Errand.HOSIDIUS, helpingHosidius6, talkToPhileasConditional);
 
 		ConditionalStep talkToMartinHoltInPrison = new ConditionalStep(this, climbDownStairsShayzienPrison);
 		talkToMartinHoltInPrison.addStep(inShayzienPrison, talkToMartinHoltHelpingLadyLova);
 
-		megaStep.addStep(helpingLova4, talkToMartinHoltInPrison);
+		addErrandStep(megaStep, errands, Errand.LOVAKENGJ, helpingLova4, talkToMartinHoltInPrison);
 
 		ConditionalStep talkToJoraAndFight = new ConditionalStep(this, speakWithJoraAndFightAssassin);
 		talkToJoraAndFight.addStep(inShayzienPrison, goUpStairsShayzienPrison);
 		talkToJoraAndFight.addStep(lovaAssassinNearby, fightAssassinHelpingLova);
 
-		megaStep.addStep(new Conditions(LogicType.OR, helpingLova6, helpingLova8, helpingLova10), talkToJoraAndFight);
-		megaStep.addStep(helpingLova12, talkToJoraAgain);
+		addErrandStep(megaStep, errands, Errand.LOVAKENGJ, new Conditions(LogicType.OR, helpingLova6, helpingLova8, helpingLova10), talkToJoraAndFight);
+		addErrandStep(megaStep, errands, Errand.LOVAKENGJ, helpingLova12, talkToJoraAgain);
 
 		ConditionalStep talkToMoriConditional = new ConditionalStep(this, climbUpStairsArceuusChurchF0toF1);
 		talkToMoriConditional.addStep(inArceuusChurchF1, climbUpStairsArceuusChurchF1toF2);
 		talkToMoriConditional.addStep(inArceuusChurchF2, talkToMori);
 
-		megaStep.addStep(new Conditions(LogicType.OR, helpingPisc2, helpingPisc4, helpingPisc6), talkToMoriConditional);
-		megaStep.addStep(helpingPisc8, enterChasmOfFire);
+		addErrandStep(megaStep, errands, Errand.PISCARILIUS, new Conditions(LogicType.OR, helpingPisc2, helpingPisc4, helpingPisc6), talkToMoriConditional);
+		addErrandStep(megaStep, errands, Errand.PISCARILIUS, helpingPisc8, enterChasmOfFire);
 
 		ConditionalStep enterWineBarrelAndPicklock = new ConditionalStep(this, inspectWineBarrel);
 		enterWineBarrelAndPicklock.addStep(inWineBarrel, picklockChestInWineBarrel);
 
-		megaStep.addStep(new Conditions(LogicType.OR, helpingShayzien2, helpingShayzien4), enterWineBarrelAndPicklock);
+		addErrandStep(megaStep, errands, Errand.SHAYZIEN, new Conditions(LogicType.OR, helpingShayzien2, helpingShayzien4), enterWineBarrelAndPicklock);
 
 		XericsLookoutStepper arceuusLookoutStepperFinish = new XericsLookoutStepper(this, talkToArceuusLookoutTaskFinish, 0, talkToAllMembersInXericsLookoutSidebarTaskFinish);
 		ConditionalStep talkToAllLeadersLookoutFinish = new ConditionalStep(this, arceuusLookoutStepperFinish);
@@ -346,14 +376,42 @@ public class AKingdomDivided extends BasicQuestHelper
 
 		megaStep.addStep(new Conditions(LogicType.OR, helpingLova14, helpingPisc10, helpingShayzien6, helpingHosidius8, helpingArceuus10), talkToAllLeadersLookoutFinish);
 
-		// 124 is a giant mega step
-		steps.put(124, megaStep);
+		errands.get(Errand.ARCEUUS).addStep(helpingArceuus10, arceuusLookoutStepperFinish);
+		errands.get(Errand.HOSIDIUS).addStep(helpingHosidius8,
+			new XericsLookoutStepper(this, talkToHosidiusLookoutTaskFinish, -1));
+		errands.get(Errand.SHAYZIEN).addStep(helpingShayzien6,
+			new XericsLookoutStepper(this, talkToShayzienLookoutTaskFinish, 1));
+		errands.get(Errand.LOVAKENGJ).addStep(helpingLova14,
+			new XericsLookoutStepper(this, talkToLovaLookoutTaskFinish, 2));
+		errands.get(Errand.PISCARILIUS).addStep(helpingPisc10,
+			new XericsLookoutStepper(this, talkToPiscLookoutTaskFinish, 3));
+
+		ConditionalStep plannedErrand = new ConditionalStep(this, megaStep);
+		plannedErrand.addStep(needBriefing, talkToAllLeadersLookout);
+		for (var choice : errands.entrySet())
+		{
+			plannedErrand.addStep(new Requirement()
+			{
+				@Override
+				public boolean check(Client client)
+				{
+					return preferredErrand == choice.getKey();
+				}
+
+				@Override
+				public String getDisplayText()
+				{
+					return "Selected house errand";
+				}
+			}, choice.getValue());
+		}
+		steps.put(124, plannedErrand);
 
 		// then jagex decides to split speaking to each person as one step
-		steps.put(126, megaStep);
-		steps.put(128, megaStep);
-		steps.put(130, megaStep);
-		steps.put(132, megaStep);
+		steps.put(126, plannedErrand);
+		steps.put(128, plannedErrand);
+		steps.put(130, plannedErrand);
+		steps.put(132, plannedErrand);
 
 		steps.put(134, new XericsLookoutStepper(this, talkToFulloreAfterHelpingAll, 0));
 		steps.put(136, watchCutsceneAfterHelpingAll);
@@ -880,7 +938,9 @@ public class AKingdomDivided extends BasicQuestHelper
 	{
 		return Arrays.asList(
 			new ItemReward("The book of the dead", ItemID.BOOK_OF_THE_DEAD, 1),
-			new ItemReward("Antique Lamp (10,000 Exp. Any Skill level 40 or above.", ItemID.THOSF_REWARD_LAMP, 1));
+			new ItemReward("Antique lamp (10,000 XP, base level 40)", ItemID.AKD_LAMP, 1),
+			new ItemReward("Additional antique lamp if the Architectural Alliance reward was unclaimed",
+				ItemID.ARCHITECTURAL_ALLIANCE_LAMP, 1));
 	}
 
 	@Override

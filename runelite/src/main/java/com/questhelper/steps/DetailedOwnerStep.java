@@ -161,6 +161,16 @@ public class DetailedOwnerStep extends QuestStep implements OwnerStep
 	}
 
 	@Override
+	public void renderChoiceHints(Graphics2D graphics)
+	{
+		super.renderChoiceHints(graphics);
+		if (currentStep != null)
+		{
+			currentStep.renderChoiceHints(graphics);
+		}
+	}
+
+	@Override
 	public void renderQuestStepTooltip(PanelComponent panelComponent, boolean isMenuOpen, boolean isBackgroundHelper)
 	{
 		if (currentStep != null)

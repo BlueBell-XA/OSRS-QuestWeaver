@@ -5,6 +5,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
@@ -24,6 +25,7 @@ import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -37,6 +39,38 @@ import java.util.*;
 @Slf4j
 public class BeneathCursedSands extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return checkpoint.equals(tripCheckpoint);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Follow the current QuestWeaver checkpoint";
+			}
+		};
+	}
+
+	private void addToolRecovery(ConditionalStep step)
+	{
+		step.addStep(tripChooses("BCS_RUINS_OUT_LIGHT"), leaveRuinsOfUllek);
+		step.addStep(tripChooses("BCS_TINDERBOX"), obtainTinderbox);
+		step.addStep(tripChooses("BCS_SPADE"), obtainSpade);
+	}
+
 	// Items Required
 	ItemRequirement coal, tinderbox, ironBar, spade, meat, prayerPotions, fiveCoins;
 
@@ -93,7 +127,9 @@ public class BeneathCursedSands extends BasicQuestHelper
 		Map<Integer, QuestStep> steps = new HashMap<>();
 		steps.put(0, talkToJamilaToStart);
 		steps.put(2, receiveSpecialItemFromJamila);
-		steps.put(4, readMessage);
+		var message = new ConditionalStep(this, readMessage);
+		message.addStep(tripChooses("BCS_MESSAGE"), receiveSpecialItemFromJamila);
+		steps.put(4, message);
 
 		steps.put(6, talkToMaisaStartInvestigation);
 		steps.put(8, talkToMaisaStartInvestigation);
@@ -105,21 +141,29 @@ public class BeneathCursedSands extends BasicQuestHelper
 		steps.put(14, investigatePyramid);
 
 		steps.put(16, talkToCitizenOrGuard);
-		steps.put(18, fightHeadMenaphiteGuard);
+		var headGuard = new ConditionalStep(this, fightHeadMenaphiteGuard);
+		headGuard.addStep(tripChooses("BCS_GUARD_START"), talkToCitizenOrGuard);
+		steps.put(18, headGuard);
 		steps.put(20, talkToMaisaPostFightCutsceneInterruption);
 		steps.put(22, talkToMaisaExploreCliffs);
 		steps.put(24, talkToMaisaExploreCliffs);
 
 		ConditionalStep goToAndInspectFurnace = new ConditionalStep(this, goFromCampsiteToRuinsOfUllek);
+		addToolRecovery(goToAndInspectFurnace);
 		goToAndInspectFurnace.addStep(new Conditions(LogicType.NOR, tinderbox), obtainTinderbox);
 		goToAndInspectFurnace.addStep(new Conditions(LogicType.NOR, spade), obtainSpade);
 		goToAndInspectFurnace.addStep(new Conditions(inRuinsOfUllek), inspectFurnace);
 		steps.put(26, goToAndInspectFurnace);
 
-		steps.put(28, useCoalOnFurnace);
-		steps.put(30, useTinderboxOnFurnace);
+		var fuelFurnace = new ConditionalStep(this, useCoalOnFurnace);
+		addToolRecovery(fuelFurnace);
+		steps.put(28, fuelFurnace);
+		var lightFurnace = new ConditionalStep(this, useTinderboxOnFurnace);
+		addToolRecovery(lightFurnace);
+		steps.put(30, lightFurnace);
 
 		ConditionalStep obtainEmblem = new ConditionalStep(this, goToRuinsOfUllek);
+		addToolRecovery(obtainEmblem);
 		obtainEmblem.addStep(new Conditions(new Conditions(LogicType.NOR, hasReadStoneTablet, stoneTablet), inRuinsOfUllek), searchWell);
 		obtainEmblem.addStep(new Conditions(new Conditions(LogicType.NOR, hasReadStoneTablet), stoneTablet), readStoneTablet);
 		obtainEmblem.addStep(new Conditions(new Conditions(LogicType.NOR, chest, scarabMould, scarabEmblem), inRuinsOfUllek), leaveRuinsOfUllek);
@@ -181,6 +225,10 @@ public class BeneathCursedSands extends BasicQuestHelper
 		steps.put(54, obtainKey);
 
 		ConditionalStep beginChampionOfScabarasFight = new ConditionalStep(this, goToRuinsOfUllek);
+		beginChampionOfScabarasFight.addStep(tripChooses("BCS_DOWN"), climbDownStairsAgain);
+		beginChampionOfScabarasFight.addStep(tripChooses("BCS_RIDDLE_DOOR"), enterRiddleDoor);
+		beginChampionOfScabarasFight.addStep(tripChooses("BCS_TOMB_DOOR"), enterTombDoor);
+		beginChampionOfScabarasFight.addStep(tripChooses("BCS_KEY"), takeRustyKey);
 		beginChampionOfScabarasFight.addStep(new Conditions(inRuinsOfUllek), enterDungeon);
 		beginChampionOfScabarasFight.addStep(new Conditions(inScarabMageArea, rustyKey), unlockBossDoor);
 		beginChampionOfScabarasFight.addStep(new Conditions(inScarabMageArea), openBossDoor);
@@ -240,13 +288,16 @@ public class BeneathCursedSands extends BasicQuestHelper
 		steps.put(84, talkToZahur);
 		steps.put(86, talkToZahur);
 
-		steps.put(88, bringCureToPriest);
+		var recoverCure = new ConditionalStep(this, bringCureToPriest);
+		recoverCure.addStep(tripChooses("BCS_GET_CURE"), talkToZahur);
+		steps.put(88, recoverCure);
 		steps.put(90, talkToSophanemHighPriest);
 		steps.put(92, prepareFightMenaphiteAkh);
 		steps.put(94, prepareFightMenaphiteAkh);
 		steps.put(96, prepareFightMenaphiteAkh);
 
 		ConditionalStep menaphiteAkhFight = new ConditionalStep(this, defeatMenaphiteAkh);
+		menaphiteAkhFight.addStep(tripChooses("BCS_AKH_START"), prepareFightMenaphiteAkh);
 //		menaphiteAkhFight.addStep(shouldFightMenaphiteShadow, defeatMenaphiteShadow);
 		steps.put(98, menaphiteAkhFight);
 		steps.put(100, talkToOsman);

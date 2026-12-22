@@ -126,11 +126,10 @@ public class ColdWar extends BasicQuestHelper
 		talkToFred.addStep(isPenguin, exitSuitForFred);
 		steps.put(60, talkToFred);
 
-		// The cowbell isn't needed for the sheep-penguins, but it's on the way and needed later
-		ConditionalStep outpostInfo = new ConditionalStep(this, stealCowbell);
+		// A cowbell is useful later, but the interview can proceed while it is banked.
+		ConditionalStep outpostInfo = new ConditionalStep(this, tuxedoTimeForOutpost);
 		outpostInfo.addStep(isEmoting, emoteAtPenguinInLumbridge);
 		outpostInfo.addStep(isPenguin, askThingAboutOutpost);
-		outpostInfo.addStep(cowbell, tuxedoTimeForOutpost);
 		steps.put(65, outpostInfo);
 
 		ConditionalStep enterTheIceberg = new ConditionalStep(this, tellLarryAboutOutpost);
@@ -159,6 +158,8 @@ public class ColdWar extends BasicQuestHelper
 		agilityCourse.addStep(isInAgilityTreadSoftly, agilityTreadSoftly);
 		agilityCourse.addStep(isInAgilityCrossIce, agilityCrossIce);
 		agilityCourse.addStep(isInAgilityDone, agilityDone);
+		agilityCourse.addStep(new Conditions(isOnIceberg, notPenguin), tuxedoTimeForDebrief);
+		agilityCourse.addStep(isOnIceberg, enterAvalanche);
 		steps.put(100, agilityCourse);
 
 		ConditionalStep reportArmy = new ConditionalStep(this, tellLarryAboutArmy);
@@ -228,6 +229,7 @@ public class ColdWar extends BasicQuestHelper
 		teleportArdougne = new ItemRequirement("Teleport to Ardougne", ItemID.POH_TABLET_ARDOUGNETELEPORT, 4);
 
 		clockworkSuit = new ItemRequirement("Clockwork suit", ItemID.PENG_SUIT_UNWOUND);
+		clockworkSuit.addAlternates(ItemID.PENG_SUIT_WOUND);
 		clockworkSuitHighlight = new ItemRequirement("Clockwork suit", ItemID.PENG_SUIT_UNWOUND);
 		clockworkSuitHighlight.setHighlightInInventory(true);
 		lumbridgeMissionReport = new ItemRequirement("Lumbridge mission report", ItemID.PENG_REPORT_2);
@@ -244,7 +246,7 @@ public class ColdWar extends BasicQuestHelper
 	@Override
 	protected void setupZones()
 	{
-		onIceberg = new Zone(new WorldPoint(2641, 3978, 1), new WorldPoint(2681, 4011, 1));
+		onIceberg = new Zone(new WorldPoint(2619, 3978, 1), new WorldPoint(2681, 4011, 1));
 		inPenguinPen = new Zone(new WorldPoint(2592, 3267, 0), new WorldPoint(2597, 3271, 0));
 		inPenguinPen2 = new Zone(new WorldPoint(2592, 3272, 0), new WorldPoint(2595, 3273, 0));
 		atZoo = new Zone(new WorldPoint(2592, 3260, 0), new WorldPoint(2650, 3290, 0));
@@ -555,7 +557,7 @@ public class ColdWar extends BasicQuestHelper
 		ArrayList<Requirement> req = new ArrayList<>();
 		req.add(new SkillRequirement(Skill.HUNTER, 10));
 		req.add(new SkillRequirement(Skill.AGILITY, 30));
-		req.add(new SkillRequirement(Skill.CRAFTING, 30));
+		req.add(new SkillRequirement(Skill.CRAFTING, 30, true));
 		req.add(new SkillRequirement(Skill.CONSTRUCTION, 34));
 		req.add(new SkillRequirement(Skill.THIEVING, 15));
 		req.add(new ItemRequirement("Access to a Crafting Table 3", -1, -1));

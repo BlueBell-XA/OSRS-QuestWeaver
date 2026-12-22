@@ -74,7 +74,7 @@ public class MourningsEndPartI extends BasicQuestHelper
 		learntAboutToads, hasAllToads, blueToadLoaded, redToadLoaded, yellowToadLoaded, greenToadLoaded, redToadGot, yellowToadGot, greenToadGot, blueToadGot, greenDyed, yellowDyed, redDyed, blueDyed,
 		givenRottenApple, receivedSieve, poisoned1, poisoned2, poisoned3, twoPoisoned;
 
-	DetailedQuestStep talkToIslwyn, talkToArianwyn, killMourner, pickUpLoot, searchLaundry, useSoapOnTop, talkToOronwen, enterMournerBase, enterMournerBaseNoPass, enterBasement, talkToEssyllt, talkToGnome,
+	DetailedQuestStep talkToEluned, talkToArianwyn, killMourner, pickUpLoot, searchLaundry, useSoapOnTop, talkToOronwen, enterMournerBase, enterMournerBaseNoPass, enterBasement, talkToEssyllt, talkToGnome,
 		enterMournerBaseForGnome, enterBasementForGnome, useFeatherOnGnome, enterMournerBaseAfterTorture, enterBasementAfterTorture, talkToGnomeWithItems, releaseGnome, giveGnomeItems, askAboutToads,
 		getToads, loadBlueToad, shootBlueToad, loadRedToad, shootRedToad, loadGreenToad, shootGreenToad, loadYellowToad, shootYellowToad, dyeSheep, enterBaseAfterSheep, enterBasementAfterSheep,
 		talkToEssylltAfterSheep, pickUpRottenApple, talkToElena, talkToElenaNoApple, pickUpBarrel, useBarrelOnPile, useApplesOnPress, getNaphtha, useNaphthaOnBarrel, useSieveOnBarrel, cookNaphtha,
@@ -93,8 +93,8 @@ public class MourningsEndPartI extends BasicQuestHelper
 		setupSteps();
 		Map<Integer, QuestStep> steps = new HashMap<>();
 
-		steps.put(0, talkToIslwyn);
-		steps.put(1, talkToIslwyn);
+		steps.put(0, talkToEluned);
+		steps.put(1, talkToEluned);
 
 		steps.put(2, talkToArianwyn);
 
@@ -332,10 +332,12 @@ public class MourningsEndPartI extends BasicQuestHelper
 
 	public void setupSteps()
 	{
-		talkToIslwyn = new NpcStep(this, NpcID.ROVING_ISLWYN_2OPS, new WorldPoint(2207, 3159, 0), "Talk to Islwyn in Isafdar. If he's not at the marked location, try hopping worlds to find him here.");
-		talkToIslwyn.addDialogStep("I'm ready now.");
-		talkToIslwyn.addDialogStep("I'm ready.");
-		talkToIslwyn.addDialogStep("Yes.");
+		talkToEluned = new NpcStep(this, NpcID.ROVING_FEMALE_WOODELF_2OP, new WorldPoint(2207, 3159, 0),
+			"Speak to Eluned in Isafdar. She alternates between two clearings with Islwyn.");
+		talkToEluned.addAlternateNpcs(NpcID.ROVING_FEMALE_WOODELF_1OP);
+		talkToEluned.addDialogStep("I'm ready now.");
+		talkToEluned.addDialogStep("I'm ready.");
+		talkToEluned.addDialogStep("Yes.");
 
 		talkToArianwyn = new NpcStep(this, NpcID.MOURNING_ARIANWYN_VIS, new WorldPoint(2354, 3170, 0), "Talk to Arianwyn in Lletya.");
 		talkToArianwyn.addDialogStep("Okay, let's begin.");
@@ -533,7 +535,7 @@ public class MourningsEndPartI extends BasicQuestHelper
 	{
 		List<PanelDetails> allSteps = new ArrayList<>();
 		allSteps.add(new PanelDetails("Starting off",
-			Arrays.asList(talkToIslwyn, talkToArianwyn)));
+			Arrays.asList(talkToEluned, talkToArianwyn)));
 
 		PanelDetails pickItemsPanel = new PanelDetails("Get Mourner's outfit",
 			Arrays.asList(killMourner, pickUpLoot), null, Arrays.asList(outpostTeleport, taverleyTeleport));

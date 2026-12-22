@@ -89,7 +89,7 @@ public class FishMonkfish extends DetailedOwnerStep
 		}
 		if (numHandedIn + numCooked >= 5)
 		{
-			cookedMonkfish.setQuantity(5 - numHandedIn);
+			cookedMonkfish.setQuantity(Math.max(0, 5 - numHandedIn));
 			startUpStep(talkToArnoldWithMonkfish);
 		}
 		else if (numHandedIn + numRaw + numCooked >= 5)
@@ -111,8 +111,8 @@ public class FishMonkfish extends DetailedOwnerStep
 		combatGear = new ItemRequirement("Combat gear", -1, -1);
 		smallNet = new ItemRequirement("Small fishing net", ItemID.NET);
 
-		fishMonkfish = new ObjectStep(getQuestHelper(), ObjectID.SWAN_FISH, new WorldPoint(2311, 3696, 0), "Fish at least 5 fresh monkfish. Sea Trolls will appear, and you'll need to kill them.", smallNet, combatGear);
-		cookMonkfish = new ObjectStep(getQuestHelper(), ObjectID.SWAN_STOVE, new WorldPoint(2316, 3669, 0), "Cook 5 monkfish. If you burn any, catch some more.", rawMonkfish);
+		fishMonkfish = new ObjectStep(getQuestHelper(), ObjectID.SWAN_FISH, new WorldPoint(2311, 3696, 0), "Catch the remaining fresh monkfish. Kill any sea trolls that interrupt fishing.", smallNet, combatGear);
+		cookMonkfish = new ObjectStep(getQuestHelper(), ObjectID.SWAN_STOVE, new WorldPoint(2316, 3669, 0), "Cook the remaining fresh monkfish. If you burn any, catch some more.", rawMonkfish);
 		talkToArnoldWithMonkfish = new NpcStep(getQuestHelper(), NpcID.SWAN_ARNOLD, new WorldPoint(2329, 3688, 0), "Bring the monkfish to Arnold at the bank.", cookedMonkfish);
 	}
 

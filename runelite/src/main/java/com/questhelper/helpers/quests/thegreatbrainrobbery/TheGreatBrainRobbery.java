@@ -67,6 +67,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 	// Required
 	ItemRequirement fishbowlHelmet, divingApparatus, woodenCats, oakPlank, saw, plank, fur, hammer, nails,
 		holySymbol, ringOfCharos, catsOrResources, tinderbox, noPet;
+	ItemRequirements divingGear;
 
 	// Recommended
 	ItemRequirement ectophial, edgevilleTeleport, fenkenstrainTeleport, watermelonSeeds, combatGearForSafespotting,
@@ -212,6 +213,9 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 		fishbowlHelmet.setTooltip("You can get another from Murphy in Port Khazard");
 		divingApparatus = new ItemRequirement("Diving apparatus", ItemID.HUNDRED_PIRATE_DIVING_BACKPACK).isNotConsumed();
 		divingApparatus.setTooltip("You can get another from Murphy in Port Khazard");
+		divingGear = new ItemRequirements(LogicType.OR, "Diving gear or medallion of the deep",
+			new ItemRequirements("Fishbowl helmet and diving apparatus", fishbowlHelmet.equipped(), divingApparatus.equipped()),
+			new ItemRequirement("Medallion of the deep", ItemID.MEDALLION_OF_THE_DEEP).equipped().isNotConsumed());
 		woodenCats = new ItemRequirement("Wooden cat", ItemID.BRAIN_INV_WOODEN_CAT);
 		oakPlank = new ItemRequirement("Oak plank", ItemID.PLANK_OAK);
 		saw = new ItemRequirement("Saw", ItemCollections.SAW).isNotConsumed();
@@ -375,7 +379,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 		ItemRequirement conditionalHammer = hammer.hideConditioned(repairedStairs);
 		pullStatue = new ObjectStep(this, ObjectID.BRAIN_STATUE_SARADOMIN, new WorldPoint(3795, 2844, 0),
 			"Pull the Saradomin statue on Harmony, then enter it.\nPlant the watermelon seeds in the patch first if you brought them for the Hard Morytania Diary.",
-			fishbowlHelmet.highlighted().equipped(), divingApparatus.highlighted().equipped(), conditionalHammer, conditionalPlanks, conditionalNails);
+			divingGear, conditionalHammer, conditionalPlanks, conditionalNails);
 		enterWater = new ObjectStep(this, ObjectID.BRAIN_UNDERWATER_FALLOFF_STAIRS, new WorldPoint(3788, 9254, 0),
 			"Enter the water.");
 		repairWaterStairs = new ObjectStep(this, ObjectID.BRAIN_UNDERWATER_STAIRS_MULTI, new WorldPoint(3829, 9254, 1),
@@ -509,7 +513,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 			"Return to Harmony.");
 		getFuse = new ObjectStep(this, ObjectID.BRAIN_BOAT_LOCKER, new WorldPoint(3791, 2873, 0),
 			"Search the locker on the ship on the north of Harmony.",
-			fishbowlHelmet.highlighted().equipped(), divingApparatus.highlighted().equipped());
+			divingGear);
 		((ObjectStep) getFuse).addAlternateObjects(ObjectID.BRAIN_BOAT_LOCKER_OPEN);
 		getFuse.addSubSteps(goToHarmonyForBrainItems, leaveWindmillBasement);
 		climbShipLadder = new ObjectStep(this, ObjectID.BRAIN_BOAT_LOC_LADDER_BOTTOM, new WorldPoint(3802, 2873, 0),
@@ -550,8 +554,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 
 		enterChurchForFight = new ObjectStep(this, ObjectID.BRAIN_MON_ENTRANCE_DOOR_MULTI, new WorldPoint(3805, 2844, 0),
 			"Enter the church, ready to fight Barrelchest. If after initially entering you leave then re-enter, the " +
-				"Barrelchest will get stuck and you can safespot it from the door.", fishbowlHelmet.equipped(),
-			divingApparatus.equipped(), combatGearForSafespotting);
+				"Barrelchest will get stuck and you can safespot it from the door.", combatGearForSafespotting);
 		confrontMigor = new NpcStep(this, NpcID.BRAIN_MI_GOR, new WorldPoint(3815, 2844, 0),
 			"Confront Migor.");
 		defeatBarrelchest = new NpcStep(this, NpcID.BRAIN_BARREL_CHEST, new WorldPoint(3815, 2844, 0),
@@ -567,7 +570,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 	@Override
 	public List<ItemRequirement> getItemRequirements()
 	{
-		return Arrays.asList(fishbowlHelmet, divingApparatus, catsOrResources, plank.quantity(8), hammer,
+		return Arrays.asList(divingGear, catsOrResources, plank.quantity(8), hammer,
 			nails.quantity(200), holySymbol, ringOfCharos, noPet);
 	}
 
@@ -620,7 +623,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 	{
 		return Arrays.asList(
 			new ItemReward("Barrelchest anchor", ItemID.BRAIN_ANCHOR, 1),
-			new ItemReward("5,000 Experience Lamp (Any skill over level 30)", ItemID.THOSF_REWARD_LAMP, 1),
+			new ItemReward("5,000 Experience Lamp (Any skill over level 30)", ItemID.BRAIN_BLESSED_LAMP, 1),
 			new ItemReward("Prayer book", ItemID.BRAIN_FOG_BOOK, 1));
 	}
 
@@ -632,7 +635,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Starting off",
 			Arrays.asList(talkToTranquility, pullStatue, enterWater, repairWaterStairs, climbFromWater,
 				climbFromWaterCaveToPeep, peerThroughHole, talkToTranquilityAfterPeeping),
-			Arrays.asList(plank.quantity(4), nails.quantity(100), hammer, fishbowlHelmet, divingApparatus,
+			Arrays.asList(plank.quantity(4), nails.quantity(100), hammer, divingGear,
 				holySymbol, // For the next step, saves some time & the inventory slot is not really needed
 				noPet)));
 
@@ -648,11 +651,11 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Saving the Monks",
 			Arrays.asList(talkToFenkOnHarmony, getFuse, climbShipLadder, getTinderbox, getKeg, climbDownFromShip,
 				useKegOnDoor, useFuseOnDoor, lightFuse, killSorebones, talkToFenkWithItems, talkToTranquilityAfterHelping),
-			hammer, fishbowlHelmet, divingApparatus, combatGearForSafespotting));
+			hammer, divingGear, combatGearForSafespotting));
 
 		allSteps.add(new PanelDetails("Defeating a Barrelchest",
 			Arrays.asList(enterChurchForFight, confrontMigor, defeatBarrelchest, talkToTranquilityToFinish),
-			fishbowlHelmet, divingApparatus, combatGearForSafespotting));
+			combatGearForSafespotting));
 
 		return allSteps;
 	}

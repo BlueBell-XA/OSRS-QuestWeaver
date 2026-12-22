@@ -138,11 +138,6 @@ public class QuestHelperTest extends MockedTest
 		for (var quest : QuestHelperQuest.values())
 		{
 			var helper = quest.getQuestHelper();
-			if (quest.getPlayerQuests() != null)
-			{
-				continue;
-			}
-
 			helper.setQuest(quest);
 			this.injector.injectMembers(helper);
 			helper.setQuestHelperPlugin(questHelperPlugin);
@@ -406,7 +401,6 @@ public class QuestHelperTest extends MockedTest
 			QuestHelperQuest.MUDFOOTS_BIG_ADVENTURE,
 			QuestHelperQuest.VAMPYRE_SLAYER,
 			QuestHelperQuest.A_NEW_LEAF,
-			QuestHelperQuest.HERB_RUN,
 			QuestHelperQuest.THE_WRITINGS_ON_THE_WALL,
 			QuestHelperQuest.THE_IDES_OF_MILK,
 			QuestHelperQuest.CRAB_QUEST,
@@ -440,11 +434,6 @@ public class QuestHelperTest extends MockedTest
 
 			var helper = quest.getQuestHelper();
 			helper.setQuest(quest);
-			if (quest.getPlayerQuests() != null)
-			{
-				continue;
-			}
-
 			var shouldError = optedInQuests.contains(quest);
 
 			when(this.questHelperPlugin.getSelectedQuest()).thenReturn(helper);

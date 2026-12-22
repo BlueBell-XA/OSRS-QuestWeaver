@@ -30,6 +30,7 @@ import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
 import com.questhelper.steps.*;
+import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.gameval.ItemID;
@@ -47,6 +48,7 @@ public class SlugSteps extends DetailedOwnerStep
 {
 
 	DetailedQuestStep addSluglings, talkToPete, goDownFromTop, fish5Slugs, goDownToSluglings, goUpFromSluglings, goUpToDropSluglings, goUpF1ToPressure, goUpToF2ToPressure, pressure;
+	DetailedQuestStep collectKaramthulhu;
 	ConditionalStep getSluglings, pressureSluglings, pullPressureLever;
 
 	Zone islandF0, islandF1, islandF2;
@@ -73,6 +75,7 @@ public class SlugSteps extends DetailedOwnerStep
 		int numHandedIn = client.getVarbitValue(VarbitID.DEAL_BARREL);
 
 		sluglings.setQuantity(5 - numHandedIn);
+		sluglingsHighlight.setQuantity(5 - numHandedIn);
 
 		if (numHandedIn >= 5)
 		{
@@ -81,6 +84,10 @@ public class SlugSteps extends DetailedOwnerStep
 		else if (sluglings.check(client))
 		{
 			startUpStep(pressureSluglings);
+		}
+		else if (client.getBoostedSkillLevel(Skill.FISHING) < 50 && (onIslandF0.check(client) || onIslandF1.check(client) || onIslandF2.check(client)))
+		{
+			startUpStep(collectKaramthulhu);
 		}
 		else
 		{
@@ -109,12 +116,14 @@ public class SlugSteps extends DetailedOwnerStep
 		talkToPete = new NpcStep(getQuestHelper(), NpcID.DEAL_PETE, new WorldPoint(3680, 3537, 0), "Talk to Pirate Pete north east of the Ectofuntus.");
 		talkToPete.addDialogSteps("Okay!");
 		addSluglings = new ObjectStep(getQuestHelper(), ObjectID.DEAL_PRESSURE, new WorldPoint(2142, 5102, 2),
-			"Add the sea creatures to the pressure barrel on the top floor.", sluglings.highlighted());
+			"Add the sea creatures to the pressure barrel on the top floor.", sluglingsHighlight);
 		addSluglings.addIcon(ItemID.DEAL_SLUGLING);
 		goDownFromTop = new ObjectStep(getQuestHelper(), ObjectID.DEAL_LADDERTOP, new WorldPoint(2163, 5092, 2), "Go down the ladder and fish for sea creatures.");
 
 		fish5Slugs = new NpcStep(getQuestHelper(), FishingSpot.QUEST_RUM_DEAL.getIds(), new WorldPoint(2173, 5073, 0), "Fish 5 sluglings or karamthulu from " +
 				"around the coast of the island.", netBowl);
+		collectKaramthulhu = new DetailedQuestStep(getQuestHelper(), new WorldPoint(2161, 5077, 0),
+			"Defeat zombie swabs or pirates for Karamthulhus, or reach current Fishing 50 to fish for the remaining creatures.");
 		goDownToSluglings = new ObjectStep(getQuestHelper(), ObjectID.DEAL_STAIRS_TOP, new WorldPoint(2150, 5088, 1), "Go fish 5 sluglings.", netBowl);
 		goUpFromSluglings = new ObjectStep(getQuestHelper(), ObjectID.DEAL_STAIRS_BOTTOM, new WorldPoint(2150, 5088, 0),
 			"Add the sea creatures to the pressure barrel on the top floor.", sluglings);
@@ -137,7 +146,7 @@ public class SlugSteps extends DetailedOwnerStep
 		getSluglings = new ConditionalStep(getQuestHelper(), talkToPete);
 		getSluglings.addStep(onIslandF0, fish5Slugs);
 		getSluglings.addStep(onIslandF1, goDownToSluglings);
-		getSluglings.addStep(onIslandF2, goDownToSluglings);
+		getSluglings.addStep(onIslandF2, goDownFromTop);
 
 		pressureSluglings = new ConditionalStep(getQuestHelper(), talkToPete);
 		pressureSluglings.addStep(onIslandF2, addSluglings);
@@ -153,13 +162,13 @@ public class SlugSteps extends DetailedOwnerStep
 	@Override
 	public Collection<QuestStep> getSteps()
 	{
-		return Arrays.asList(talkToPete, goDownToSluglings, fish5Slugs, goUpFromSluglings, goUpToDropSluglings, addSluglings,
+		return Arrays.asList(talkToPete, goDownToSluglings, fish5Slugs, collectKaramthulhu, goUpFromSluglings, goUpToDropSluglings, addSluglings,
 			getSluglings, pressureSluglings, goUpF1ToPressure, goUpToF2ToPressure, pressure, pullPressureLever);
 	}
 
 	public List<QuestStep> getDisplaySteps()
 	{
-		return Arrays.asList(fish5Slugs, addSluglings, pressure);
+		return Arrays.asList(fish5Slugs, collectKaramthulhu, addSluglings, pressure);
 	}
 }
 

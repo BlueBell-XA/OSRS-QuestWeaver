@@ -60,7 +60,7 @@ public class DeviousMinds extends BasicQuestHelper
 
 	//NPC Discussions
 	QuestStep talkToMonk, talkToMonk2, teleToAbyss, enterLawRift, leaveLawAltar, talkToHighPriest,
-		talkToSirTiffy, talkToEntranaMonk;
+		talkToSirTiffy, talkToEntranaMonk, recoverOrb;
 
 	//Object steps
 	QuestStep makeBlade, makeBowSword, makeIllumPouch, usePouchOnAltar, gotoDeadMonk, useGangPlank;
@@ -86,13 +86,14 @@ public class DeviousMinds extends BasicQuestHelper
 		makeEntireBowSword.addStep(bowSword.alsoCheckBank(), talkToMonk2);
 		makeEntireBowSword.addStep(slenderBlade.alsoCheckBank(), makeBowSword);
 		steps.put(10, makeEntireBowSword);
-		steps.put(20, talkToMonk2);   //Finished talking
+		steps.put(20, makeEntireBowSword);
 
-		ConditionalStep entranaAltarPouch = new ConditionalStep(this, makeIllumPouch);
+		ConditionalStep entranaAltarPouch = new ConditionalStep(this, recoverOrb);
 		entranaAltarPouch.addStep(new Conditions(illumPouch.alsoCheckBank(), onEntrana), usePouchOnAltar);
 		entranaAltarPouch.addStep(new Conditions(illumPouch.alsoCheckBank(), inLawAlter), leaveLawAltar);
 		entranaAltarPouch.addStep(new Conditions(illumPouch.alsoCheckBank(), inAbyss), enterLawRift);
 		entranaAltarPouch.addStep(illumPouch.alsoCheckBank(), teleToAbyss);
+		entranaAltarPouch.addStep(orb.alsoCheckBank(), makeIllumPouch);
 		steps.put(30, entranaAltarPouch);
 		steps.put(40, entranaAltarPouch);   //Cutscene finished
 
@@ -120,6 +121,7 @@ public class DeviousMinds extends BasicQuestHelper
 		mith2h = new ItemRequirement("Mithril 2h Sword", ItemID.MITHRIL_2H_SWORD);
 		mith2h.setHighlightInInventory(true);
 		bowString = new ItemRequirement("Bow String", ItemID.BOW_STRING);
+		bowString.addAlternates(ItemID.BOWSTRING_SPOOL);
 		bowString.setHighlightInInventory(true);
 		largePouch = new ItemRequirement("Large/Colossal Pouch (non-degraded)", ItemID.RCU_POUCH_LARGE);
 		largePouch.addAlternates(ItemID.DEVIOUS_GLOWINGPOUCH, ItemID.RCU_POUCH_COLOSSAL, ItemID.DEVIOUS_GLOWINGPOUCH_COLOSSAL);
@@ -170,6 +172,8 @@ public class DeviousMinds extends BasicQuestHelper
 		talkToMonk2 = new NpcStep(this, NpcID.DEVIOUS_MONK_HOODED_VISABLE, new WorldPoint(3406, 3494, 0),
 			"Return to the monk near the Paterdomus temple with the bow-sword.", bowSword);
 		talkToMonk2.addDialogStep("Yep, got it right here for you.");
+		recoverOrb = new NpcStep(this, NpcID.DEVIOUS_MONK_HOODED_VISABLE, new WorldPoint(3406, 3494, 0),
+			"Ask the monk for a replacement orb if you have lost yours.");
 		makeIllumPouch = new DetailedQuestStep(this, "Use the Orb on the Large/Colossal Pouch. You will also be going to Entrana via the Abyss, so you must bank all combat gear.", orb, largePouch);
 		teleToAbyss = new NpcStep(this, NpcID.RCU_ZAMMY_MAGE1B, new WorldPoint(3106, 3556, 0),
 			"Teleport with the Mage of Zamorak IN THE WILDERNESS (other players can attack you here) to the Abyss. You will be attacked by " +
@@ -267,7 +271,7 @@ public class DeviousMinds extends BasicQuestHelper
 		ArrayList<PanelDetails> allSteps = new ArrayList<>();
 		allSteps.add(new PanelDetails("Starting off", Collections.singletonList(talkToMonk)));
 		allSteps.add(new PanelDetails("Making the Bow-sword", Arrays.asList(makeBlade, makeBowSword), mith2h, bowString));
-		allSteps.add(new PanelDetails("A Gift for Entrana", Arrays.asList(talkToMonk2, makeIllumPouch, teleToAbyss,
+		allSteps.add(new PanelDetails("A Gift for Entrana", Arrays.asList(talkToMonk2, recoverOrb, makeIllumPouch, teleToAbyss,
 			enterLawRift, leaveLawAltar, usePouchOnAltar), largePouch));
 		allSteps.add(new PanelDetails("Surprise!", Arrays.asList(gotoDeadMonk, talkToHighPriest, talkToSirTiffy)));
 		return allSteps;

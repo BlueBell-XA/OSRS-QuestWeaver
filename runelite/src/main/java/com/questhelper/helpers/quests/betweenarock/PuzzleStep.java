@@ -183,23 +183,21 @@ public class PuzzleStep extends DetailedQuestStep
 			Widget widget = client.getWidget(entry.getKey());
 			if (widget != null)
 			{
-				if (widget.getId() == InterfaceID.DwarfRockSchematicsControl.DR_SELECT3)
+				Rectangle bounds = widget.getBounds();
+				if (entry.getKey() == InterfaceID.DwarfRockSchematicsControl.DR_SELECT3 && bounds.isEmpty())
 				{
-					widget.setOriginalWidth(15);
-					widget.setOriginalHeight(15);
-					widget.revalidate();
+					// The third selector can report an empty rectangle. Size only the painted hint.
+					bounds = new Rectangle(bounds.x, bounds.y, 15, 15);
 				}
-				graphics.setColor(new Color(getQuestHelper().getConfig().targetOverlayColor().getRed(),
-					getQuestHelper().getConfig().targetOverlayColor().getGreen(),
-					getQuestHelper().getConfig().targetOverlayColor().getBlue(), 65));
-				graphics.fill(widget.getBounds());
-				graphics.setColor(questHelper.getConfig().targetOverlayColor());
-				graphics.draw(widget.getBounds());
+				Color colour = questHelper.getConfig().targetOverlayColor();
+				graphics.setColor(new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), 65));
+				graphics.fill(bounds);
+				graphics.setColor(colour);
+				graphics.draw(bounds);
 
 				if (COUNTED_BUTTONS.contains(entry.getKey()))
 				{
 					String clicks = Integer.toString(entry.getValue());
-					Rectangle bounds = widget.getBounds();
 					graphics.setFont(FontManager.getRunescapeBoldFont());
 					FontMetrics metrics = graphics.getFontMetrics();
 					graphics.drawString(clicks, bounds.x + (bounds.width - metrics.stringWidth(clicks)) / 2,

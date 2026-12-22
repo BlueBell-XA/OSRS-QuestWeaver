@@ -88,6 +88,7 @@ public class FightArena extends BasicQuestHelper
 	NpcStep getCellKeys;
 	ObjectStep openCell;
 	NpcStep talkToSammy;
+	NpcStep returnToArena;
 	NpcStep killOgre;
 	NpcStep talkToKhazard;
 	NpcStep talkToHengrad;
@@ -151,10 +152,14 @@ public class FightArena extends BasicQuestHelper
 		openCell = new ObjectStep(this, ObjectID.ARENA_JEREMYDOOR, new WorldPoint(2617, 3167, 0),
 			"Get ready to fight the monsters (all safespottable), starting with Khazard Ogre (level 63). Use the keys on Sammy's cell door to free him.", combatGear, cellKeys);
 		openCell.addIcon(ItemID.KHAZARD_CELLKEYS);
-		talkToSammy = new NpcStep(this, NpcID.SAMMY_SERVIL_VIS_NOOP, new WorldPoint(2602, 3153, 0), "Talk to Sammy, then fight the ogre.");
+		talkToSammy = new NpcStep(this, NpcID.JUSTIN_SERVIL_VIS, new WorldPoint(2602, 3153, 0), "Talk to Justin if the ogre has not appeared.");
+		talkToSammy.addAlternateNpcs(NpcID.JUSTIN_SERVIL, NpcID.JUSTIN_SERVIL_KHAZARD);
+		returnToArena = new NpcStep(this, NpcID.ARENA_GUARD_DOOR_1, new WorldPoint(2617, 3160, 0),
+			"Talk to the prison entrance guard to resume the current round.");
+		returnToArena.addAlternateNpcs(NpcID.ARENA_GUARD_DOOR_2);
 
 		killOgre = new NpcStep(this, NpcID.ARENA_OGRE, new WorldPoint(2601, 3163, 0), "Kill the Ogre. You can lure it behind a skeleton to safespot it.", combatGear);
-		killOgre.addSubSteps(talkToSammy);
+		killOgre.addSubSteps(talkToSammy, returnToArena);
 		killOgre.addSafeSpots(new WorldPoint(2598, 3162, 0));
 
 		talkToKhazard = new NpcStep(this, NpcID.SHADOW_MAJ_KHAZARD, new WorldPoint(2605, 3153, 0), "Talk to General Khazard.");
@@ -162,14 +167,16 @@ public class FightArena extends BasicQuestHelper
 			"Talk to Hengrad.");
 		talkToHengrad.addSubSteps(talkToKhazard);
 
-		talkToSammyForScorpion = new NpcStep(this, NpcID.SAMMY_SERVIL_VIS_NOOP, new WorldPoint(2602, 3153, 0), "Talk to Sammy, then fight the scorpion.");
+		talkToSammyForScorpion = new NpcStep(this, NpcID.JUSTIN_SERVIL_VIS, new WorldPoint(2602, 3153, 0), "Talk to Justin if the scorpion has not appeared.");
+		talkToSammyForScorpion.addAlternateNpcs(NpcID.JUSTIN_SERVIL, NpcID.JUSTIN_SERVIL_KHAZARD);
 
 		killScorpion = new NpcStep(this, NpcID.ARENA_SCORPION, new WorldPoint(2601, 3163, 0),
 			"Kill the Scorpion. You can lure it behind a skeleton to safespot it.", combatGear);
 		killScorpion.addSafeSpots(new WorldPoint(2598, 3162, 0));
 		killScorpion.addSubSteps(talkToSammyForScorpion);
 
-		talkToSammyForBouncer = new NpcStep(this, NpcID.SAMMY_SERVIL_VIS_NOOP, new WorldPoint(2602, 3153, 0), "Talk to Sammy, then fight Bouncer.");
+		talkToSammyForBouncer = new NpcStep(this, NpcID.JUSTIN_SERVIL_VIS, new WorldPoint(2602, 3153, 0), "Talk to Justin if Bouncer has not appeared.");
+		talkToSammyForBouncer.addAlternateNpcs(NpcID.JUSTIN_SERVIL, NpcID.JUSTIN_SERVIL_KHAZARD);
 
 		killBouncer = new NpcStep(this, NpcID.ARENA_BOUNCER, new WorldPoint(2601, 3163, 0), "Kill Bouncer. You can lure it behind a skeleton to safespot it. Warning: After Bouncer is killed, you will be unable to re-enter the arena.", combatGear);
 		killBouncer.addSafeSpots(new WorldPoint(2598, 3162, 0));
@@ -209,20 +216,26 @@ public class FightArena extends BasicQuestHelper
 		steps.put(4, openCellSteps);
 		steps.put(5, openCellSteps);
 
-		var killOgreSteps = new ConditionalStep(this, talkToSammy);
+		var killOgreSteps = new ConditionalStep(this, returnToArena);
 		killOgreSteps.addStep(inArenaWithOgre, killOgre);
+		killOgreSteps.addStep(inArena, talkToSammy);
 		steps.put(6, killOgreSteps);
 
-		steps.put(7, talkToKhazard); // Step not actually seen, 6->8 when kill Ogre
-		steps.put(8, talkToKhazard);
+		var surrender = new ConditionalStep(this, returnToArena);
+		surrender.addStep(inCell, talkToHengrad);
+		surrender.addStep(inArena, talkToKhazard);
+		steps.put(7, surrender);
+		steps.put(8, surrender);
 
-		var inPrisonAndKillScorpionSteps = new ConditionalStep(this, talkToSammyForScorpion);
+		var inPrisonAndKillScorpionSteps = new ConditionalStep(this, returnToArena);
 		inPrisonAndKillScorpionSteps.addStep(inCell, talkToHengrad);
 		inPrisonAndKillScorpionSteps.addStep(inArenaWithScorpion, killScorpion);
+		inPrisonAndKillScorpionSteps.addStep(inArena, talkToSammyForScorpion);
 		steps.put(9, inPrisonAndKillScorpionSteps);
 
-		var killBouncerSteps = new ConditionalStep(this, talkToSammyForBouncer);
+		var killBouncerSteps = new ConditionalStep(this, returnToArena);
 		killBouncerSteps.addStep(inArenaWithBouncer, killBouncer);
+		killBouncerSteps.addStep(inArena, talkToSammyForBouncer);
 		steps.put(10, killBouncerSteps);
 
 		var endQuestSteps = new ConditionalStep(this, endQuest);

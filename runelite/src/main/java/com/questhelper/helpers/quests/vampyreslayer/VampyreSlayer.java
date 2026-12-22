@@ -184,9 +184,9 @@ public class VampyreSlayer extends BasicQuestHelper
 		getStake.addStep(givenBeerToHarlow, talkToHarlowAgain);
 		getStake.addStep(not(beer), buyBeer);
 		var prepareAndKillDraynor = new ConditionalStep(this, getStake);
-		prepareAndKillDraynor.addStep(draynorNearby, killDraynor);
-		prepareAndKillDraynor.addStep(inBasement, openCoffin);
-		prepareAndKillDraynor.addStep(inManor, goDownToBasement);
+		prepareAndKillDraynor.addStep(new Conditions(draynorNearby, stake), killDraynor);
+		prepareAndKillDraynor.addStep(new Conditions(inBasement, stake), openCoffin);
+		prepareAndKillDraynor.addStep(new Conditions(inManor, stake), goDownToBasement);
 		prepareAndKillDraynor.addStep(stake, enterDraynorManor);
 
 		steps.put(2, prepareAndKillDraynor);

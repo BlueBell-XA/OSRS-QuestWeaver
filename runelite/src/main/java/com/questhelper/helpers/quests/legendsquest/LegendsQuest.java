@@ -69,9 +69,54 @@ import net.runelite.api.gameval.ObjectID;
 import java.util.*;
 
 import static com.questhelper.requirements.util.LogicHelper.and;
+import static com.questhelper.requirements.util.LogicHelper.or;
 
 public class LegendsQuest extends BasicQuestHelper
 {
+	public static final class PlanningProgress
+	{
+		public static final PlanningProgress UNKNOWN = new PlanningProgress(0, 0, false, false);
+
+		public final int mappedSections;
+		public final int wallRunes;
+		public final boolean inspectedFire;
+		public final boolean ropeReady;
+
+		public PlanningProgress(int mappedSections, int wallRunes, boolean inspectedFire, boolean ropeReady)
+		{
+			this.mappedSections = mappedSections;
+			this.wallRunes = wallRunes;
+			this.inspectedFire = inspectedFire;
+			this.ropeReady = ropeReady;
+		}
+	}
+
+	/** Use the active guide's sketch observations and its existing profile-scoped dialogue records. */
+	public PlanningProgress planningProgress(net.runelite.api.Client client,
+		net.runelite.client.config.ConfigManager config, boolean active)
+	{
+		int sections = 0;
+		if (active && completeWest != null)
+		{
+			if (completeWest.check(client)) sections |= 1;
+			if (completeMiddle.check(client)) sections |= 2;
+			if (completeEast.check(client)) sections |= 4;
+		}
+		int runes = 0;
+		String[] suffixes = {"soulrune", "mindrune", "earthrune", "lawrune", "lawrune2"};
+		for (int i = 0; i < suffixes.length; i++)
+		{
+			if (planningFlag(config, "legendsquestadded" + suffixes[i])) runes = i + 1;
+		}
+		return new PlanningProgress(sections, runes, planningFlag(config, "legendsquestinvestigatedfirewall"),
+			active && addedRope != null && addedRope.check(client));
+	}
+
+	private static boolean planningFlag(net.runelite.client.config.ConfigManager config, String key)
+	{
+		return "true".equals(config.getRSProfileConfiguration(com.questhelper.QuestHelperConfig.QUEST_BACKGROUND_GROUP, key));
+	}
+
 	//Items Required
 	ItemRequirement axe, machete, completeNotesHighlighted, papyrus3, charcoal3, papyrus, charcoal, bullroarer, lockpick,
 		soulRune, mindRune, earthRune, lawRune2, opal, jade, sapphire, ruby, diamond, pickaxe, bullroarerHighlight, sketch, lawRuneHighlight,
@@ -255,7 +300,8 @@ public class LegendsQuest extends BasicQuestHelper
 
 		steps.put(14, learnAboutThePool);
 
-		ConditionalStep reachingTheDeeperCaves = new ConditionalStep(this, addArdrigal);
+		ConditionalStep reachingTheDeeperCaves = new ConditionalStep(this, new ObjectStep(this, ObjectID.ARDRIGAL_PALM_FULL,
+			new WorldPoint(2871, 3116, 0), "Search the palms on the Karamja coast for ardrigal."));
 		reachingTheDeeperCaves.addStep(new Conditions(inCaveRoom6, addedRope), drinkBraveryPotionAndClimbDown);
 		reachingTheDeeperCaves.addStep(inCaveRoom6, useRopeOnWinch);
 		reachingTheDeeperCaves.addStep(inCaveRoom5, useSpellOnDoor);
@@ -265,8 +311,15 @@ public class LegendsQuest extends BasicQuestHelper
 		reachingTheDeeperCaves.addStep(new Conditions(inCaveRoom1, braveryPotion), enterBookcaseToSource);
 		reachingTheDeeperCaves.addStep(new Conditions(inKharazi, braveryPotion), enterMossyRockToSource);
 		reachingTheDeeperCaves.addStep(braveryPotion.alsoCheckBank(), enterJungleToGoToSource);
-		reachingTheDeeperCaves.addStep(snakeMixture, addArdrigalToSnake);
-		reachingTheDeeperCaves.addStep(ardrigalMixture, addSnake);
+		reachingTheDeeperCaves.addStep(and(snakeMixture, ardrigal), addArdrigalToSnake);
+		reachingTheDeeperCaves.addStep(new ItemRequirement("Grimy ardrigal", ItemID.UNIDENTIFIED_ARDRIGAL),
+			new DetailedQuestStep(this, "Clean the grimy ardrigal."));
+		reachingTheDeeperCaves.addStep(new ItemRequirement("Grimy snake weed", ItemID.UNIDENTIFIED_SNAKE_WEED),
+			new DetailedQuestStep(this, "Clean the grimy snake weed."));
+		reachingTheDeeperCaves.addStep(and(ardrigalMixture, snakeWeed), addSnake);
+		reachingTheDeeperCaves.addStep(and(ardrigal, snakeWeed), addArdrigal);
+		reachingTheDeeperCaves.addStep(or(ardrigal, ardrigalMixture), new ObjectStep(this, ObjectID.SNAKE_VINE_FULL,
+			new WorldPoint(2763, 3044, 0), "Search the vines in the marsh south of Tai Bwo Wannai for snake weed."));
 
 		steps.put(15, reachingTheDeeperCaves);
 

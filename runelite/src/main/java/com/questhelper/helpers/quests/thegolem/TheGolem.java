@@ -111,7 +111,6 @@ public class TheGolem extends BasicQuestHelper
 	VarbitRequirement talkedToElissa;
 	VarbitRequirement hasReadNotes;
 	VarbitRequirement talkedToCurator;
-	Conditions stolenStatuette;
 	VarbitRequirement openedHead;
 	VarbitRequirement enteredRuins;
 
@@ -268,7 +267,6 @@ public class TheGolem extends BasicQuestHelper
 
 		openedHead = new VarbitRequirement(VarbitID.GOLEM_HEAD_OPEN, 1);
 
-		stolenStatuette = or(new VarbitRequirement(VarbitID.GOLEM_RETRIEVED_STATUETTE, 1), statuette);
 
 		enteredRuins = new VarbitRequirement(VarbitID.GOLEM_SEEN_UNDERGROUND, 1);
 	}
@@ -392,8 +390,8 @@ public class TheGolem extends BasicQuestHelper
 		steps.put(2, goTalkToElissa);
 
 		var getStatuette = new ConditionalStep(this, pickpocketCurator);
-		getStatuette.addStep(and(stolenStatuette, inRuin), useStatuette);
-		getStatuette.addStep(stolenStatuette, enterRuin);
+		getStatuette.addStep(and(statuette.alsoCheckBank(), inRuin), useStatuette);
+		getStatuette.addStep(statuette.alsoCheckBank(), enterRuin);
 		getStatuette.addStep(and(key, inUpstairsMuseum), openCabinet);
 		getStatuette.addStep(key, goUpInMuseum);
 
@@ -441,7 +439,7 @@ public class TheGolem extends BasicQuestHelper
 	public List<Requirement> getGeneralRequirements()
 	{
 		return List.of(
-			new SkillRequirement(Skill.CRAFTING, 20),
+			new SkillRequirement(Skill.CRAFTING, 20, true),
 			new SkillRequirement(Skill.THIEVING, 25, true)
 		);
 	}

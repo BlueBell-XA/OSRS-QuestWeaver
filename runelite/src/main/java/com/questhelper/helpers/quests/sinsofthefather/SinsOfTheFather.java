@@ -848,7 +848,7 @@ public class SinsOfTheFather extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return Arrays.asList(
-				new ItemReward("15,000 Experience Tomes (Any skill above 60)", ItemID.THOSF_REWARD_LAMP, 6), //4447 is placeholder for filter
+				new ItemReward("Tome of Experience (6 chapters, 15,000 XP each in a skill at level 60 or higher).", ItemID.MYQ5_XP_TOME, 1),
 				new ItemReward("A Blisterwood Flail", ItemID.BLISTERWOOD_FLAIL, 1));
 	}
 

@@ -295,15 +295,17 @@ public class WhileGuthixSleeps extends BasicQuestHelper
 		steps.put(28, talkToAkrisae);
 		steps.put(29, talkToAkrisae);
 		ConditionalStep goPlantOrbOnStranger = new ConditionalStep(this, talkToAkrisaeForTeleport);
-		goPlantOrbOnStranger.addStep(teleportedToDraynor, useOrbOnShadyStranger);
+		var draynor = new Zone(new WorldPoint(3066, 3220, 0), new WorldPoint(3110, 3264, 0));
+		goPlantOrbOnStranger.addStep(or(teleportedToDraynor, new ZoneRequirement(draynor)), useOrbOnShadyStranger);
 		steps.put(30, goPlantOrbOnStranger);
 		steps.put(31, talkToAkrisaeAfterOrb);
 		steps.put(32, talkToAkrisaeAfterOrb);
 		steps.put(33, talkToAkrisaeAfterOrb);
 		steps.put(34, talkToAkrisaeAfterOrb);
 		ConditionalStep goToBetty = new ConditionalStep(this, buySnapdragonSeed);
-		goToBetty.addStep(or(inPortSarim, and(purchasedSnapdragon, teleportedToPortSarim)), talkToBetty);
-		goToBetty.addStep(purchasedSnapdragon, getSarimTeleport);
+		var seedReady = or(purchasedSnapdragon, snapdragonSeed.alsoCheckBank());
+		goToBetty.addStep(and(seedReady, or(inPortSarim, teleportedToPortSarim)), talkToBetty);
+		goToBetty.addStep(seedReady, getSarimTeleport);
 		steps.put(35, goToBetty);
 
 		ConditionalStep goDyeLens = new ConditionalStep(this, talkToBettyForDye);
@@ -1385,7 +1387,8 @@ public class WhileGuthixSleeps extends BasicQuestHelper
 			darkSquallHood.equipped(), darkSquallBody.equipped(), darkSquallLegs.equipped(), magicGear, bindRunes, weakenRunes, alchRunes, telegrabRunes,
 			elementalSpellRunes);
 		talkToSilifAtMap = new NpcStep(this, NpcID.WGS_SILIF_ARMOUR, new WorldPoint(4142, 4855, 1), "Talk to Silif near the map until he gives you a teleorb.");
-		defeatSurok = new NpcStep(this, NpcID.DARK_SQUALL_COMBAT, new WorldPoint(4145, 4850, 2), "Defeat Surok. Read the sidebar for more details.");
+		defeatSurok = new NpcStep(this, NpcID.DARK_SQUALL_COMBAT, new WorldPoint(4145, 4850, 2),
+			"Use standard Magic. Bind the agile warrior, Weaken the strong warrior, telegrab and alch the explosive, and counter elemental surges with the opposite element.");
 
 		defeatSurokSidebar = new NpcStep(this, NpcID.DARK_SQUALL_COMBAT, new WorldPoint(4145, 4850, 2), "Defeat Surok. You must use magic to hurt him. You cannot use powered staves.");
 		defeatSurokSidebar.addText("He has three special attacks:");
@@ -1588,12 +1591,12 @@ public class WhileGuthixSleeps extends BasicQuestHelper
 			new QuestRequirement(QuestHelperQuest.A_TAIL_OF_TWO_CATS, QuestState.FINISHED),
 			new QuestRequirement(QuestHelperQuest.TEARS_OF_GUTHIX, QuestState.FINISHED),
 			new QuestRequirement(QuestHelperQuest.NATURE_SPIRIT, QuestState.FINISHED),
-			new SkillRequirement(Skill.THIEVING, 72),
-			new SkillRequirement(Skill.MAGIC, 67),
-			new SkillRequirement(Skill.AGILITY, 66),
-			new SkillRequirement(Skill.HERBLORE, 65),
-			new SkillRequirement(Skill.FARMING, 65),
-			new SkillRequirement(Skill.HUNTER, 62),
+			new SkillRequirement(Skill.THIEVING, 72, false),
+			new SkillRequirement(Skill.MAGIC, 67, false),
+			new SkillRequirement(Skill.AGILITY, 66, false),
+			new SkillRequirement(Skill.HERBLORE, 65, false),
+			new SkillRequirement(Skill.FARMING, 65, false),
+			new SkillRequirement(Skill.HUNTER, 62, false),
 			new WarriorsGuildAccessRequirement()
 		);
 	}

@@ -24,6 +24,8 @@
  */
 package com.questhelper.helpers.quests.eaglespeak;
 
+import com.questhelper.requirements.AbstractRequirement;
+import net.runelite.api.Client;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
@@ -52,6 +54,26 @@ import java.util.*;
 
 public class EaglesPeak extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+	private QuestStep replaceDisguise;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String... checkpoints)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client) { return Arrays.asList(checkpoints).contains(tripCheckpoint); }
+
+			@Override
+			public String getDisplayText() { return "Follow the current QuestWeaver checkpoint"; }
+		};
+	}
+
 	//Items Required
 	ItemRequirement yellowDye, coins, tar, birdBook, metalFeather, tenEagleFeathers, fakeBeak, eagleCape, bronzeFeather, silverFeather, goldFeather,
 		birdFeed6, ferret, metalFeatherHighlighted, birdFeed, bronzeFeatherHighlighted, silverFeatherHighlighted, goldFeatherHighlighted;
@@ -101,6 +123,11 @@ public class EaglesPeak extends BasicQuestHelper
 		Conditions hasBronzeFeatherOrUsed = new Conditions(LogicType.OR, bronzeFeather, hasInsertedBronzeFeather);
 
 		ConditionalStep createDisguises = new ConditionalStep(this, enterPeak);
+		createDisguises.addStep(new Conditions(inMainCavern,
+			tripChooses("EP_BRONZE_TRAP", "EP_WINCHES", "EP_BRONZE_TAKE")), enterBronzeRoom);
+		createDisguises.addStep(new Conditions(inMainCavern,
+			tripChooses("EP_TRACK", "EP_ROCKS_WEST", "EP_ROCKS_EAST", "EP_OPENING", "EP_KEBBIT", "EP_SILVER_TAKE")), enterSilverRoom);
+		createDisguises.addStep(new Conditions(inMainCavern, tripChooses("EP_GOLD_PUZZLE", "EP_GOLD_TAKE")), enterGoldRoom);
 		createDisguises.addStep(new Conditions(inMainCavern, hasInsertedGoldFeather, hasInsertedBronzeFeather, hasSilverFeatherOrUsed), useSilverFeathersOnStoneDoor);
 		createDisguises.addStep(new Conditions(inMainCavern, hasInsertedGoldFeather, hasBronzeFeatherOrUsed, hasInsertedSilverFeather), useBronzeFeathersOnStoneDoor);
 		createDisguises.addStep(new Conditions(inMainCavern, hasGoldFeatherOrUsed, hasInsertedBronzeFeather, hasInsertedSilverFeather), useGoldFeathersOnStoneDoor);
@@ -148,12 +175,12 @@ public class EaglesPeak extends BasicQuestHelper
 		createDisguises.addStep(new Conditions(spokenToNickolaus, tenEagleFeathers), goToFancyStore);
 		createDisguises.addStep(new Conditions(spokenToNickolaus, inMainCavern), pickupFeathers);
 		createDisguises.addStep(inMainCavern, shoutAtNickolaus);
-		steps.put(15, createDisguises);
+		steps.put(15, withDisguiseRecovery(createDisguises));
 
 		ConditionalStep freeNickolaus = new ConditionalStep(this, enterPeak);
 		freeNickolaus.addStep(new Conditions(new ZoneRequirement(inNest)), speakToNickolaus);
 		freeNickolaus.addStep(new Conditions(inMainCavern), sneakPastEagle);
-		steps.put(20, freeNickolaus);
+		steps.put(20, withDisguiseRecovery(freeNickolaus));
 
 		ConditionalStep goTalkToNeckInCamp = new ConditionalStep(this, speakToNickolausInTheCamp);
 		goTalkToNeckInCamp.addStep(inMainCavern, leavePeak);
@@ -162,9 +189,33 @@ public class EaglesPeak extends BasicQuestHelper
 
 		steps.put(30, goTalkToNeckInCamp);
 
-		steps.put(35, speakToCharlieAgain);
+		ConditionalStep returnFerret = new ConditionalStep(this, speakToCharlieAgain);
+		returnFerret.addStep(tripChooses("EP_FERRET"), new DetailedQuestStep(this, new WorldPoint(2317, 3504, 0),
+			"Use a box trap in the ferret hunting area north of Eagles' Peak to replace the ferret."));
+		steps.put(35, returnFerret);
 
 		return steps;
+	}
+
+	private QuestStep withDisguiseRecovery(QuestStep fallback)
+	{
+		ConditionalStep step = new ConditionalStep(this, fallback);
+		Requirement collecting = tripChooses("EP_FEATHERS");
+		Requirement tailoring = tripChooses("EP_TAILOR");
+		var bronzeChamber = new ZoneRequirement(new Zone(new WorldPoint(1967, 4904, 2), new WorldPoint(1982, 4922, 2)));
+		for (Requirement selection : List.of(collecting, tailoring))
+		{
+			step.addStep(new Conditions(selection, bronzeChamber), enterMainCavernFromBronze);
+			step.addStep(new Conditions(selection, inSilverRoom), enterMainCavernFromSilver);
+			step.addStep(new Conditions(selection, inGoldRoom), enterMainCavernFromGold);
+		}
+		step.addStep(new Conditions(collecting, inMainCavern), pickupFeathers);
+		step.addStep(collecting, enterPeak);
+		step.addStep(new Conditions(tailoring, inMainCavern), leavePeak);
+		step.addStep(new Conditions(tailoring, spokenTwiceToAsyff), replaceDisguise);
+		step.addStep(new Conditions(tailoring, spokenOnceToAsyff), speakAsyffAgain);
+		step.addStep(tailoring, goToFancyStore);
+		return step;
 	}
 
 	@Override
@@ -296,6 +347,8 @@ public class EaglesPeak extends BasicQuestHelper
 			yellowDye, coins, tar, tenEagleFeathers);
 		speakAsyffAgain.addDialogStep("I've got the feathers and materials you requested.");
 		speakAsyffAgain.addDialogStep("Okay, here are the materials. Eagle me up.");
+		replaceDisguise = new NpcStep(this, NpcID.TAILORP, new WorldPoint(3281, 3398, 0),
+			"Ask Azyff for a replacement eagle disguise. Bring five eagle feathers, swamp tar, yellow dye and 25 coins per set.");
 
 		returnToEaglesPeak = new ObjectStep(this, ObjectID.EAGLEPEAK_ENTRANCE_CAVE_MULTI, new WorldPoint(2329, 3495, 0),
 			"Enter Eagles' Peak through the Rocky Outcrop.", fakeBeak, eagleCape);

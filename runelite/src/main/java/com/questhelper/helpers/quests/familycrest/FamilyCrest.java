@@ -98,7 +98,10 @@ public class FamilyCrest extends BasicQuestHelper
 
 		ConditionalStep getGold = new ConditionalStep(this, enterWitchavenDungeon);
 		getGold.addStep(new Conditions(perfectNecklace.alsoCheckBank(), perfectRing.alsoCheckBank()), returnToMan);
-		getGold.addStep(perfectNecklace.alsoCheckBank(), makeRing);
+		getGold.addStep(new Conditions(perfectNecklace.alsoCheckBank(), goldBar.alsoCheckBank()), makeRing);
+		getGold.addStep(new Conditions(perfectRing.alsoCheckBank(), goldBar.alsoCheckBank()), makeNecklace);
+		getGold.addStep(new Conditions(perfectNecklace.alsoCheckBank(), gold.alsoCheckBank()), smeltGold);
+		getGold.addStep(new Conditions(perfectRing.alsoCheckBank(), gold.alsoCheckBank()), smeltGold);
 		getGold.addStep(new Conditions(gold.alsoCheckBank(), goldBar.alsoCheckBank()), smeltGold);
 		getGold.addStep(goldBar.alsoCheckBank(), makeNecklace);
 		getGold.addStep(gold2.alsoCheckBank(), smeltGold);
@@ -268,7 +271,7 @@ public class FamilyCrest extends BasicQuestHelper
 			"Mine 2 perfect gold in the east room.", true, pickaxe, gold2);
 		((ObjectStep) mineGold).setMaxObjectDistance(5000);
 
-		smeltGold = new ObjectStep(this, ObjectID.FAI_FALADOR_FURNACE, new WorldPoint(3273, 3186, 0), "Smelt the perfect gold ore into bars.", gold2.highlighted());
+		smeltGold = new ObjectStep(this, ObjectID.FAI_FALADOR_FURNACE, new WorldPoint(3273, 3186, 0), "Smelt the perfect gold ore into bars.", gold.highlighted());
 		smeltGold.addIcon(ItemID.GOLD_ORE);
 		smeltGold.addTeleport(alkharidTele.quantity(1));
 

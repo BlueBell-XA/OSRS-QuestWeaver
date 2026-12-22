@@ -235,9 +235,6 @@ public abstract class QuestStep implements Module
 
 	public void startUp()
 	{
-		clientThread.invokeLater(this::highlightChoice);
-		clientThread.invokeLater(this::highlightWidgetChoice);
-
 		setupIcon();
 	}
 
@@ -274,18 +271,6 @@ public abstract class QuestStep implements Module
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
-		if (event.getGroupId() == InterfaceID.CHATMENU)
-		{
-			clientThread.invokeLater(this::highlightChoice);
-		}
-
-		for (WidgetChoiceStep choice : widgetChoices.getChoices())
-		{
-			if (event.getGroupId() == choice.getGroupIdForChecking())
-			{
-				clientThread.invokeLater(this::highlightWidgetChoice);
-			}
-		}
 	}
 
 	public void addText(String newLine)
@@ -298,11 +283,6 @@ public abstract class QuestStep implements Module
 		text.add(newLine);
 	}
 
-	public void highlightChoice()
-	{
-		choices.checkChoices(client, lastDialogSeen);
-	}
-
 	public void setText(String text)
 	{
 		this.text = QuestUtil.toArrayList(text);
@@ -311,11 +291,6 @@ public abstract class QuestStep implements Module
 	public void setText(List<String> text)
 	{
 		this.text = text;
-	}
-
-	public void highlightWidgetChoice()
-	{
-		widgetChoices.checkChoices(client);
 	}
 
 	public QuestStep addDialogStep(String choice)
@@ -392,15 +367,6 @@ public abstract class QuestStep implements Module
 	{
 		widgetChoices.addChoice(new WidgetChoiceStep(questHelper.getConfig(), text, groupID, childID));
 		return this;
-	}
-
-	public QuestStep addWidgetChoice(String text, int groupID, int childID, int groupIDForChecking)
-	{
-		WidgetChoiceStep newChoice = new WidgetChoiceStep(questHelper.getConfig(), text, groupID, childID);
-		newChoice.setGroupIdForChecking(groupIDForChecking);
-		widgetChoices.addChoice(newChoice);
-		return this;
-
 	}
 
 	public QuestStep addWidgetChoice(int id, int groupID, int childID)
@@ -536,6 +502,12 @@ public abstract class QuestStep implements Module
 
 	public void makeWidgetOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)
 	{
+	}
+
+	public void renderChoiceHints(Graphics2D graphics)
+	{
+		choices.renderChoices(graphics, client, lastDialogSeen);
+		widgetChoices.renderChoices(graphics, client);
 	}
 
 	public void makeDirectionOverlayHint(Graphics2D graphics, QuestWeaverPlugin plugin)

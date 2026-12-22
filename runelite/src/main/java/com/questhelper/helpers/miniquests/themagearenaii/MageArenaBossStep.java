@@ -38,17 +38,17 @@ import com.questhelper.steps.tools.DefinedPoint;
 import lombok.NonNull;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.KeyCode;
+import net.runelite.api.MenuAction;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
-import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.VarbitChanged;
-import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
-import net.runelite.api.widgets.JavaScriptCallback;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
@@ -62,10 +62,10 @@ import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 public class MageArenaBossStep extends DetailedQuestStep
@@ -75,8 +75,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 
 	static String originalTextStart = "Use the Enchanted Symbol to locate the ";
 	static String originalTextEnd = " boss. Only bring food and the symbol for this bit." +
-		"Make sure to only click to locate the current boss, or the locating " +
-		"functionality won't work.";
+		" Select the current boss in the game dialogue.";
 
 	String goFightTextStart = "Gear up with your staff, food, potions and gear you're willing to " +
 		"risk. Go to the location and use the device to spawn the boss. Protect from Magic and " +
@@ -91,11 +90,13 @@ public class MageArenaBossStep extends DetailedQuestStep
 
 	private God godToFind;
 
-	private God lastGodClicked;
-
-	/// Set to true after the user clicks "Activate" on the MA2 Enchanted Symbol.
-	/// This helps ensure we don't add key and mouse listeners to unrelated dialogs.
-	private boolean clickedActivateOnSymbol = false;
+	private static final int LOCATOR_TIMEOUT_TICKS = 10;
+	private static final int[] NUMBER_KEYS = {KeyCode.KC_1, KeyCode.KC_2, KeyCode.KC_3};
+	private int choiceUntil = -1;
+	private Widget locatorDialog;
+	private int numberKeys;
+	private God readingGod;
+	private int readingUntil;
 
 	private final Map<God, MageArenaSolver> mageArenaSolvers = new HashMap<>();
 
@@ -105,8 +106,6 @@ public class MageArenaBossStep extends DetailedQuestStep
 
 	boolean allowChangingBoss;
 
-	// We need this as a player can press multiple keys in the options dialog, but only the first press counts
-	boolean keyPressedOnce;
 
 	/// If set, will be used when "Activate" is clicked to figure out whether it's the last option available (only a thing during MA2)
 	private final @Nullable VarbitRequirement finishedSaradomin;
@@ -224,6 +223,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 
 	public void resetState()
 	{
+		clearLocator();
 		setWorldPoint(DefinedPoint.of(null));
 		Set<MageArenaSpawnLocation> locations =
 			Arrays.stream(MageArenaSpawnLocation.values())
@@ -232,7 +232,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 		if (mageArenaSolvers == null) return;
 
 		mageArenaSolvers.forEach(((god, mageArenaSolver) ->
-			mageArenaSolver.resetSolver(locations)
+			mageArenaSolver.resetSolver(new HashSet<>(locations))
 		));
 
 		if (mageArenaSolvers.get(godToFind).getPossibleLocations().size() == 1)
@@ -290,123 +290,132 @@ public class MageArenaBossStep extends DetailedQuestStep
 		OverlayUtil.renderTileOverlay(client, graphics, localLocation, getSymbolLocation(), questHelper.getConfig().targetOverlayColor());
 	}
 
-	@Override
-	public void onWidgetLoaded(WidgetLoaded widgetLoaded)
+	@Subscribe
+	public void onClientTick(ClientTick event)
 	{
-		super.onWidgetLoaded(widgetLoaded);
-		if (widgetLoaded.getGroupId() != InterfaceID.CHATMENU) return;
-		if (!clickedActivateOnSymbol) return;
+		if (!choicePending()) return;
 
-		clickedActivateOnSymbol = false;
-		clientThread.invokeAtTickEnd(this::addListeners);
-	}
+		int pressed = pressedNumberKeys();
+		int newlyPressed = pressed & ~numberKeys;
+		numberKeys = pressed;
 
-	public void addListeners()
-	{
-		final AtomicInteger SARADOMIN_KC = new AtomicInteger(-1);
-		final AtomicInteger GUTHIX_KC = new AtomicInteger(-1);
-		final AtomicInteger ZAMORAK_KC = new AtomicInteger(-1);
-		var chatMenu = client.getWidget(InterfaceID.Chatmenu.OPTIONS);
-		if (chatMenu == null || chatMenu.isHidden()) return;
-		if (chatMenu.getChildren() == null || chatMenu.getChildren().length < 4) return;
-
-		for (var i = 1; i < 4; ++i)
+		Widget dialog = visibleLocatorDialog();
+		if (dialog == null)
 		{
-			var button = chatMenu.getChild(i);
-			if (button == null)
-			{
-				return;
-			}
-			var buttonText = button.getText();
-			var buttonIndex = button.getIndex();
-			if ("Saradomin".equals(buttonText))
-			{
-				button.setOnClickListener((JavaScriptCallback) ev -> { handleBossButtonClick(God.SARADOMIN); });
-				if (buttonIndex == 1) SARADOMIN_KC.set(KeyCode.KC_1);
-				else if (buttonIndex == 2) SARADOMIN_KC.set(KeyCode.KC_2);
-				else if (buttonIndex == 3) SARADOMIN_KC.set(KeyCode.KC_3);
-			}
-			else if ("Guthix".equals(buttonText))
-			{
-				button.setOnClickListener((JavaScriptCallback) ev -> {handleBossButtonClick(God.GUTHIX);});
-				if (buttonIndex == 1) GUTHIX_KC.set(KeyCode.KC_1);
-				else if (buttonIndex == 2) GUTHIX_KC.set(KeyCode.KC_2);
-				else if (buttonIndex == 3) GUTHIX_KC.set(KeyCode.KC_3);
-			}
-			else if ("Zamorak".equals(buttonText))
-			{
-				button.setOnClickListener((JavaScriptCallback) ev -> { handleBossButtonClick(God.ZAMORAK); });
-				if (buttonIndex == 1) ZAMORAK_KC.set(KeyCode.KC_1);
-				else if (buttonIndex == 2) ZAMORAK_KC.set(KeyCode.KC_2);
-				else if (buttonIndex == 3) ZAMORAK_KC.set(KeyCode.KC_3);
-			}
+			// Once the tracked dialogue goes away, wait for a new activation.
+			if (locatorDialog != null) clearLocator();
+			return;
 		}
-
-		keyPressedOnce = false;
-
-		chatMenu.setHasListener(true);
-		chatMenu.setOnKeyListener((JavaScriptCallback) ev -> {
-			if (keyPressedOnce) return;
-			keyPressedOnce = true;
-			var saradominKc = SARADOMIN_KC.get();
-			var guthixKc = GUTHIX_KC.get();
-			var zamorakKc = ZAMORAK_KC.get();
-			if (saradominKc != -1 && ev.getTypedKeyCode() == saradominKc) handleBossButtonClick(God.SARADOMIN);
-			if (guthixKc != -1 && ev.getTypedKeyCode() == guthixKc) handleBossButtonClick(God.GUTHIX);
-			if (zamorakKc != -1 && ev.getTypedKeyCode() == zamorakKc) handleBossButtonClick(God.ZAMORAK);
-		});
-		chatMenu.revalidate();
+		if (locatorDialog != null && locatorDialog != dialog)
+		{
+			clearLocator();
+			return;
+		}
+		locatorDialog = dialog;
+		if (Integer.bitCount(newlyPressed) == 1)
+		{
+			observeChoice(optionAt(dialog, Integer.numberOfTrailingZeros(newlyPressed) + 1));
+		}
 	}
 
 	@Subscribe
-	public void onMenuOptionClicked(MenuOptionClicked e)
+	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
-		if (e.getItemId() == ItemID.MA2_SYMBOL && "Activate".equals(e.getMenuOption()))
+		if (event.isConsumed()) return;
+
+		if (event.getItemId() == ItemID.MA2_SYMBOL && "Activate".equals(event.getMenuOption()))
 		{
-			if (finishedSaradomin != null && finishedGuthix != null && finishedZamorak != null) {
-				var finishedSaradomin = this.finishedSaradomin.check(client);
-				var finishedGuthix = this.finishedGuthix.check(client);
-				var finishedZamorak = this.finishedZamorak.check(client);
-
-				if (finishedSaradomin && finishedGuthix && !finishedZamorak)
-				{
-					// User only has Zamorak left
-					handleBossButtonClick(God.ZAMORAK);
-					return;
-				}
-
-				if (finishedSaradomin && !finishedGuthix && finishedZamorak)
-				{
-					// User only has Guthix left
-					handleBossButtonClick(God.GUTHIX);
-					return;
-				}
-
-				if (!finishedSaradomin && finishedGuthix && finishedZamorak)
-				{
-					// User only has Saradomin left
-					handleBossButtonClick(God.SARADOMIN);
-					return;
-				}
+			activateLocator();
+		}
+		else if (choicePending() && event.getParam1() == InterfaceID.Chatmenu.OPTIONS
+			&& (event.getMenuAction() == MenuAction.WIDGET_CONTINUE || event.getMenuAction() == MenuAction.CC_OP
+				|| event.getMenuAction() == MenuAction.CC_OP_LOW_PRIORITY))
+		{
+			Widget dialog = visibleLocatorDialog();
+			if (dialog != null && (locatorDialog == null || locatorDialog == dialog))
+			{
+				observeChoice(optionAt(dialog, event.getParam0()));
 			}
-
-			clickedActivateOnSymbol = true;
 		}
 	}
 
-	private void handleBossButtonClick(God godClicked)
+	private void activateLocator()
 	{
-		if (allowChangingBoss && godToFind != godClicked)
+		clearLocator();
+		if (finishedSaradomin != null && finishedGuthix != null && finishedZamorak != null)
 		{
-			// Technically this could be set to the last wp of the previous god tracking, but that
-			// Seemed to cause issues sometimes so something seems wrong with that assumption
-			mageArenaSolvers.get(godClicked).setLastWorldPoint(null);
-			godToFind = godClicked;
+			boolean saradomin = !finishedSaradomin.check(client);
+			boolean guthix = !finishedGuthix.check(client);
+			boolean zamorak = !finishedZamorak.check(client);
+			int remaining = (saradomin ? 1 : 0) + (guthix ? 1 : 0) + (zamorak ? 1 : 0);
+			if (remaining == 1)
+			{
+				// The game skips the choice when only one follower remains.
+				observeChoice(saradomin ? God.SARADOMIN : guthix ? God.GUTHIX : God.ZAMORAK);
+				return;
+			}
 		}
-		else
+		numberKeys = pressedNumberKeys();
+		choiceUntil = client.getTickCount() + LOCATOR_TIMEOUT_TICKS;
+	}
+
+	private boolean choicePending()
+	{
+		if (choiceUntil < 0) return false;
+		if (locatorDialog != null || client.getTickCount() <= choiceUntil) return true;
+		clearLocator();
+		return false;
+	}
+
+	private Widget visibleLocatorDialog()
+	{
+		Widget dialog = client.getWidget(InterfaceID.Chatmenu.OPTIONS);
+		if (dialog == null || dialog.isHidden()) return null;
+		int options = 0;
+		for (int index = 1; index <= NUMBER_KEYS.length; index++)
 		{
-			lastGodClicked = godClicked;
+			if (optionAt(dialog, index) != null) options++;
 		}
+		return options >= 2 ? dialog : null;
+	}
+
+	private static God optionAt(Widget dialog, int index)
+	{
+		if (index < 1 || index > NUMBER_KEYS.length) return null;
+		Widget widget = dialog.getChild(index);
+		if (widget == null || widget.isHidden()) return null;
+		String label = widget.getText();
+		for (God god : God.values())
+		{
+			if (god.name.equals(label) || ("[" + index + "] " + god.name).equals(label)) return god;
+		}
+		return null;
+	}
+
+	private int pressedNumberKeys()
+	{
+		int pressed = 0;
+		for (int index = 0; index < NUMBER_KEYS.length; index++)
+		{
+			if (client.isKeyPressed(NUMBER_KEYS[index])) pressed |= 1 << index;
+		}
+		return pressed;
+	}
+
+	private void observeChoice(God god)
+	{
+		if (god == null) return;
+		clearLocator();
+		readingGod = god;
+		readingUntil = client.getTickCount() + LOCATOR_TIMEOUT_TICKS;
+	}
+
+	private void clearLocator()
+	{
+		choiceUntil = -1;
+		locatorDialog = null;
+		numberKeys = 0;
+		readingGod = null;
 	}
 
 	@Override
@@ -422,29 +431,33 @@ public class MageArenaBossStep extends DetailedQuestStep
 
 	public void update(final String message)
 	{
-		final MageArenaTemperatureChange temperatureChange = MageArenaTemperatureChange.of(message);
-
-		if (mageArenaSolvers == null || mageArenaSolvers.get(godToFind) == null)
-		{
-			return;
-		}
-
-		// If looking only for a specific boss, don't bother checking others
-		if (!allowChangingBoss && lastGodClicked != godToFind)
+		if (readingGod == null || client.getTickCount() > readingUntil)
 		{
 			return;
 		}
 
 		final MageArenaTemperature temperature = MageArenaTemperature.getFromTemperatureSet(message);
-
 		if (temperature == null)
 		{
 			return;
 		}
 
-		if (client.getLocalPlayer() == null)
+		// A temperature reading belongs to one observed activation. Do not carry it to another boss.
+		var observedGod = readingGod;
+		readingGod = null;
+		if ((!allowChangingBoss && observedGod != godToFind) || client.getLocalPlayer() == null)
 		{
 			return;
+		}
+
+		if (observedGod != godToFind)
+		{
+			godToFind = observedGod;
+			// Relative readings across different targets cannot refine this follower's last point.
+			mageArenaSolvers.get(godToFind).setLastWorldPoint(null);
+			foundLocation = false;
+			setRequirements(Arrays.asList(baseRequirements));
+			setText(originalTextStart + godToFind.name + originalTextEnd);
 		}
 		final WorldPoint localWorld = client.getLocalPlayer().getWorldLocation();
 
@@ -454,7 +467,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 		}
 
 		final MageArenaSolver currentMageArenaSolver = mageArenaSolvers.get(godToFind);
-		currentMageArenaSolver.signal(localWorld, temperature, temperatureChange);
+		currentMageArenaSolver.signal(localWorld, temperature, MageArenaTemperatureChange.of(message));
 
 		if (currentMageArenaSolver.getPossibleLocations().size() == 1)
 		{
@@ -471,6 +484,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 	public void startUp()
 	{
 		super.startUp();
+		clearLocator();
 		currentVar = client.getVarbitValue(VarbitID.MA2_TIMER_REMAINING);
 
 		mageArenaSolvers.put(God.SARADOMIN, new MageArenaSolver(Arrays.stream(MageArenaSpawnLocation.values()).collect(Collectors.toSet())));
@@ -485,12 +499,12 @@ public class MageArenaBossStep extends DetailedQuestStep
 			this.setWorldPoint(locations.iterator().next().getWorldPoint());
 		}
 
-		addListeners();
 	}
 
 	@Override
 	public void shutDown()
 	{
+		clearLocator();
 		super.shutDown();
 		this.setWorldPoint(DefinedPoint.of(null));
 	}
@@ -521,7 +535,7 @@ public class MageArenaBossStep extends DetailedQuestStep
 		panelComponent.getChildren().add(LineComponent.builder()
 			.left("Pending")
 			.leftColor(ColorScheme.BRAND_ORANGE_TRANSPARENT)
-			.right(clickedActivateOnSymbol ? "y" : "n")
+			.right(choiceUntil >= 0 ? "y" : "n")
 			.rightColor(ColorScheme.BRAND_ORANGE_TRANSPARENT)
 			.build()
 		);

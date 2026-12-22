@@ -25,7 +25,6 @@
  */
 package com.questhelper.helpers.quests.cooksassistant;
 
-import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.requirements.ManualRequirement;
@@ -47,7 +46,6 @@ import com.questhelper.steps.ItemStep;
 import com.questhelper.steps.NpcStep;
 import com.questhelper.steps.ObjectStep;
 import com.questhelper.steps.QuestStep;
-import com.questhelper.steps.widget.WidgetHighlight;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -67,12 +65,12 @@ public class CooksAssistant extends BasicQuestHelper
 	ItemRequirement flour;
 	ItemRequirement bucket;
 	ItemRequirement pot;
-	ItemRequirement coins;
 	ItemRequirement grain;
 
 	// Zones
 	Zone millSecond;
 	Zone millThird;
+	Zone cellar;
 
 	// Miscellaneous requirements
 	DialogRequirement hasTurnedInMilk;
@@ -90,11 +88,14 @@ public class CooksAssistant extends BasicQuestHelper
 
 	ZoneRequirement inMillSecond;
 	ZoneRequirement inMillThird;
+	ZoneRequirement inCellar;
 
 	// Steps
-	NpcStep getBucket;
+	ItemStep getBucket;
 	NpcStep startQuest;
-	NpcStep getPot;
+	ItemStep getPot;
+	ObjectStep enterCellar;
+	ObjectStep leaveCellar;
 	ObjectStep milkCow;
 	ItemStep getEgg;
 	ObjectStep getWheat;
@@ -112,6 +113,7 @@ public class CooksAssistant extends BasicQuestHelper
 	{
 		millSecond = new Zone(new WorldPoint(3162, 3311, 1), new WorldPoint(3171, 3302, 1));
 		millThird = new Zone(new WorldPoint(3162, 3311, 2), new WorldPoint(3171, 3302, 2));
+		cellar = new Zone(new WorldPoint(3206, 9613, 0), new WorldPoint(3221, 9626, 0));
 	}
 
 	@Override
@@ -137,30 +139,26 @@ public class CooksAssistant extends BasicQuestHelper
 		flour.canBeObtainedDuringQuest();
 		bucket = new ItemRequirement("Bucket", ItemID.BUCKET_EMPTY);
 		pot = new ItemRequirement("Pot", ItemID.POT_EMPTY);
-		coins = new ItemRequirement("Coins", ItemCollections.COINS, 3);
-		coins.setTooltip("Necessary if you do not have a pot / bucket");
 		grain = new ItemRequirement("Grain", ItemID.GRAIN);
 
 		controlsUsed = new VarbitRequirement(VarbitID.MILL_FLOUR, 1);
 
 		inMillSecond = new ZoneRequirement(millSecond);
 		inMillThird = new ZoneRequirement(millThird);
+		inCellar = new ZoneRequirement(cellar);
 	}
 
 	public void setupSteps()
 	{
-		var lumbridgeShopkeepers = new int[]{
-			NpcID.GENERALSHOPKEEPER1,
-			NpcID.GENERALASSISTANT1,
-		};
-
-		getBucket = new NpcStep(this, lumbridgeShopkeepers, new WorldPoint(3212, 3246, 0),
-			"Purchase a bucket from the Lumbridge General Store.", coins.quantity(2));
-		getBucket.addWidgetHighlight(WidgetHighlight.createShopItemHighlight(ItemID.BUCKET_EMPTY));
-
-		getPot = new NpcStep(this, lumbridgeShopkeepers, new WorldPoint(3212, 3246, 0),
-			"Purchase a pot from the Lumbridge General Store.", coins.quantity(1));
-		getPot.addWidgetHighlight(WidgetHighlight.createShopItemHighlight(ItemID.POT_EMPTY));
+		enterCellar = new ObjectStep(this, ObjectID.QIP_COOK_TRAPDOOR_OPEN, new WorldPoint(3209, 3216, 0),
+			"Open the kitchen trapdoor and climb down for a free bucket.");
+		enterCellar.addAlternateObjects(ObjectID.QIP_COOK_TRAPDOOR_CLOSED);
+		getBucket = new ItemStep(this, new WorldPoint(3209, 9616, 0),
+			"Pick up the empty bucket in the Lumbridge Castle cellar.", bucket);
+		leaveCellar = new ObjectStep(this, ObjectID.LADDER_FROM_CELLAR, new WorldPoint(3209, 9616, 0),
+			"Climb the ladder back to the kitchen.");
+		getPot = new ItemStep(this, new WorldPoint(3209, 3214, 0),
+			"Pick up the empty pot from the kitchen table.", pot);
 
 		getEgg = new ItemStep(this, new WorldPoint(3177, 3296, 0),
 			"Grab an egg from the farm north of Lumbridge.", egg);
@@ -220,8 +218,10 @@ public class CooksAssistant extends BasicQuestHelper
 		getFlour.addStep(and(pot), getWheat);
 
 		var doQuest = new ConditionalStep(this, finishQuest);
+		doQuest.addStep(and(inCellar, nor(milk, bucket, milkDelivered)), getBucket);
+		doQuest.addStep(inCellar, leaveCellar);
 		doQuest.addStep(hasTurnedInEverything, finishQuest);
-		doQuest.addStep(nor(milk, bucket, milkDelivered), getBucket);
+		doQuest.addStep(nor(milk, bucket, milkDelivered), enterCellar);
 		doQuest.addStep(nor(flour, pot, flourDelivered), getPot);
 		doQuest.addStep(nor(egg, eggDelivered), getEgg);
 		doQuest.addStep(nor(flour, flourDelivered), getFlour);
@@ -264,14 +264,6 @@ public class CooksAssistant extends BasicQuestHelper
 	}
 
 	@Override
-	public List<ItemRequirement> getItemRecommended()
-	{
-		return List.of(
-			coins
-		);
-	}
-
-	@Override
 	public QuestPointReward getQuestPointReward()
 	{
 		return new QuestPointReward(1);
@@ -300,10 +292,10 @@ public class CooksAssistant extends BasicQuestHelper
 
 		steps.add(new PanelDetails("Starting off", List.of(
 			startQuest,
+			enterCellar,
 			getBucket,
+			leaveCellar,
 			getPot
-		), List.of(
-			coins
 		)));
 
 		steps.add(new PanelDetails("Getting the Egg", List.of(

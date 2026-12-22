@@ -31,6 +31,7 @@ import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questhelpers.QuestUtil;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.questinfo.QuestVarbits;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.ChatMessageRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
@@ -54,6 +55,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -61,11 +63,45 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
 
 import java.util.*;
 
 public class MonkeyMadnessII extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+	private NpcStep talkToLori;
+	private QuestStep recoverTranslationBook, navigateTankRoute, leaveCrashSiteCavern;
+	private static final String TRANSLATION_KEY = "monkeyMadnessTwoTriedTranslation";
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	public static boolean observedTranslationAttempt(Client client, ConfigManager config)
+	{
+		boolean profile = config != null && config.getRSProfileKey() != null;
+		if (profile && "true".equals(config.getRSProfileConfiguration("questweaver", TRANSLATION_KEY))) return true;
+		var dialogue = client.getWidget(229, 1);
+		String text = dialogue == null || dialogue.isHidden() ? null : dialogue.getText();
+		if (text == null || !text.contains("ancient Gnome phrases") || !text.contains("I should tell the King")) return false;
+		if (profile) config.setRSProfileConfiguration("questweaver", TRANSLATION_KEY, "true");
+		return true;
+	}
+
+	private Requirement tripChooses(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client) { return checkpoint.equals(tripCheckpoint); }
+
+			@Override
+			public String getDisplayText() { return "Follow the current QuestWeaver checkpoint"; }
+		};
+	}
+
 	//Items Required
 	ItemRequirement lemon, grape, pestle, pickaxe, logs, lightSource, hammerSidebar, hammer, chisel, chiselSidebar, mspeakAmulet, talisman, ninjaGreegree, translationBook,
 		pestleHighlighted, lemonHighlighted, grapesHighlighted, handkerchief, mysteriousNote, mysteriousNoteLemon, mysteriousNoteLemonCandle, brush, scrawledNote, grapeBrush,
@@ -131,12 +167,16 @@ public class MonkeyMadnessII extends BasicQuestHelper
 		steps.put(5, investigatingGlough);
 
 		ConditionalStep goTranslate = new ConditionalStep(this, useTranslationOnNote);
+		goTranslate.addStep(tripChooses("MM2_BOOK"), recoverTranslationBook);
+		goTranslate.addStep(tripChooses("MM2_KING_NOTE"), goShowNoteToNarnode);
 		goTranslate.addStep(triedTranslating, goShowNoteToNarnode);
 		steps.put(6, goTranslate);
 
 		steps.put(7, goTalkToAnitaWithNote);
 		steps.put(8, bringTranslationToNarnode);
-		steps.put(9, talkToAuguste);
+		ConditionalStep investigateEntrana = new ConditionalStep(this, talkToAuguste);
+		investigateEntrana.addStep(tripChooses("MM2_LORI"), talkToLori);
+		steps.put(9, investigateEntrana);
 		steps.put(10, talkToNarnodeAfterEntrana);
 
 		steps.put(15, talkToGarkor);
@@ -147,10 +187,16 @@ public class MonkeyMadnessII extends BasicQuestHelper
 
 		ConditionalStep traverseAgilityArea = new ConditionalStep(this, enterTrapdoor);
 		traverseAgilityArea.addStep(greegreeNearby, pickUpGreegree);
+		var inSouthernTunnels = new ZoneRequirement(new Zone(new WorldPoint(2481, 9040, 0), new WorldPoint(2660, 9134, 0)));
+		traverseAgilityArea.addStep(new Conditions(tripChooses("MM2_TANK"),
+			new Conditions(LogicType.OR, inCaves, inSouthernTunnels)), navigateTankRoute);
 		traverseAgilityArea.addStep(inCaves, doAgilitySection);
 		steps.put(40, traverseAgilityArea);
 
 		ConditionalStep goMakeGreegree = new ConditionalStep(this, goDownToZooknock);
+		goMakeGreegree.addStep(new Conditions(tripChooses("MM2_PAW"), krukCorpseNearby), pickUpKrukCorpse);
+		goMakeGreegree.addStep(new Conditions(tripChooses("MM2_PAW"), inCaves), doAgilitySection);
+		goMakeGreegree.addStep(tripChooses("MM2_PAW"), enterTrapdoor);
 		goMakeGreegree.addStep(new Conditions(inZooknockDungeon), talkToZooknock);
 		goMakeGreegree.addStep(new Conditions(inCaves, kruksPaw), leaveKrukDungeon);
 		goMakeGreegree.addStep(krukCorpseNearby, pickUpKrukCorpse);
@@ -167,6 +213,7 @@ public class MonkeyMadnessII extends BasicQuestHelper
 		goDefeatKeef.addStep(keef2Nearby, fightKeef);
 
 		ConditionalStep defeatKobAndKeef = new ConditionalStep(this, goDefeatKob);
+		defeatKobAndKeef.addStep(tripChooses("MM2_KEEF"), goDefeatKeef);
 		defeatKobAndKeef.addStep(defeatedKob, goDefeatKeef);
 		steps.put(60, defeatKobAndKeef);
 		steps.put(61, defeatKobAndKeef);
@@ -198,7 +245,7 @@ public class MonkeyMadnessII extends BasicQuestHelper
 
 		ConditionalStep sabotageOnyx = new ConditionalStep(this, enterLab);
 		sabotageOnyx.addStep(new Conditions(inLab, deconstructedOnyx), useOnyxOnDevice);
-		sabotageOnyx.addStep(new Conditions(inLab, chargedOnyx, hasChiselAndHammer), useChiselOnOnyx);
+		sabotageOnyx.addStep(new Conditions(inLab, chargedOnyx, chisel), useChiselOnOnyx);
 		sabotageOnyx.addStep(new Conditions(inLab, hasChiselAndHammer), tamperWithDevice);
 		sabotageOnyx.addStep(inLab, getChiselAndHammer);
 		steps.put(95, sabotageOnyx);
@@ -232,6 +279,7 @@ public class MonkeyMadnessII extends BasicQuestHelper
 		steps.put(165, goDefeatGlough);
 
 		ConditionalStep finishQuest = new ConditionalStep(this, talkToNarnodeToFinish);
+		finishQuest.addStep(inCrashSiteCavern, leaveCrashSiteCavern);
 		finishQuest.addStep(isNorthOfTree, talkToZooknockToFinish);
 		steps.put(180, finishQuest);
 		steps.put(185, talkToNarnodeToFinish);
@@ -698,8 +746,17 @@ public class MonkeyMadnessII extends BasicQuestHelper
 		((NpcStep) (fightGlough)).setMaxRoamRange(200);
 		fightGlough.addSubSteps(enterNorthOfTreeNoNieve);
 		talkToZooknockToFinish = new NpcStep(this, NpcID.MM2_ZOOKNOCK_POSTBOSS, new WorldPoint(2027, 5610, 0), "Talk to Zooknock to teleport to the Grand Tree.");
+		leaveCrashSiteCavern = new DetailedQuestStep(this, "Leave through the cavern entrance and speak to Zooknock outside.");
 		talkToZooknockToFinish.addDialogStep("Yes.");
 		talkToNarnodeToFinish = new NpcStep(this, NpcID.GRANDTREE_NARNODE_1OP, new WorldPoint(2465, 3496, 0), "Talk to Narnode to finish the madness!");
+		talkToLori = new NpcStep(this, NpcID.ZEP_ASSIST_GNO_REPLACEMENT, new WorldPoint(2480, 3462, 0),
+			"Ask Assistant Lori what happened to Assistant Le Smith.");
+		talkToLori.addAlternateNpcs(NpcID.ZEP_ASSIST_GNO_REPLACEMENT_VIS);
+		recoverTranslationBook = new NpcStep(this, NpcID.GRANDTREE_NARNODE_1OP, new WorldPoint(2465, 3496, 0),
+			"Ask King Narnode for a replacement translation book.");
+		navigateTankRoute = new DetailedQuestStep(this,
+			"Take the southern stairs. Cut webs, mine through the boulders and try the other branch if a passage is blocked. "
+				+ "Use your plank where needed. Open the shortcut before entering Kruk's room.");
 
 	}
 
@@ -783,10 +840,7 @@ public class MonkeyMadnessII extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Arrays.asList(
-			new ItemReward("50,000 Experience Lamps (Any Combat Skill)", ItemID.THOSF_REWARD_LAMP, 2), //4447 is placeholder for filter
-			new ItemReward("A Royal Seed Pod", ItemID.MM2_ROYAL_SEED_POD, 1),
-			new ItemReward("A pet monkey", ItemID.MM2_MONKEY, 1));
+		return Collections.singletonList(new ItemReward("A Royal Seed Pod", ItemID.MM2_ROYAL_SEED_POD, 1));
 	}
 
 	@Override
@@ -796,6 +850,8 @@ public class MonkeyMadnessII extends BasicQuestHelper
 			new UnlockReward("Access to Demonic Gorillas"),
 			new UnlockReward("A new Gnome Glider location"),
 			new UnlockReward("Access to a bank on Ape Atoll"),
+			new UnlockReward("Optional combat training from Duke: two 50,000 XP choices after Daero's training"),
+			new UnlockReward("A monkey backpack can be collected from a crate in the Crash Site Cavern"),
 			new UnlockReward("Ability to wield the Heavy Ballista"),
 			new UnlockReward("Access to Maniacal Monkey hunting area"));
 	}

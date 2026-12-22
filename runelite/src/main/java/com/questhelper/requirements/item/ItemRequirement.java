@@ -842,27 +842,23 @@ public class ItemRequirement extends AbstractRequirement
 		// we need to aggregate all the results.
 		for (ItemAndLastUpdated container : containers)
 		{
-			if (container.getItems() == null)
-			{
-				continue;
-			}
+			var observation = container.getSnapshot();
 			ContainerStateForRequirement stateForItemInContainer = knownContainerStates.get(container.getContainerType());
+			var cached = stateForItemInContainer.getMatch();
 			// Generic container, always check
 			if (container.getContainerType() == TrackedContainers.UNDEFINED)
 			{
-				totalFound += getMaxMatchingItems(container.getItems());
+				totalFound += getMaxMatchingItems(observation.getItems());
 			}
-			else if (stateForItemInContainer.getLastCheckedTick() <= container.getLastUpdated())
+			else if (cached.getRevision() != observation.getRevision())
 			{
-				int matchesInContainer = getMaxMatchingItems(container.getItems());
-				// Update the container state (won't represent the actual last checked tick,
-				// but ensures it's after the current state for comparison)
-				stateForItemInContainer.set(matchesInContainer, container.getLastUpdated() + 1);
+				int matchesInContainer = getMaxMatchingItems(observation.getItems());
+				stateForItemInContainer.set(matchesInContainer, observation.getRevision());
 				totalFound += matchesInContainer;
 			}
 			else
 			{
-				totalFound += stateForItemInContainer.getMatchesFound();
+				totalFound += cached.getMatchesFound();
 			}
 		}
 

@@ -34,7 +34,6 @@ import com.questhelper.steps.QuestStep;
 import net.runelite.api.Client;
 import com.questweaver.planner.JusticiarTheme;
 import net.runelite.client.ui.FontManager;
-import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.SwingUtil;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -56,7 +55,7 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 {
 	// Idea is to contain multiple sections or queststeppanel
 	private static final int TITLE_PADDING = 5;
-	private static final ImageIcon DRAG_ICON = new ImageIcon(ImageUtil.loadImageResource(QuestWeaverPlugin.class, "/hamburger.png"));
+	private static final ImageIcon DRAG_ICON = com.questhelper.tools.Icon.DRAG.getIcon();
 
 	private final QuestOverviewPanel questOverviewPanel;
 	private final QuestWeaverPlugin questHelperPlugin;

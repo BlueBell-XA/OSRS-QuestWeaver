@@ -69,7 +69,7 @@ public class TheFeud extends BasicQuestHelper
 
 	Requirement doesNotHaveBucket;
 
-	Conditions hasDisguiseComponents, doesNotHaveDisguise, doesNotHaveDisguiseComponents, notThroughShantayGate, hasDisguise;
+	Conditions hasDisguiseComponents, doesNotHaveDisguise, doesNotHaveDisguiseComponents, notThroughShantayGate;
 
 	ObjectCondition dungNearby;
 
@@ -103,8 +103,12 @@ public class TheFeud extends BasicQuestHelper
 		steps.put(0, startQuest);
 
 		ConditionalStep goToPollnivneach = new ConditionalStep(this, buyShantayPass);
-		goToPollnivneach.addStep(new Conditions(hasDisguise, inPollnivneach), drunkenAli);
-		goToPollnivneach.addStep(new Conditions(hasDisguise, inShantayDesertSide), talkToRugMerchant);
+		goToPollnivneach.addStep(inPollnivneach, drunkenAli);
+		var activatedCharos = new ItemRequirement("Activated ring of charos", ItemID.RING_OF_CHAROS_UNLOCKED, 1, true);
+		var canPayCarpet = new Conditions(LogicType.OR, coins.quantity(200),
+			new Conditions(activatedCharos, coins.quantity(100)), new VarbitRequirement(VarbitID.DESERT_DIARY_HARD_COMPLETE, 1));
+		goToPollnivneach.addStep(new Conditions(inShantayDesertSide, canPayCarpet), talkToRugMerchant);
+		goToPollnivneach.addStep(inShantayDesertSide, drunkenAli);
 		goToPollnivneach.addStep(new Conditions(notThroughShantayGate, doesNotHaveDisguise, doesNotHaveDisguiseComponents), buyDisguiseGear);
 		goToPollnivneach.addStep(new Conditions(notThroughShantayGate, doesNotHaveDisguise, hasDisguiseComponents), createDisguise);
 		goToPollnivneach.addStep(new Conditions(notThroughShantayGate, shantayPass), goToShantay);
@@ -288,7 +292,6 @@ public class TheFeud extends BasicQuestHelper
 		hasDisguiseComponents = new Conditions(fakeBeard, headPiece);
 		doesNotHaveDisguise = new Conditions(LogicType.NAND, desertDisguise);
 		doesNotHaveDisguiseComponents = new Conditions(LogicType.NAND, fakeBeard, headPiece);
-		hasDisguise = new Conditions(desertDisguise.alsoCheckBank());
 
 		//a
 		notThroughShantayGate = new Conditions(LogicType.NAND, inShantayDesertSide);
@@ -324,7 +327,8 @@ public class TheFeud extends BasicQuestHelper
 
 
 		//Drunken Ali
-		drunkenAli = new NpcStep(this, NpcID.FEUD_DRUNKEN_ALI, new WorldPoint(3360, 2957, 0), "Buy 3 beers from the bartender and use them on Drunken Ali to get him to explain where his son is. Talk with him between beers", beer);
+		drunkenAli = new NpcStep(this, NpcID.FEUD_DRUNKEN_ALI, new WorldPoint(3360, 2957, 0),
+			"Give Drunken Ali a beer and talk to him after each drink until he tells you about the missing man.", beer.quantity(1));
 		drunkenAli.addIcon(ItemID.BEER);
 
 		//Step 2
@@ -473,7 +477,7 @@ public class TheFeud extends BasicQuestHelper
 	@Override
 	public List<Requirement> getGeneralRequirements()
 	{
-		return Collections.singletonList(new SkillRequirement(Skill.THIEVING, 30));
+		return Collections.singletonList(new SkillRequirement(Skill.THIEVING, 30, false));
 	}
 
 	@Override

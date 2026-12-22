@@ -24,11 +24,13 @@
  */
 package com.questhelper.helpers.quests.thefremenniktrials;
 
+import com.questhelper.QuestHelperConfig;
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.requirements.ChatMessageRequirement;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
@@ -39,7 +41,6 @@ import com.questhelper.requirements.npc.DialogRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.runelite.RuneliteRequirement;
 import com.questhelper.requirements.util.LogicType;
-import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.widget.WidgetTextRequirement;
 import com.questhelper.requirements.zone.Zone;
@@ -48,6 +49,7 @@ import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
@@ -55,11 +57,119 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.vars.AccountType;
+import net.runelite.client.config.ConfigManager;
 
 import java.util.*;
 
 public class TheFremennikTrials extends BasicQuestHelper
 {
+	public enum Trial
+	{
+		OLAF("Bard", "fremmytrialscompletedolaf"),
+		MANNI("Reveller", "fremmytrialsfinishedmanni"),
+		SIGLI("Hunter", "fremmytrialsfinishedsigli"),
+		SIGMUND("Merchant", "fremmytrialssigmundfinished"),
+		THORVALD("Warrior", "fremmytrialsthorvaldfinished"),
+		SWENSEN("Navigator", "fremmytrialswensenfinished"),
+		PEER("Seer", "fremmytrialspeerfinished");
+
+		final String voteKey;
+		final WidgetTextRequirement journalVote;
+
+		Trial(String voter, String voteKey)
+		{
+			this.voteKey = voteKey;
+			journalVote = new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "I now have the " + voter + "'s vote");
+		}
+	}
+
+	public static final class PlanningEvidence
+	{
+		public static final PlanningEvidence UNKNOWN = new PlanningEvidence(Set.of(), Set.of());
+		public static final String OLAF_STARTED = "fremmytrialsstartedolaf";
+		public static final String LALLI_SPOKEN = "fremmytrialstalkedtolalli";
+		public static final String MANNI_STARTED = "fremmytrialsstartedmanni";
+		public static final String OBJECT_PLACED = "fremmytrialsplacedstrangeobject";
+		public static final String BEER_REPLACED = "fremmytrialsreplacedbeer";
+		public static final String ONION_ADDED = "fremmytrialsaddedonion";
+		public static final String CABBAGE_ADDED = "fremmytrialsaddedcabbage";
+		public static final String POTATO_ADDED = "fremmytrialsaddedpotato";
+		public static final String ROCK_ADDED = "fremmytrialsaddedpetrock";
+		public static final String CASK_REQUESTED = "fremmytrialssigmundthora";
+		public final Set<Trial> votes;
+		public final Set<String> flags;
+
+		public PlanningEvidence(Set<Trial> votes, Set<String> flags)
+		{
+			this.votes = Set.copyOf(votes);
+			this.flags = Set.copyOf(flags);
+		}
+	}
+
+	private Trial preferredTrial;
+	private boolean preferLyreDrop;
+
+	public void setTripTrial(Trial trial, boolean lyreDrop)
+	{
+		preferredTrial = trial;
+		preferLyreDrop = lyreDrop;
+	}
+
+	public static PlanningEvidence planningEvidence(Client client, ConfigManager config, int stage)
+	{
+		if (stage <= 0 || stage >= 8) return PlanningEvidence.UNKNOWN;
+		String group = QuestHelperConfig.QUEST_BACKGROUND_GROUP;
+		var saved = EnumSet.noneOf(Trial.class);
+		for (Trial trial : Trial.values())
+		{
+			if ("true".equals(config.getRSProfileConfiguration(group, trial.voteKey))) saved.add(trial);
+		}
+		// Reconcile per-vote evidence only when the open journal accounts for the whole live vote count.
+		if (new WidgetTextRequirement(InterfaceID.Questjournal.TITLE, "The Fremennik Trials").check(client))
+		{
+			var observed = EnumSet.noneOf(Trial.class);
+			for (Trial trial : Trial.values())
+			{
+				if (trial.journalVote.check(client)) observed.add(trial);
+			}
+			if (observed.size() == stage - 1)
+			{
+				for (Trial trial : Trial.values())
+				{
+					if (observed.contains(trial) && !saved.contains(trial))
+						config.setRSProfileConfiguration(group, trial.voteKey, "true");
+					else if (saved.contains(trial) && !observed.contains(trial))
+						config.unsetRSProfileConfiguration(group, trial.voteKey);
+				}
+				saved = observed;
+			}
+		}
+		var flags = new HashSet<String>();
+		for (String key : List.of(PlanningEvidence.OLAF_STARTED, PlanningEvidence.LALLI_SPOKEN, PlanningEvidence.MANNI_STARTED,
+			PlanningEvidence.OBJECT_PLACED, PlanningEvidence.BEER_REPLACED, PlanningEvidence.ONION_ADDED,
+			PlanningEvidence.CABBAGE_ADDED, PlanningEvidence.POTATO_ADDED, PlanningEvidence.ROCK_ADDED, PlanningEvidence.CASK_REQUESTED))
+		{
+			if ("true".equals(config.getRSProfileConfiguration(group, key))) flags.add(key);
+		}
+		return new PlanningEvidence(saved, flags);
+	}
+
+	private Requirement trialPreference(Trial trial, Requirement defaultCondition)
+	{
+		Requirement selectedByPlanner = new AbstractRequirement()
+		{
+			@Override public boolean check(Client client) { return preferredTrial == trial; }
+			@Override public String getDisplayText() { return "Selected Fremennik trial"; }
+		};
+		Requirement useDefault = new AbstractRequirement()
+		{
+			@Override public boolean check(Client client) { return preferredTrial == null; }
+			@Override public String getDisplayText() { return "Default Fremennik trial order"; }
+		};
+		return new Conditions(LogicType.OR, selectedByPlanner, new Conditions(useDefault, defaultCondition));
+	}
+
 	//Items Required
 	ItemRequirement coins, coins250, coins5000, beer, rawShark, tinderbox, axe, knife, potato, onion, cabbage, branch, lyre, lyreUnstrung,
 		petRock, goldenFleece, goldenWool, enchantedLyre, strangeObject, litStrangeObject, alcoholFreeBeer, kegOfBeer, dramenBranch,
@@ -118,19 +228,22 @@ public class TheFremennikTrials extends BasicQuestHelper
 
 		steps.put(0, talkToBrundt);
 
-		Requirement lacksLyreSkills = new Conditions(LogicType.OR,
-			new SkillRequirement(Skill.FLETCHING, 25, Operation.LESS),
-			new SkillRequirement(Skill.WOODCUTTING, 40, Operation.LESS),
-			new SkillRequirement(Skill.CRAFTING, 40, Operation.LESS)
-		);
-
 		olafTask = new ConditionalStep(this, talkToOlaf);
-		olafTask.addStep(enchantedLyre.alsoCheckBank(), performMusic);
+		olafTask.addStep(new Conditions(hasStartedOlaf, enchantedLyre.alsoCheckBank()), performMusic);
 		olafTask.addStep(new Conditions(hasStartedOlaf, lyre.alsoCheckBank()), enchantLyre);
+		olafTask.addStep(new Conditions(hasStartedOlaf, new AbstractRequirement()
+		{
+			@Override public boolean check(Client client)
+			{
+				return preferLyreDrop || preferredTrial == null && (client.getBoostedSkillLevel(Skill.CRAFTING) < 40
+					|| !lyreUnstrung.check(client) && (client.getBoostedSkillLevel(Skill.FLETCHING) < 25
+						|| !branch.check(client) && client.getBoostedSkillLevel(Skill.WOODCUTTING) < 40));
+			}
+			@Override public String getDisplayText() { return "Obtain the lyre from a Fremennik"; }
+		}), killForLyre);
 		olafTask.addStep(new Conditions(goldenWool, lyreUnstrung), makeLyre);
 		olafTask.addStep(new Conditions(goldenFleece, lyreUnstrung), spinWool);
 		olafTask.addStep(new Conditions(goldenFleece, branch), fletchLyre);
-		olafTask.addStep(new Conditions(goldenFleece, lacksLyreSkills), killForLyre);
 		olafTask.addStep(goldenFleece, chopSwayingTree);
 		olafTask.addStep(new Conditions(gottenRock, stewReady), talkToLaliAfterStew);
 		olafTask.addStep(new Conditions(gottenRock, onionInCauldron, cabbageInCauldron, potatoInCauldron), useRock);
@@ -264,13 +377,17 @@ public class TheFremennikTrials extends BasicQuestHelper
 		resyncCondition.setLockingCondition(syncedAll);
 
 		ConditionalStep trials = new ConditionalStep(this, resyncCondition);
-		trials.addStep(new Conditions(syncedPeer, finishedOlafTask, finishedManniTask, finishedSigliTask, finishedSigmundTask, finishedThorvaldTask, finishedSwensenTask), peerTask);
-		trials.addStep(new Conditions(syncedSwensen, finishedOlafTask, finishedManniTask, finishedSigliTask, finishedSigmundTask, finishedThorvaldTask), swensenTask);
-		trials.addStep(new Conditions(syncedThorvald, finishedOlafTask, finishedManniTask, finishedSigliTask, finishedSigmundTask), thorvaldTask);
-		trials.addStep(new Conditions(syncedSigmund, finishedOlafTask, finishedManniTask, finishedSigliTask), sigmundTask);
-		trials.addStep(new Conditions(finishedOlafTask, finishedManniTask), sigliTask);
-		trials.addStep(new Conditions(syncedManni, finishedOlafTask), manniTask);
-		trials.addStep(syncedOlaf, olafTask);
+		trials.addStep(trialPreference(Trial.PEER, new Conditions(syncedPeer, finishedOlafTask, finishedManniTask,
+			finishedSigliTask, finishedSigmundTask, finishedThorvaldTask, finishedSwensenTask)), peerTask);
+		trials.addStep(trialPreference(Trial.SWENSEN, new Conditions(syncedSwensen, finishedOlafTask, finishedManniTask,
+			finishedSigliTask, finishedSigmundTask, finishedThorvaldTask)), swensenTask);
+		trials.addStep(trialPreference(Trial.THORVALD, new Conditions(syncedThorvald, finishedOlafTask, finishedManniTask,
+			finishedSigliTask, finishedSigmundTask)), thorvaldTask);
+		trials.addStep(trialPreference(Trial.SIGMUND, new Conditions(syncedSigmund, finishedOlafTask, finishedManniTask,
+			finishedSigliTask)), sigmundTask);
+		trials.addStep(trialPreference(Trial.SIGLI, new Conditions(finishedOlafTask, finishedManniTask)), sigliTask);
+		trials.addStep(trialPreference(Trial.MANNI, new Conditions(syncedManni, finishedOlafTask)), manniTask);
+		trials.addStep(trialPreference(Trial.OLAF, syncedOlaf), olafTask);
 		steps.put(1, trials);
 		steps.put(2, trials);
 		steps.put(3, trials);
@@ -656,9 +773,9 @@ public class TheFremennikTrials extends BasicQuestHelper
 		hasAnyBucket = new Conditions(LogicType.OR, bucket15, bucket25, bucket35, bucket45, fullBucket, emptyBucket);
 		hasAnyJug = new Conditions(LogicType.OR, jug13, jug23, emptyJug, fullJug);
 
-		finishedPeerTask = new Conditions(true, LogicType.OR,
+		finishedPeerTask = new RuneliteRequirement(configManager, Trial.PEER.voteKey, new Conditions(true, LogicType.OR,
 			new DialogRequirement("To have solved my puzzle"),
-			new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "I now have the Seer's vote"));
+			Trial.PEER.journalVote));
 
 		syncedPeer = new Conditions(talkedToPeer);
 
@@ -995,11 +1112,14 @@ public class TheFremennikTrials extends BasicQuestHelper
 		resetSwensen = new PuzzleWrapperStep(this, new DetailedQuestStep(this, "Climb up a rope/ladder to restart the puzzle."), "Solve Swensen's challenge.");
 
 		/* Peer Task */
-		talkToPeer = new NpcStep(this, NpcID.VIKING_PEER, new WorldPoint(2633, 3667, 0), "Talk to Peer the Seer south west of the Rellekka market. You will need to bank all your items. Peer will offer to do this for you.");
+		boolean ultimate = client.getAccountType() == AccountType.ULTIMATE_IRONMAN;
+		talkToPeer = new NpcStep(this, NpcID.VIKING_PEER, new WorldPoint(2633, 3667, 0),
+			ultimate ? "Talk to Peer with nothing carried or equipped." : "Talk to Peer and let him bank all your items.");
 		talkToPeer.addDialogStep("Ask about becoming a Fremennik");
 		talkToPeer.addDialogStep("Yes");
 		// 261 1->0 when banking all
-		enterPeerHouse = new ObjectStep(this, ObjectID.VIKING_SEERS_DOOR1, new WorldPoint(2631, 3667, 0), "Try to enter Peer the Seer's house after banking all your items. Peer the Seer will offer to bank everything for you.");
+		enterPeerHouse = new ObjectStep(this, ObjectID.VIKING_SEERS_DOOR1, new WorldPoint(2631, 3667, 0),
+			"Try to enter Peer's house with nothing carried or equipped.");
 		enterPeerHouse.addDialogStep("Read the riddle");
 
 		enterCode = new DetailedQuestStep(this, "Enter the solution to Peer's door.");

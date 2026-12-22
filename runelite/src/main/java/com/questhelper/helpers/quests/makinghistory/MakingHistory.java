@@ -45,6 +45,7 @@ import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -57,6 +58,22 @@ import java.util.*;
 
 public class MakingHistory extends BasicQuestHelper
 {
+	public enum Errand { MERCHANT, WARRIOR, GHOST }
+
+	private Errand preferredErrand;
+
+	public void setPreferredErrand(Errand preferredErrand)
+	{
+		this.preferredErrand = preferredErrand;
+	}
+
+	@Override
+	public void shutDown()
+	{
+		preferredErrand = null;
+		super.shutDown();
+	}
+
 	//Items Required
 	ItemRequirement spade, saphAmulet, ghostSpeakAmulet, enchantedKey, chest, journal, scroll, letter, enchantedKeyHighlighted, ectoTokens;
 	ComplexRequirement portPhasmatysEntry;
@@ -102,6 +119,9 @@ public class MakingHistory extends BasicQuestHelper
 		ConditionalStep getItems = new ConditionalStep(this, keySteps);
 		getItems.addStep(handedInEverything, continueTalkingToJorral);
 		getItems.addStep(new Conditions(finishedKey, finishedFrem, finishedGhost), returnToJorral);
+		getItems.addStep(preferred(Errand.MERCHANT, finishedKey), keySteps);
+		getItems.addStep(preferred(Errand.WARRIOR, finishedFrem), dronSteps);
+		getItems.addStep(preferred(Errand.GHOST, finishedGhost), ghostSteps);
 		getItems.addStep(new Conditions(finishedKey, finishedFrem), ghostSteps);
 		getItems.addStep(finishedKey, dronSteps);
 
@@ -115,6 +135,24 @@ public class MakingHistory extends BasicQuestHelper
 		steps.put(3, finishQuest);
 
 		return steps;
+	}
+
+	private Requirement preferred(Errand errand, Requirement completed)
+	{
+		return new Requirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return preferredErrand == errand && !completed.check(client);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Selected Making History errand";
+			}
+		};
 	}
 
 	@Override

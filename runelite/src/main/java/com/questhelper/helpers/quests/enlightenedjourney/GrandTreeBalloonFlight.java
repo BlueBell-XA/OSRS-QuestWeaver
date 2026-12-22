@@ -81,7 +81,7 @@ public class GrandTreeBalloonFlight extends ComplexStateQuestHelper
 	{
 		List<Requirement> reqs = new ArrayList<>();
 		reqs.add(new QuestRequirement(QuestHelperQuest.ENLIGHTENED_JOURNEY, QuestState.FINISHED));
-		reqs.add(new SkillRequirement(Skill.FIREMAKING, 60));
+		reqs.add(new SkillRequirement(Skill.FIREMAKING, 60, true));
 		return reqs;
 	}
 

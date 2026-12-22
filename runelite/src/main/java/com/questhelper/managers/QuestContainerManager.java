@@ -90,7 +90,7 @@ public class QuestContainerManager
 
     public static void clear()
     {
-        orderedListOfContainers.forEach(container -> container.update(-1, new Item[0]));
+        orderedListOfContainers.forEach(ItemAndLastUpdated::clear);
     }
 
     public static void updateInventory(Client client)
@@ -116,7 +116,7 @@ public class QuestContainerManager
                 inventoryMap.putIfAbsent(runePouchItem.getId(), runePouchItem);
             }
         }
-        QuestContainerManager.getInventoryData().update(client.getTickCount(), inventoryMap.values().toArray(new Item[0]));
+        QuestContainerManager.getInventoryData().update(inventoryMap.values().toArray(new Item[0]));
     }
 
     static public void updateRunePouch(Client client, int varbitIdChanged)
@@ -141,7 +141,7 @@ public class QuestContainerManager
         }
 
         ItemAndLastUpdated runePouchData = QuestContainerManager.getRunePouchData();
-        runePouchData.update(client.getTickCount(), runes.toArray(new Item[0]));
+        runePouchData.update(runes.toArray(new Item[0]));
 
         updateInventory(client);
     }

@@ -27,6 +27,7 @@ package com.questhelper.steps.choice;
 import lombok.Getter;
 import net.runelite.api.Client;
 
+import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Collections;
 
@@ -57,21 +58,16 @@ public class DialogChoiceSteps
 		addChoice(choice);
 	}
 
-	public void checkChoices(Client client, String lastDialog)
+	public void renderChoices(Graphics2D graphics, Client client, String lastDialog)
 	{
-		if (choices.isEmpty())
-		{
-			return;
-		}
-
 		for (DialogChoiceStep currentChoice : choices)
 		{
 			if (currentChoice.getExpectedPreviousLine() != null &&
-				!lastDialog.contains(currentChoice.getExpectedPreviousLine()))
+				(lastDialog == null || !lastDialog.contains(currentChoice.getExpectedPreviousLine())))
 			{
 				continue;
 			}
-			currentChoice.highlightChoice(client);
+			currentChoice.renderChoice(graphics, client);
 		}
 	}
 

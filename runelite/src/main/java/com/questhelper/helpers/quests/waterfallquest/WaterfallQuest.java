@@ -30,6 +30,7 @@ import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.requirements.item.ItemRequirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
+import static com.questhelper.requirements.util.LogicHelper.or;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
@@ -342,7 +343,8 @@ public class WaterfallQuest extends BasicQuestHelper
 
 		var finishingSteps = new ConditionalStep(this, goGetPebble);
 		finishingSteps.addStep(and(glarialsUrn.alsoCheckBank(), glarialsAmulet.alsoCheckBank()), puttingToRest);
-		finishingSteps.addStep(gotPebble, getGlarialStuff);
+		// The dialogue flag survives dropping the pebble. Golrie can supply a replacement.
+		finishingSteps.addStep(or(inGlarialTomb, and(gotPebble, glarialsPebbleWithBank)), getGlarialStuff);
 
 		steps.put(3, finishingSteps);
 		steps.put(4, finishingSteps);

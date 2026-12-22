@@ -51,8 +51,8 @@ import java.util.*;
 public class AnimalMagnetism extends BasicQuestHelper
 {
 	//Items Required
-	ItemRequirement mithrilAxe, ironBar5, ghostspeak, ghostspeakEquip, ectoToken20, hammer, hardLeather, holySymbol,
-		polishedButtons, croneMadeAmulet, undeadChicken2, selectedIron, barMagnet, blessedAxe, twigs, researchNotes,
+	ItemRequirement mithrilAxe, ironBar5, ghostspeak, ghostspeakEquip, ectoToken10, ectoToken20, hammer, hardLeather, holySymbol,
+		polishedButtons, croneMadeAmulet, undeadChicken, undeadChicken2, selectedIron, barMagnet, blessedAxe, twigs, researchNotes,
 		translatedNotes, pattern, container;
 
 	// Items recommended
@@ -61,7 +61,7 @@ public class AnimalMagnetism extends BasicQuestHelper
 	QuestStep talkToAva, giveChickensToAva,
 		talkToAlice, talkToAlice2,
 		talkToAlicesHusband, talkToAlicesHusband2, talkToAlicesHusband3,
-		talkToOldCrone, giveAmuletToHusband, buyUndeadChickens,
+		talkToOldCrone, giveAmuletToHusband, buyUndeadChicken, buyUndeadChickens,
 		talkToWitch, goToIronMine, useHammerOnMagnet, giveMagnetToAva,
 		attemptToCutTree, talkToTurael, cutTree, giveTwigsToAva,
 		getNotesFromAva, translateNotes, giveNotesToAva, buildPattern, giveContainerToAva;
@@ -94,6 +94,7 @@ public class AnimalMagnetism extends BasicQuestHelper
 
 		ConditionalStep undeadChickens = new ConditionalStep(this, buyUndeadChickens);
 		undeadChickens.addStep(undeadChicken2, giveChickensToAva);
+		undeadChickens.addStep(undeadChicken, buyUndeadChicken);
 		steps.put(100, undeadChickens);
 		steps.put(110, undeadChickens);
 
@@ -136,7 +137,9 @@ public class AnimalMagnetism extends BasicQuestHelper
 		ghostspeak = new ItemRequirement("Ghostspeak amulet", ItemID.AMULET_OF_GHOSTSPEAK).isNotConsumed();
 		ghostspeakEquip = new ItemRequirement("Ghostspeak amulet", ItemID.AMULET_OF_GHOSTSPEAK, 1, true);
 		croneMadeAmulet = new ItemRequirement("Crone-made amulet", ItemID.AMULET_OF_HUMANSPEAK);
+		ectoToken10 = new ItemRequirement("Ecto-token", ItemID.ECTOTOKEN, 10);
 		ectoToken20 = new ItemRequirement("Ecto-token", ItemID.ECTOTOKEN, 20);
+		undeadChicken = new ItemRequirement("Undead chicken", ItemID.ANMA_CHICKEN_SACK_FULL);
 		undeadChicken2 = new ItemRequirement("Undead chicken", ItemID.ANMA_CHICKEN_SACK_FULL, 2);
 		undeadChicken2.setTooltip("You will buy the undead chickens from Malcolm.");
 
@@ -207,6 +210,9 @@ public class AnimalMagnetism extends BasicQuestHelper
 			"Buy two undead chickens from Malcolm. You can acquire ecto-tokens using the Ectofuntus to the east.",
 			ghostspeakEquip, ectoToken20);
 		buyUndeadChickens.addDialogSteps("Could I buy those chickens now, then?", "Could I buy 2 chickens?");
+		buyUndeadChicken = new NpcStep(this, NpcID.ANMA_GHOST_FARMER_AMULET, new WorldPoint(3618, 3526, 0),
+			"Buy one more undead chicken from Malcolm for ten ecto-tokens.", ghostspeakEquip, ectoToken10);
+		buyUndeadChicken.addDialogStep("Could I buy those chickens now, then?");
 		giveChickensToAva = new NpcStep(this, NpcID.ANMA_ASSISTANT, new WorldPoint(3093, 3357, 0),
 			"Give the two Undead chickens to Ava.",
 			undeadChicken2);
@@ -307,6 +313,7 @@ public class AnimalMagnetism extends BasicQuestHelper
 		req.add(new QuestRequirement(QuestHelperQuest.THE_RESTLESS_GHOST, QuestState.FINISHED));
 		req.add(new QuestRequirement(QuestHelperQuest.ERNEST_THE_CHICKEN, QuestState.FINISHED));
 		req.add(new QuestRequirement(QuestHelperQuest.PRIEST_IN_PERIL, QuestState.FINISHED));
+		req.add(new QuestRequirement(QuestHelperQuest.PRIEST_IN_PERIL, QuestState.FINISHED));
 
 		return req;
 	}
@@ -318,7 +325,7 @@ public class AnimalMagnetism extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Starting off", Collections.singletonList(talkToAva)));
 		allSteps.add(new PanelDetails("Undead Chickens",
 			Arrays.asList(talkToAlicesHusband, talkToAlice, talkToAlicesHusband2, talkToAlice2, talkToOldCrone,
-				giveAmuletToHusband, talkToAlicesHusband3, buyUndeadChickens, giveChickensToAva),
+				giveAmuletToHusband, talkToAlicesHusband3, buyUndeadChickens, buyUndeadChicken, giveChickensToAva),
 			ghostspeak, ectoToken20));
 		allSteps.add(new PanelDetails("Magnet",
 			Arrays.asList(talkToWitch, goToIronMine, useHammerOnMagnet, giveMagnetToAva), ironBar5, hammer));

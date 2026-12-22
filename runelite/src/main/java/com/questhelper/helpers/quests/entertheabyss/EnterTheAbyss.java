@@ -33,6 +33,7 @@ import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.player.FreeInventorySlotRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
+import static com.questhelper.requirements.util.LogicHelper.not;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
@@ -73,10 +74,7 @@ public class EnterTheAbyss extends BasicQuestHelper
 	// Miscellaneous requirements
 	Requirement inWizardBasement;
 	Requirement teleportedFromVarrock;
-	Requirement teleportedFromArdougne;
 	Requirement teleportedFromWizardsTower;
-	Requirement teleportedFromGnome;
-	Requirement teleportedFromDistentor;
 	Requirement freeInventorySpace;
 
 	// Steps
@@ -115,9 +113,6 @@ public class EnterTheAbyss extends BasicQuestHelper
 
 		teleportedFromWizardsTower = new VarbitRequirement(VarbitID.RCU_ESSENCESPOT_WIZARDSTOWER, 1);
 		teleportedFromVarrock = new VarbitRequirement(VarbitID.RCU_ESSENCESPOT_AUBURY, 1);
-		teleportedFromArdougne = new VarbitRequirement(VarbitID.RCU_ESSENCESPOT_CROMPERTY, 1);
-		teleportedFromDistentor = new VarbitRequirement(VarbitID.RCU_ESSENCESPOT_BRIMSTAIL, 1);
-		teleportedFromGnome = new VarbitRequirement(VarbitID.RCU_ESSENCESPOT_WIZARDSGUILD, 1);
 	}
 
 	public void setupSteps()
@@ -132,7 +127,7 @@ public class EnterTheAbyss extends BasicQuestHelper
 			"But I'm a loyal servant of Zamorak as well!", "Okay, fine. I don't really serve Zamorak.", "Because I can still help you.");
 
 		talkToAubury = new NpcStep(this, NpcID.AUBURY_3OP, new WorldPoint(3253, 3401, 0),
-			"Teleport to the essence mine with Aubury in south east Varrock.", scryingOrb);
+			"Teleport to the essence mine with Aubury in south east Varrock. Exit the mine through its portal after recording the reading.", scryingOrb);
 		talkToAubury.addDialogStep("Can you teleport me to the Rune Essence Mine?");
 
 		goDownInWizardsTower = new ObjectStep(this, ObjectID.WIZARDS_TOWER_LADDERTOP, new WorldPoint(3104, 3162, 0),
@@ -145,7 +140,7 @@ public class EnterTheAbyss extends BasicQuestHelper
 		talkToSedridor.addSubSteps(goDownInWizardsTower);
 
 		talkToCromperty = new NpcStep(this, NpcID.CROMPERTY_PRE_DIARY, new WorldPoint(2684, 3323, 0),
-			"Teleport to the essence mine with Wizard Cromperty in East Ardougne.", scryingOrb);
+			"Teleport to the essence mine with Wizard Cromperty in East Ardougne. Exit through the mine portal after recording the reading.", scryingOrb);
 		talkToCromperty.addDialogStep("Can you teleport me to the Rune Essence Mine?");
 
 		talkToMageAfterTeleports = new NpcStep(this, NpcID.RCU_ZAMMY_MAGE1_EDGEB, new WorldPoint(3259, 3383, 0),
@@ -166,11 +161,12 @@ public class EnterTheAbyss extends BasicQuestHelper
 		steps.put(0, talkToMageInWildy);
 		steps.put(1, talkToMageInVarrock);
 
-		var locateEssenceMine = new ConditionalStep(this, talkToAubury);
+		var locateEssenceMine = new ConditionalStep(this, talkToCromperty);
 		locateEssenceMine.addStep(scryingOrbCharged, talkToMageAfterTeleports);
-		locateEssenceMine.addStep(and(teleportedFromVarrock, teleportedFromWizardsTower), talkToCromperty);
-		locateEssenceMine.addStep(and(teleportedFromVarrock, inWizardBasement), talkToSedridor);
-		locateEssenceMine.addStep(teleportedFromVarrock, goDownInWizardsTower);
+		locateEssenceMine.addStep(not(scryingOrb), talkToMageInVarrock);
+		locateEssenceMine.addStep(not(teleportedFromVarrock), talkToAubury);
+		locateEssenceMine.addStep(and(not(teleportedFromWizardsTower), inWizardBasement), talkToSedridor);
+		locateEssenceMine.addStep(not(teleportedFromWizardsTower), goDownInWizardsTower);
 		steps.put(2, locateEssenceMine);
 
 		steps.put(3, talkToMageToFinish);

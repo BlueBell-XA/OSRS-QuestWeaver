@@ -108,6 +108,7 @@ public class Pandemonium extends BasicQuestHelper
 	NpcStep learnWhoWAare;
 	NpcStep talkToRibs;
 	NpcStep findLocationWA;
+	NpcStep replaceCup;
 	NpcStep enterShipyard;
 	NpcStep informAboutShip;
 	NpcStep showCup;
@@ -221,6 +222,9 @@ public class Pandemonium extends BasicQuestHelper
 		findLocationWA = new NpcStep(this, NpcID.STEVE_BEANIE, new WorldPoint(3050, 2966, 0), "Ask 'Squawking' Steve Beanie behind the bar about Will and Anne's location.", true);
 		findLocationWA.addDialogStep("About Will and Anne...");
 		findLocationWA.addDialogStep("Do you have any idea where Will and Anne might have gone?");
+		replaceCup = new NpcStep(this, NpcID.STEVE_BEANIE, new WorldPoint(3050, 2966, 0),
+			"Talk to 'Squawking' Steve Beanie to replace the old cup.", true);
+		findLocationWA.addSubSteps(replaceCup);
 		informAboutShip = new NpcStep(this, NpcID.JUNIOR_JIM, new WorldPoint(3059, 2979, 0), "Ask Junior Jim by the docks about getting a ship.", true, cup);
 		informAboutShip.addDialogStep("I think I might have lost a cup here.");
 		showCup = new NpcStep(this, NpcID.JUNIOR_JIM, new WorldPoint(3059, 2979, 0), "Hand over the cup to Junior Jim and receive your mighty vessel!", true, cup);
@@ -313,9 +317,11 @@ public class Pandemonium extends BasicQuestHelper
 		cFindLocationWA.addStep(onPandemonium, findLocationWA);
 		steps.put(22, cFindLocationWA);
 		var cInformAboutShip = new ConditionalStep(this, getToPandemonium);
+		cInformAboutShip.addStep(and(onPandemonium, not(cup)), replaceCup);
 		cInformAboutShip.addStep(onPandemonium, informAboutShip);
 		steps.put(24, cInformAboutShip);
 		var cShowCup = new ConditionalStep(this, getToPandemonium);
+		cShowCup.addStep(and(onPandemonium, not(cup)), replaceCup);
 		cShowCup.addStep(onPandemonium, showCup);
 		steps.put(26, cShowCup);
 
@@ -336,13 +342,15 @@ public class Pandemonium extends BasicQuestHelper
 		steps.put(32, getNewJob); // Jim
 		steps.put(34, boardShip);
 		var cSailToPortSarim = new ConditionalStep(this, boardShip);
-		cSailToPortSarim.addStep(and(atPortSarimDock, cargoNotPickedUp, takenHelm), letGoOfHelm);
-		cSailToPortSarim.addStep(and(atPortSarimDock, cargoNotPickedUp, onboardShip), disembarkShipPS);
-		cSailToPortSarim.addStep(and(not(atPortSarimDock), sailing), sailToPortSarim);
-		cSailToPortSarim.addStep(and(not(atPortSarimDock), takenHelm), raiseSails2);
-		cSailToPortSarim.addStep(and(not(atPortSarimDock), onboardShip), takeHelm2);
+		cSailToPortSarim.addStep(and(boatAtPortSarim, atPortSarimDock, cargoNotPickedUp, not(onboardShip)), pickupCargo);
+		cSailToPortSarim.addStep(and(boatAtPortSarim, atPortSarimDock, takenHelm), letGoOfHelm);
+		cSailToPortSarim.addStep(and(boatAtPortSarim, atPortSarimDock, onboardShip), disembarkShipPS);
+		cSailToPortSarim.addStep(sailing, sailToPortSarim);
+		cSailToPortSarim.addStep(takenHelm, raiseSails2);
+		cSailToPortSarim.addStep(onboardShip, takeHelm2);
 		steps.put(36, cSailToPortSarim);
 		var cCheckPortMaster = new ConditionalStep(this, cSailToPortSarim);
+		cCheckPortMaster.addStep(and(boatAtPortSarim, holdingCargo, onboardShip), dropCargoInCargoHold);
 		cCheckPortMaster.addStep(and(boatAtPortSarim, holdingCargo, not(onboardShip)), boardShip2);
 		cCheckPortMaster.addStep(and(boatAtPortSarim, cargoNotPickedUp, not(onboardShip)), pickupCargo);
 		cCheckPortMaster.addStep(and(atPortSarimDock, cargoNotPickedUp, takenHelm), letGoOfHelm);

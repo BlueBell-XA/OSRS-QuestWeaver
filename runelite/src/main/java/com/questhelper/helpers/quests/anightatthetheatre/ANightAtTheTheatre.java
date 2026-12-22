@@ -31,6 +31,7 @@ import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
+import static com.questhelper.requirements.util.LogicHelper.not;
 import com.questhelper.requirements.conditional.NpcCondition;
 import com.questhelper.requirements.conditional.ObjectCondition;
 import com.questhelper.requirements.item.ItemOnTileRequirement;
@@ -106,7 +107,10 @@ public class ANightAtTheTheatre extends BasicQuestHelper
 		steps.put(12, searchTheCoffinConditional);
 
 		ConditionalStep speakWithMysteriousStrangerWithRanisHeadConditional = new ConditionalStep(this, speakWithMysteriousStrangerWithRanisHead);
+		speakWithMysteriousStrangerWithRanisHeadConditional.addStep(new Conditions(inVerSinhazaCrypts, not(ranisHead.alsoCheckBank())),
+			searchTheCoffinInVerSinhazaCrypts);
 		speakWithMysteriousStrangerWithRanisHeadConditional.addStep(inVerSinhazaCrypts, leaveCrypts);
+		speakWithMysteriousStrangerWithRanisHeadConditional.addStep(not(ranisHead.alsoCheckBank()), enterVerSinhazaCrypts);
 		steps.put(14, speakWithMysteriousStrangerWithRanisHeadConditional);
 
 		steps.put(16, speakMoreWithMysteriousStranger);
@@ -136,7 +140,9 @@ public class ANightAtTheTheatre extends BasicQuestHelper
 		returnToSpiderCaveConditional.addStep(inSisterhoodSanctuaryF1, speakWithDaerKrand);
 
 		steps.put(28, returnToSpiderCaveConditional);
-		steps.put(30, returnToMysteriousStrangerWithEggs);
+		ConditionalStep deliverEggs = new ConditionalStep(this, returnToMysteriousStrangerWithEggs);
+		deliverEggs.addStep(not(strangeSpiderEggs.alsoCheckBank()), returnToSpiderCaveConditional);
+		steps.put(30, deliverEggs);
 		steps.put(32, speakWithMysteriousStrangerAndWatchCutscenes);
 		steps.put(34, speakWithMysteriousStrangerAndWatchCutscenes);
 		steps.put(36, speakWithMysteriousStrangerAndWatchCutscenes);
@@ -159,7 +165,10 @@ public class ANightAtTheTheatre extends BasicQuestHelper
 
 		steps.put(44, chopHesporiForBark);
 
-		steps.put(46, returnToMysteriousStrangerWithBark);
+		ConditionalStep deliverBark = new ConditionalStep(this, returnToMysteriousStrangerWithBark);
+		deliverBark.addStep(new Conditions(inHesporiArea, not(hesporiBark.alsoCheckBank())), chopHesporiForBark);
+		deliverBark.addStep(not(hesporiBark.alsoCheckBank()), goToHesporiFight);
+		steps.put(46, deliverBark);
 
 		steps.put(48, speakWithMysteriousStrangerAndWatchCutscenes2);
 		steps.put(50, speakWithMysteriousStrangerAndWatchCutscenes2);
@@ -456,7 +465,7 @@ public class ANightAtTheTheatre extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Collections.singletonList(new ItemReward("Antique Lamp (20,000 Exp. Any Combat Skill, excluding prayer)", ItemID.THOSF_REWARD_LAMP, 4));
+		return Collections.singletonList(new ItemReward("Antique Lamp (20,000 Exp. Any Combat Skill, excluding prayer)", ItemID.TOBQUEST_LAMP, 4));
 	}
 
 	@Override

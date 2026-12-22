@@ -28,6 +28,8 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.ComplexStateQuestHelper;
 import com.questhelper.requirements.item.ItemRequirement;
+import com.questhelper.requirements.AbstractRequirement;
+import com.questhelper.requirements.Requirement;
 import static com.questhelper.requirements.util.LogicHelper.and;
 import com.questhelper.requirements.var.VarplayerRequirement;
 import com.questhelper.requirements.zone.Zone;
@@ -47,6 +49,22 @@ import net.runelite.api.gameval.VarPlayerID;
 
 public class AlfredGrimhandsBarcrawl extends ComplexStateQuestHelper
 {
+	private BarcrawlPub tripPub;
+
+	public void setTripPub(BarcrawlPub pub)
+	{
+		tripPub = pub;
+	}
+
+	private Requirement tripPrefers(BarcrawlPub pub)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return tripPub == pub; }
+			@Override public String getDisplayText() { return "Pub selected for the current trip"; }
+		};
+	}
+
 	// Required items
 	ItemRequirement coins208;
 
@@ -136,16 +154,21 @@ public class AlfredGrimhandsBarcrawl extends ComplexStateQuestHelper
 		inGrandTreeF1 = new ZoneRequirement(grandTreeF1);
 
 		notTalkedToGuard = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 0);
-		notTalkedToBlueMoon = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 3);
-		notTalkedToJollyBoar = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 9);
-		notTalkedToRisingSun = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 11);
-		notTalkedToRustyAnchor = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 12);
-		notTalkedToZambo = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 10);
-		notTalkedToDeadMansChest = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 5);
-		notTalkedToFlyingHorseInn = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 7);
-		notTalkedToForestersArms = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 8);
-		notTalkedToBlurberry = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 4);
-		notTalkedToDragonInn = new VarplayerRequirement(VarPlayerID.BARCRAWL, false, 6);
+		notTalkedToBlueMoon = unsigned(BarcrawlPub.BLUE_MOON);
+		notTalkedToJollyBoar = unsigned(BarcrawlPub.JOLLY_BOAR);
+		notTalkedToRisingSun = unsigned(BarcrawlPub.RISING_SUN);
+		notTalkedToRustyAnchor = unsigned(BarcrawlPub.RUSTY_ANCHOR);
+		notTalkedToZambo = unsigned(BarcrawlPub.KARAMJA);
+		notTalkedToDeadMansChest = unsigned(BarcrawlPub.DEAD_MANS_CHEST);
+		notTalkedToFlyingHorseInn = unsigned(BarcrawlPub.FLYING_HORSE);
+		notTalkedToForestersArms = unsigned(BarcrawlPub.FORESTERS);
+		notTalkedToBlurberry = unsigned(BarcrawlPub.BLURBERRY);
+		notTalkedToDragonInn = unsigned(BarcrawlPub.DRAGON_INN);
+	}
+
+	private static VarplayerRequirement unsigned(BarcrawlPub pub)
+	{
+		return new VarplayerRequirement(VarPlayerID.BARCRAWL, false, pub.bit);
 	}
 
 	public void setupSteps()
@@ -197,6 +220,17 @@ public class AlfredGrimhandsBarcrawl extends ComplexStateQuestHelper
 
 		var barcrawl = new ConditionalStep(this, talkToGuardAgain);
 		barcrawl.addStep(notTalkedToGuard, talkToGuardToGetCard);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.BLUE_MOON), notTalkedToBlueMoon), talkToBlueMoon);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.JOLLY_BOAR), notTalkedToJollyBoar), talkToJollyBoar);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.RISING_SUN), notTalkedToRisingSun), talkToRisingSun);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.RUSTY_ANCHOR), notTalkedToRustyAnchor), talkToRustyAnchor);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.KARAMJA), notTalkedToZambo), talkToZambo);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.DEAD_MANS_CHEST), notTalkedToDeadMansChest), talkToDeadMansChest);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.FLYING_HORSE), notTalkedToFlyingHorseInn), talkToFlyingHorseInn);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.FORESTERS), notTalkedToForestersArms), talkToForestersArms);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.BLURBERRY), notTalkedToBlurberry, inGrandTreeF1), talkToBlurberry);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.BLURBERRY), notTalkedToBlurberry), goUpToBlurberry);
+		barcrawl.addStep(and(tripPrefers(BarcrawlPub.DRAGON_INN), notTalkedToDragonInn), talkToDragonInn);
 		barcrawl.addStep(notTalkedToBlueMoon, talkToBlueMoon);
 		barcrawl.addStep(notTalkedToJollyBoar, talkToJollyBoar);
 		barcrawl.addStep(notTalkedToRisingSun, talkToRisingSun);

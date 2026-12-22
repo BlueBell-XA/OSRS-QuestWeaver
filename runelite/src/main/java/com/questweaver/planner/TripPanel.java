@@ -2,14 +2,18 @@ package com.questweaver.planner;
 
 import static com.questweaver.planner.JusticiarTheme.*;
 
+import com.questhelper.questinfo.QuestHelperQuest;
 import com.questweaver.planner.TripPresentation.*;
 import java.awt.*;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Objects;
 import java.util.function.IntConsumer;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import net.runelite.api.Skill;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
@@ -35,9 +39,11 @@ public final class TripPanel extends JPanel
 	private final JButton reset = button("Restore skipped");
 	private final JButton confirm = button("Confirm Cook's list");
 	private final JCheckBox lamp = new JCheckBox("X Marks lamp → Slayer");
+	private final JCheckBox kourendLamps = new JCheckBox("Kourend lamps → Slayer");
+	private final JButton rewardPriority = button("XP priority · Automatic");
 	private final JButton rewardLink = button("View XP forecast  ›");
 	private final JButton expand = button("Detailed quest guide  ▾");
-	private final JComponent packingCard = section("Pack for Lumbridge", pack);
+	private final JComponent packingCard = section("Pack for this trip", pack);
 	private final JComponent routeCard = section("Route", route);
 	private TripPresentation model;
 
@@ -71,6 +77,14 @@ public final class TripPanel extends JPanel
 		lamp.addActionListener(e -> controller.useLamp(model.getProfile(), lamp.isSelected()));
 		rewards.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
 		addRow(rewards, lamp);
+		kourendLamps.setOpaque(false);
+		kourendLamps.setForeground(TEXT);
+		kourendLamps.setToolTipText("Include eligible Client of Kourend lamps in this character's Slayer forecast.");
+		kourendLamps.addActionListener(e -> controller.useKourendLamps(model.getProfile(), kourendLamps.isSelected()));
+		addRow(rewards, kourendLamps);
+		rewardPriority.setToolTipText("Choose which skill gaps to prioritise when assigning eligible quest XP.");
+		rewardPriority.addActionListener(e -> chooseRewardPriorities(controller));
+		addRow(rewards, rewardPriority);
 		addRow(rewards, forecast);
 
 		guide.setBorder(new LineBorder(STEEL, 1, true));
@@ -143,13 +157,14 @@ public final class TripPanel extends JPanel
 		boolean first = previous == null;
 		boolean live = next.getProfile() != null;
 		boolean hasStops = next.getCurrent() != null;
-		boolean bankFirst = hasStops && next.getPacking().isBankOpen();
+		boolean bankFirst = hasStops && next.getPacking() != null && next.getPacking().isBankOpen();
 		if (first || previous.getPhase() != next.getPhase() || !previous.getNotice().equals(next.getNotice())
 			|| !Objects.equals(previous.getCurrent(), next.getCurrent()) || previous.isSaveFailed() != next.isSaveFailed())
 		{
 			updateHero(next);
 		}
-		if (first || !previous.getRoute().equals(next.getRoute()))
+		if (first || !previous.getRoute().equals(next.getRoute())
+			|| !Objects.equals(previous.getQuestPoints(), next.getQuestPoints()))
 		{
 			updateRoute(next);
 		}
@@ -158,6 +173,7 @@ public final class TripPanel extends JPanel
 			updatePacking(next.getPacking());
 		}
 		if (first || !Objects.equals(previous.getForecast(), next.getForecast())
+			|| !previous.getLampRecommendations().equals(next.getLampRecommendations())
 			|| live != (previous.getProfile() != null))
 		{
 			updateRewards(next);
@@ -195,17 +211,24 @@ public final class TripPanel extends JPanel
 			addRow(story, guide);
 		}
 		ribbon.setVisible(live);
-		routeCard.setVisible(live);
-		packingCard.setVisible(hasStops);
+		routeCard.setVisible(live && !next.getRoute().isEmpty());
+		boolean tutorial = hasStops && next.getCurrent().getQuest() == QuestHelperQuest.LEARNING_THE_ROPES;
+		packingCard.setVisible(hasStops && !tutorial);
 		actions.setVisible(hasStops || next.isCanRestore());
 		toggle.setVisible(hasStops);
-		skip.setVisible(hasStops);
+		skip.setVisible(hasStops && !tutorial && next.getCurrent().isCheckpoint());
 		toggle.setText(next.isActive() ? "Pause" : "Continue");
 		reset.setVisible(next.isCanRestore());
 		confirm.setVisible(next.isNeedsConfirmation());
-		lamp.setVisible(live);
+		lamp.setVisible(live && !tutorial);
 		lamp.setSelected(next.isSlayerLamp());
-		summary.setVisible(next.getForecast() != null);
+		kourendLamps.setVisible(live && !tutorial);
+		kourendLamps.setSelected(next.isKourendSlayerLamps());
+		rewardPriority.setVisible(live && !tutorial);
+		int preferredSkills = next.getPreferredRewardSkills().size();
+		rewardPriority.setText(preferredSkills == 0 ? "XP priority · Automatic"
+			: "XP priority · " + preferredSkills + (preferredSkills == 1 ? " skill" : " skills"));
+		summary.setVisible(next.getForecast() != null || !next.getLampRecommendations().isEmpty());
 		revalidate();
 		repaint();
 	}
@@ -236,17 +259,18 @@ public final class TripPanel extends JPanel
 		switch (phase)
 		{
 			case GUIDING: heading = "DO THIS NOW"; break;
+			case PLANNING: heading = "PLANNING TRIP"; break;
 			case PAUSED: heading = "TRIP PAUSED"; break;
 			case BLOCKED: heading = "GUIDANCE ON HOLD"; break;
 			case COMPLETE: heading = "TRIP COMPLETE"; break;
 			case SKIPPED: heading = "ITINERARY ENDED"; break;
-			default: heading = "LUMBRIDGE TRIP"; break;
+			default: heading = "QUEST ROUTE"; break;
 		}
 		addRow(hero, label(heading, GOLD, true));
 		var current = trip.getCurrent();
 		if (current != null)
 		{
-			var title = prose(current.getQuest().getName(), TEXT, new Font(Font.SERIF, Font.BOLD, 17));
+			var title = prose(current.title(), TEXT, new Font(Font.SERIF, Font.BOLD, 17));
 			JPanel titleRow = new JPanel(new BorderLayout(GAP, 0));
 			titleRow.setOpaque(false);
 			titleRow.add(new JLabel(sprites.quest()), BorderLayout.WEST);
@@ -262,9 +286,9 @@ public final class TripPanel extends JPanel
 			addRow(hero, prose(current.getInstruction()));
 			addRow(hero, prose("◆ " + current.getLocation(), MUTED, new Font(Font.DIALOG, Font.ITALIC, 11)));
 		}
-		else if (phase == Phase.COMPLETE || phase == Phase.SKIPPED)
+		else if (phase == Phase.SKIPPED || phase == Phase.COMPLETE && trip.getNotice().isEmpty())
 		{
-			addRow(hero, prose(phase == Phase.COMPLETE ? "All Lumbridge stops are complete."
+			addRow(hero, prose(phase == Phase.COMPLETE ? "All stops in this route are complete."
 				: "Restore skipped stops to continue the route."));
 		}
 		if (trip.isSaveFailed())
@@ -278,14 +302,18 @@ public final class TripPanel extends JPanel
 	{
 		ribbon.removeAll();
 		route.removeAll();
+		var points = trip.getQuestPoints();
+		if (points != null)
+		{
+			String total = points.getMaximum() > 0 ? " / " + points.getMaximum() : "";
+			addRow(ribbon, label(points.getObserved() + total + " quest points", MUTED, false));
+			if (points.getMaximum() > 0) addRow(ribbon, progress(points.getMaximum(), points.getObserved(), 0));
+		}
 		var stops = trip.getRoute();
 		if (stops.isEmpty())
 		{
 			return;
 		}
-		int done = (int) stops.stream().filter(row -> row.getState() == RouteState.DONE).count();
-		addRow(ribbon, label("Lumbridge  ·  " + done + " of " + stops.size() + " done", MUTED, false));
-		addRow(ribbon, progress(stops.size(), done, 0));
 		JPanel rows = paddedColumn();
 		for (int i = 0; i < stops.size(); i++)
 		{
@@ -299,7 +327,8 @@ public final class TripPanel extends JPanel
 				stop.getState() == RouteState.CURRENT ? new LineBorder(STEEL, 1, true) : new EmptyBorder(1, 1, 1, 1),
 				new EmptyBorder(2, 2, 2, 2)));
 			content.add(new JLabel(sprites.quest()), BorderLayout.WEST);
-			String text = stop.getTitle() + (stop.getState() == RouteState.SKIPPED ? " (skipped)" : "");
+			String text = stop.getTitle() + (stop.getState() == RouteState.SKIPPED ? " (skipped)"
+				: stop.getState() == RouteState.PENDING ? " (waiting for its prerequisite)" : "");
 			content.add(prose(text, stop.getState() == RouteState.SKIPPED ? MUTED : TEXT, label("", TEXT, false).getFont()));
 			row.getAccessibleContext().setAccessibleName(text + ", " + stop.getState().name().toLowerCase(java.util.Locale.ROOT));
 			row.add(content);
@@ -325,7 +354,8 @@ public final class TripPanel extends JPanel
 		}
 		if (!supplies.bankConfirmed)
 		{
-			String text = packing.getBank() == BankState.LOADING ? "Bank data is loading. Sourcing is provisional."
+			String text = packing.getBank() == BankState.UNAVAILABLE ? "Bank storage is unavailable on Ultimate Ironman."
+				: packing.getBank() == BankState.LOADING ? "Bank data is loading. Sourcing is provisional."
 				: packing.getBank() == BankState.STALE ? "Bank data is stale. Reopen to check stock."
 				: "Open your bank to check stock.";
 			addRow(rows, prose(text, AMBER, label("", TEXT, false).getFont()));
@@ -337,7 +367,7 @@ public final class TripPanel extends JPanel
 				label("", TEXT, true).getFont()));
 			gap(rows);
 		}
-		var entries = supplies.entries.stream().sorted(Comparator.comparingInt(entry -> {
+		var entries = supplies.entries.stream().filter(entry -> !entry.isCoinShortfall()).sorted(Comparator.comparingInt(entry -> {
 			switch (entry.getAction())
 			{
 				case WITHDRAW: return 0;
@@ -345,11 +375,14 @@ public final class TripPanel extends JPanel
 				default: return 2;
 			}
 		}));
-		if (supplies.entries.isEmpty())
+		if (supplies.entries.isEmpty() && supplies.instructions.isEmpty())
 		{
 			addRow(rows, prose("No more items to pack."));
 		}
 		entries.forEachOrdered(entry -> addRow(rows, packingRow(entry)));
+		String coinAdvice = supplies.coinShortfallAdvice(packing.getBank() == BankState.UNAVAILABLE);
+		if (!coinAdvice.isEmpty()) addRow(rows, prose(coinAdvice, AMBER, label("", TEXT, true).getFont()));
+		supplies.instructions.forEach(instruction -> addRow(rows, prose(instruction)));
 		gap(rows);
 		addRow(rows, label("Inventory · " + packing.getOccupied() + "/28", TEXT, true));
 		addRow(rows, progress(TripSupplies.INVENTORY_SIZE, packing.getOccupied(), 0));
@@ -368,11 +401,13 @@ public final class TripPanel extends JPanel
 		row.add(icon, BorderLayout.WEST);
 		JPanel text = column();
 		addRow(text, prose(entry.getQuantity() + " × " + entry.getName()));
-		if (!entry.getDetail().isEmpty() && !entry.getDetail().equals("Unnoted"))
+		String detail = entry.getAction() == TripSupplies.Action.OBTAIN || entry.getAction() == TripSupplies.Action.BUY
+			? "" : entry.getDetail();
+		if (!detail.isEmpty() && !detail.equals("Unnoted"))
 		{
-			addRow(text, prose(entry.getDetail(), MUTED, new Font(Font.DIALOG, Font.PLAIN, 11)));
+			addRow(text, prose(detail, MUTED, new Font(Font.DIALOG, Font.PLAIN, 11)));
 		}
-		row.setToolTipText(entry.getDetail().isEmpty() ? null : entry.getDetail());
+		row.setToolTipText(detail.isEmpty() ? null : detail);
 		row.add(text);
 		Color colour = entry.getAction() == TripSupplies.Action.WITHDRAW ? BLUE
 			: entry.getAction() == TripSupplies.Action.READY || entry.getAction() == TripSupplies.Action.KEEP ? GREEN : AMBER;
@@ -392,6 +427,23 @@ public final class TripPanel extends JPanel
 	{
 		forecast.removeAll();
 		summary.removeAll();
+		var lamps = trip.getLampRecommendations();
+		if (!lamps.isEmpty())
+		{
+			JPanel choices = paddedColumn();
+			for (var lamp : lamps)
+			{
+				addRow(choices, prose(lamp.instruction()));
+				addRow(choices, prose(lamp.outcome()));
+				gap(choices);
+			}
+			addRow(forecast, section("Suggested quest XP choices", choices));
+			gap(forecast);
+			JPanel glance = paddedColumn();
+			addRow(glance, prose(lamps.get(0).instruction()));
+			addRow(glance, rewardLink);
+			addRow(summary, section("Quest XP choice available", glance));
+		}
 		var plan = trip.getForecast();
 		if (plan == null)
 		{
@@ -407,7 +459,7 @@ public final class TripPanel extends JPanel
 		JPanel glance = paddedColumn();
 		addRow(glance, prose(plan.trainingXp() == 0 ? "Projected XP reaches Slayer 56."
 			: String.format("Slayer 56 · %,d XP to train", plan.trainingXp())));
-		addRow(glance, rewardLink);
+		if (lamps.isEmpty()) addRow(glance, rewardLink);
 		addRow(summary, section("Quest XP forecast", glance));
 
 		plan.skills.stream().sorted(Comparator.comparingInt(gate -> gate.getSkill() == net.runelite.api.Skill.SLAYER
@@ -512,10 +564,9 @@ public final class TripPanel extends JPanel
 			g.setColor(STEEL);
 			if (before) { g.drawLine(7, 0, 7, center - 5); }
 			if (after) { g.drawLine(7, center + 5, 7, getHeight()); }
-			g.setColor(state == RouteState.CURRENT ? BLUE : state == RouteState.DONE ? GREEN
-				: state == RouteState.SKIPPED ? STEEL : GOLD);
+			g.setColor(state == RouteState.CURRENT ? BLUE : state == RouteState.SKIPPED ? STEEL : GOLD);
 			g.drawOval(3, center - 4, 8, 8);
-			if (state == RouteState.CURRENT || state == RouteState.DONE)
+			if (state == RouteState.CURRENT)
 			{
 				g.fillOval(5, center - 2, 5, 5);
 			}
@@ -524,6 +575,32 @@ public final class TripPanel extends JPanel
 				g.drawLine(3, center, 11, center);
 			}
 			g.dispose();
+		}
+	}
+
+	private void chooseRewardPriorities(TripController controller)
+	{
+		String profile = model.getProfile();
+		var selected = model.getPreferredRewardSkills();
+		var options = new EnumMap<Skill, JCheckBox>(Skill.class);
+		var grid = new JPanel(new GridLayout(0, 2, GAP, 0));
+		for (Skill skill : Skill.values())
+		{
+			if (skill == Skill.OVERALL) continue;
+			var checkbox = new JCheckBox(skill.getName(), selected.contains(skill));
+			options.put(skill, checkbox);
+			grid.add(checkbox);
+		}
+		Object[] fields = {"Choose skills to prioritise when a quest reward can help close a gap.",
+			"Leave all skills clear for automatic recommendations.", grid};
+		if (JOptionPane.showConfirmDialog(this, fields, "Quest XP priority", JOptionPane.OK_CANCEL_OPTION)
+			== JOptionPane.OK_OPTION)
+		{
+			var skills = EnumSet.noneOf(Skill.class);
+			options.forEach((skill, checkbox) -> {
+				if (checkbox.isSelected()) skills.add(skill);
+			});
+			controller.preferRewardSkills(profile, skills);
 		}
 	}
 

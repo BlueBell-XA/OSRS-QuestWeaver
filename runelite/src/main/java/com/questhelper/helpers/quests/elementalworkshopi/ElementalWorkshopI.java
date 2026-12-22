@@ -28,6 +28,7 @@ package com.questhelper.helpers.quests.elementalworkshopi;
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.collections.KeyringCollection;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.ComplexStateQuestHelper;
 import com.questhelper.requirements.Requirement;
@@ -47,6 +48,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
@@ -62,6 +64,25 @@ import java.util.List;
 
 public class ElementalWorkshopI extends ComplexStateQuestHelper
 {
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String... checkpoints)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client) { return Arrays.asList(checkpoints).contains(tripCheckpoint); }
+
+			@Override
+			public String getDisplayText() { return "Follow the current QuestWeaver checkpoint"; }
+		};
+	}
+
 	//Items Required
 	ItemRequirement knife, pickaxe, needle, thread, leather, hammer, coal4, combatGear, batteredBook, elementalOre,
 		elementalBar, batteredKey, stoneBowlHighlighted, lavaBowlHighlighted, slashedBook;
@@ -101,7 +122,7 @@ public class ElementalWorkshopI extends ComplexStateQuestHelper
 		goSolveWater.addStep(inStairwell, goDownStairs);
 
 		ConditionalStep goSolveAir = new ConditionalStep(this, openOddWall);
-		goSolveAir.addStep(new Conditions(needle, hasLeatherOrSearched, fixedBellow, inWorkshop), pullBellowsLever);
+		goSolveAir.addStep(new Conditions(fixedBellow, inWorkshop), pullBellowsLever);
 		goSolveAir.addStep(new Conditions(needle, hasLeatherOrSearched, inWorkshop), fixBellows);
 		goSolveAir.addStep(new Conditions(needle, inWorkshop), searchLeatherCrate);
 		goSolveAir.addStep(inWorkshop, searchNeedleCrate);
@@ -122,6 +143,16 @@ public class ElementalWorkshopI extends ComplexStateQuestHelper
 		goMakeShield.addStep(inStairwell, goDownStairs);
 
 		ConditionalStep quest = new ConditionalStep(this, goReadBook);
+		Requirement recoverFromBookcase = tripChooses("EW1_KEY", "EW1_SLASHED_BOOK");
+		quest.addStep(new Conditions(recoverFromBookcase, inWorkshop),
+			new ObjectStep(this, ObjectID.ELEMENTAL_WORKSHOP_SPIRALSTAIRS, "Climb to Seers' Village and return to the bookcase."));
+		quest.addStep(recoverFromBookcase, searchBookcase);
+		quest.addStep(new Conditions(tripChooses("EW1_WATER_RESET"), inWorkshop), turnWestControl);
+		quest.addStep(new Conditions(tripChooses("EW1_ORE"), inWorkshop, elementalOreNearby), pickUpOre);
+		quest.addStep(new Conditions(tripChooses("EW1_ORE"), inWorkshop, earthNearby), killRock);
+		quest.addStep(new Conditions(tripChooses("EW1_ORE"), inWorkshop), mineRock);
+		quest.addStep(new Conditions(tripChooses("EW1_SMELT"), inWorkshop), forgeBar);
+		quest.addStep(tripChooses("EW1_ENTER"), enterElementalWorkshop);
 		quest.addStep(new Conditions(solvedWater, solvedAir, solvedFire), goMakeShield);
 		quest.addStep(new Conditions(solvedWater, solvedAir), goSolveFire);
 		quest.addStep(solvedWater, goSolveAir);
@@ -138,9 +169,9 @@ public class ElementalWorkshopI extends ComplexStateQuestHelper
 		knife.setHighlightInInventory(true);
 		pickaxe = new ItemRequirement("Any pickaxe", ItemCollections.PICKAXES).isNotConsumed();
 		needle = new ItemRequirement("Needle", ItemID.NEEDLE).isNotConsumed();
-		needle.setTooltip("Costume needle cannot be used as a substitute. You can obtain this during the quest");
+		needle.addAlternates(ItemID.COSTUMENEEDLE);
+		needle.setTooltip("You can obtain a needle from a crate in the workshop.");
 		thread = new ItemRequirement("Thread", ItemID.THREAD);
-		thread.setTooltip("Costume needle cannot be used as a substitute.");
 		leather = new ItemRequirement("Leather", ItemID.LEATHER);
 		leather.setTooltip("You can obtain this during the quest");
 
@@ -354,9 +385,9 @@ public class ElementalWorkshopI extends ComplexStateQuestHelper
 	public List<Requirement> getGeneralRequirements()
 	{
 		ArrayList<Requirement> req = new ArrayList<>();
-		req.add(new SkillRequirement(Skill.MINING, 20));
-		req.add(new SkillRequirement(Skill.SMITHING, 20));
-		req.add(new SkillRequirement(Skill.CRAFTING, 20));
+		req.add(new SkillRequirement(Skill.MINING, 20, true));
+		req.add(new SkillRequirement(Skill.SMITHING, 20, true));
+		req.add(new SkillRequirement(Skill.CRAFTING, 20, true));
 		return req;
 	}
 }

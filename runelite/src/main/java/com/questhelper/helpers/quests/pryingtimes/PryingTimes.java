@@ -132,8 +132,8 @@ public class PryingTimes extends BasicQuestHelper
 		steelBarRequirement = new ItemRequirement("Steel bar", ItemID.STEEL_BAR, 1);
 		redberryPieRequirement = new ItemRequirement("Redberry pie", ItemID.REDBERRY_PIE, 1);
 		captainsLogRequirement = new ItemRequirement("Captain's log", ItemID.SAILING_LOG, 1);
-		sailingSkillRequirement = new SkillRequirement(Skill.SAILING, 12);
-		smithingSkillRequirement = new SkillRequirement(Skill.SMITHING, 30);
+		sailingSkillRequirement = new SkillRequirement(Skill.SAILING, 12, false);
+		smithingSkillRequirement = new SkillRequirement(Skill.SMITHING, 30, false);
 		pandemoniumQuestRequirement = new QuestRequirement(QuestHelperQuest.PANDEMONIUM, QuestState.FINISHED);
 		knightsSwordQuestRequirement = new QuestRequirement(QuestHelperQuest.THE_KNIGHTS_SWORD, QuestState.FINISHED);
 		freeTaskSlotRequirement = new FreePortTaskSlotsRequirement(1);
@@ -224,7 +224,7 @@ public class PryingTimes extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return Arrays.asList(
-			new ItemReward("Sawmill Coupon (oak plank)", ItemID.SAWMILL_COUPON, 25)
+			new ItemReward("Sawmill Coupon (oak plank)", ItemID.SAWMILL_COUPON_OAK, 25)
 		);
 	}
 

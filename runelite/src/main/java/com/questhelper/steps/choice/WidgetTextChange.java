@@ -25,8 +25,6 @@
 package com.questhelper.steps.choice;
 
 import com.questhelper.QuestHelperConfig;
-import net.runelite.api.Client;
-import net.runelite.api.widgets.Widget;
 
 public class WidgetTextChange extends WidgetChoiceStep
 {
@@ -39,38 +37,14 @@ public class WidgetTextChange extends WidgetChoiceStep
 	}
 
 	@Override
-	public void highlightChoice(Client client)
+	protected boolean highlightsContainer()
 	{
-		Widget exclusionDialogChoice = client.getWidget(excludedGroupId, excludedChildId);
-		if (exclusionDialogChoice != null)
-		{
-			Widget[] exclusionChoices = exclusionDialogChoice.getChildren();
-			if (exclusionChoices != null)
-			{
-				for (Widget currentExclusionChoice : exclusionChoices)
-				{
-					if (excludedStrings.contains(currentExclusionChoice.getText()))
-					{
-						return;
-					}
-				}
-			}
-		}
-		Widget dialogChoice = client.getWidget(groupId, childId);
-		if (dialogChoice != null)
-		{
-			highlightText(dialogChoice, -1);
-		}
+		return true;
 	}
 
 	@Override
-	protected void highlightText(Widget text, int option)
+	protected String hintText(int option)
 	{
-		if (!config.showTextHighlight())
-		{
-			return;
-		}
-
-		text.setText(textChange);
+		return textChange;
 	}
 }

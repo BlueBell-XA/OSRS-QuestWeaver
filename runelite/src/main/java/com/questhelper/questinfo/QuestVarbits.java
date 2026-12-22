@@ -245,7 +245,6 @@ public enum QuestVarbits
 
 	// Misc
 	// TODO: Not confirmed for complete state
-	CHARTING(VarbitID.SAILING_CHARTING_FULL_COMPLETION),
 
 	CUTSCENE(VarbitID.CUTSCENE_STATUS),
 	DIALOG_CHOICE(VarbitID.SETTINGS_BARBARIAN_POTION_MAKEX);

@@ -65,6 +65,31 @@ import net.runelite.api.gameval.VarbitID;
 
 public class ShadowOfTheStorm extends BasicQuestHelper
 {
+	/** The cult checks distinct worn slots. Keep the planner and guide on the same accepted items. */
+	public enum DisguiseSlot
+	{
+		HEAD(ItemID.BLACKWIZHAT, ItemID.BLACK_FULL_HELM, ItemID.BLACK_MED_HELM, ItemID.MYSTIC_HAT_DARK,
+			ItemID.SECRET_GHOST_HAT, ItemID.ANTISANTA_MASK, ItemID.BLACK_PARTYHAT, ItemID.HALLOWEENMASK_BLACK,
+			ItemID.DRAGONMASK_BLACK, ItemID.BLACK_UNICORN_MASK, ItemID.BLACK_DEMON_MASK, ItemID.GRACEFUL_HOOD_HALLOWED),
+		BODY(ItemID.PRIEST_GOWN, ItemID.AGRITH_DESERT_SHIRT_DYED, ItemID.BLACK_CHAINBODY, ItemID.BLACK_PLATEBODY,
+			ItemID.MYSTIC_ROBE_TOP_DARK, ItemID.SECRET_GHOST_TOP, ItemID.BLACKROBETOP, ItemID.ANTISANTA_JACKET,
+			ItemID.BLACK_DRAGONHIDE_BODY, ItemID.BLACK_ROBE, ItemID.GRACEFUL_TOP_HALLOWED),
+		LEGS(ItemID.PRIEST_ROBE, ItemID.AGRITH_DESERT_ROBE_DYED, ItemID.BLACK_PLATELEGS, ItemID.MYSTIC_ROBE_BOTTOM_DARK,
+			ItemID.SECRET_GHOST_BOTTOM, ItemID.BLACKROBEBOTTOM, ItemID.ANTISANTA_PANTS, ItemID.BLACK_DRAGONHIDE_CHAPS,
+			ItemID.GRACEFUL_LEGS_HALLOWED),
+		HANDS(ItemID.HUNDRED_GAUNTLETS_LEVEL_5, ItemID.SECRET_GHOST_GLOVES, ItemID.ANTISANTA_GLOVES, ItemID.BLACK_DRAGON_VAMBRACES,
+			ItemID.GRACEFUL_GLOVES_HALLOWED),
+		FEET(ItemID.SECRET_GHOST_BOOTS, ItemID.ANTISANTA_BOOTS, ItemID.GRACEFUL_BOOTS_HALLOWED),
+		CAPE(ItemID.BLACK_CAPE, ItemID.SECRET_GHOST_CLOAK, ItemID.GRACEFUL_CAPE_HALLOWED);
+
+		public final List<Integer> items;
+
+		DisguiseSlot(Integer... items)
+		{
+			this.items = List.of(items);
+		}
+	}
+
 	// Required items
 	ItemRequirement silverlight;
 	ItemRequirement darkItems;
@@ -175,11 +200,9 @@ public class ShadowOfTheStorm extends BasicQuestHelper
 	@Override
 	protected void setupRequirements()
 	{
-		darkItems = new ItemRequirement("pieces of black clothing", ItemID.AGRITH_DESERT_SHIRT_DYED, 3, true).isNotConsumed().doNotAggregate();
-		darkItems.addAlternates(ItemID.AGRITH_DESERT_ROBE_DYED, ItemID.BLACK_CHAINBODY, ItemID.BLACK_PLATEBODY, ItemID.BLACK_PLATELEGS, ItemID.BLACK_FULL_HELM, ItemID.BLACK_MED_HELM, ItemID.HUNDRED_GAUNTLETS_LEVEL_5, ItemID.PRIEST_GOWN, ItemID.PRIEST_ROBE, ItemID.MYSTIC_HAT_DARK,
-			ItemID.MYSTIC_ROBE_BOTTOM_DARK, ItemID.MYSTIC_ROBE_TOP_DARK, ItemID.SECRET_GHOST_BOOTS, ItemID.SECRET_GHOST_CLOAK, ItemID.SECRET_GHOST_GLOVES, ItemID.SECRET_GHOST_HAT, ItemID.SECRET_GHOST_TOP, ItemID.SECRET_GHOST_BOTTOM, ItemID.BLACKROBEBOTTOM, ItemID.BLACKROBETOP, ItemID.ANTISANTA_BOOTS,
-			ItemID.ANTISANTA_GLOVES, ItemID.ANTISANTA_JACKET, ItemID.ANTISANTA_MASK, ItemID.ANTISANTA_PANTS, ItemID.BLACKWIZHAT, ItemID.BLACK_CAPE, ItemID.BLACK_PARTYHAT, ItemID.HALLOWEENMASK_BLACK, ItemID.DRAGONMASK_BLACK, ItemID.BLACK_UNICORN_MASK, ItemID.BLACK_DEMON_MASK,
-			ItemID.BLACK_DRAGONHIDE_BODY, ItemID.BLACK_DRAGONHIDE_CHAPS, ItemID.BLACK_DRAGON_VAMBRACES, ItemID.BLACK_ROBE, ItemID.GRACEFUL_BOOTS_HALLOWED, ItemID.GRACEFUL_CAPE_HALLOWED, ItemID.GRACEFUL_GLOVES_HALLOWED, ItemID.GRACEFUL_HOOD_HALLOWED, ItemID.GRACEFUL_LEGS_HALLOWED, ItemID.GRACEFUL_TOP_HALLOWED);
+		var accepted = new ArrayList<Integer>();
+		for (var slot : DisguiseSlot.values()) accepted.addAll(slot.items);
+		darkItems = new ItemRequirement("pieces of black clothing", accepted, 3, true).isNotConsumed().doNotAggregate();
 		silverlight = new ItemRequirement("Silverlight", ItemID.SILVERLIGHT).isNotConsumed();
 		silverlight.setTooltip("You can get another from Father Reen in Al Kharid if you've lost it");
 		silverlight.addAlternates(ItemID.AGRITH_SILVERLIGHT_DYED); // silverlight dyed black

@@ -548,11 +548,7 @@ public class DetailedQuestStep extends QuestStep
 		renderInventory(graphics, definedPoint, itemRequirements, false);
 		renderInventory(graphics, definedPoint, teleportRequirements, true);
 
-		// TODO: Add a config to turn off as well?
-		if (!questHelper.getQuestHelperPlugin().isBankTabOpen())
-		{
-			renderBank(graphics, requirements);
-		}
+		renderBank(graphics, requirements);
 
 		for (AbstractWidgetHighlight widgetHighlights : widgetsToHighlight)
 		{

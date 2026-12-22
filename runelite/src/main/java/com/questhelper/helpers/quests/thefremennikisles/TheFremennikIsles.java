@@ -29,6 +29,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.ComplexRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
@@ -63,6 +64,29 @@ import static com.questhelper.requirements.util.LogicHelper.not;
 
 public class TheFremennikIsles extends BasicQuestHelper
 {
+	public enum TaxVisit
+	{
+		TAX_HRING, TAX_SKULI, TAX_KEEPA, TAX_VANLIGGA,
+		BEARD_HRING, BEARD_RAUM, BEARD_SKULI, BEARD_KEEPA, BEARD_FLOSI
+	}
+
+	private TaxVisit tripTaxVisit;
+	private boolean tripRecoverHead;
+
+	public void setTripCheckpoint(TaxVisit taxVisit, boolean recoverHead)
+	{
+		tripTaxVisit = taxVisit;
+		tripRecoverHead = recoverHead;
+	}
+
+	private Requirement prefers(TaxVisit taxVisit)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return tripTaxVisit == taxVisit; }
+			@Override public String getDisplayText() { return "Selected tax collector visit"; }
+		};
+	}
 	//Items Required
 	ItemRequirement tuna, mithrilOre, coal, tinOre, jesterHat, jesterTights, jesterTop, jesterBoots, equipJesterHat,
 		equipJesterTights, equipJesterTop, equipJesterBoots, arcticLogs8, splitLogs8,
@@ -75,7 +99,7 @@ public class TheFremennikIsles extends BasicQuestHelper
 
 	QuestStep talkToMord, travelToJatizso, talkToGjuki, continueTalkingToGjuki, bringOreToGjuki,
 		talkToGjukiAfterOre, getJesterOutfit, talkToSlug, travelToNeitiznot, returnToRellekkaFromJatizso,
-		goSpyOnMawnis, performForMawnis, tellSlugReport1, talkToMawnis, talkToMawnisWithLogs, talkToMawnisAfterItems,
+		goSpyOnMawnis, performForMawnis, tellSlugReport1, talkToMawnis, talkToMawnisWithRopes, talkToMawnisWithLogs, talkToMawnisAfterItems,
 		repairBridge1, repairBridge2, repairBridge1Second, talkToMawnisAfterRepair, talkToGjukiToReport,
 		travelToJatizsoToReport, leaveNeitiznotToReport, collectFromHring, collectFromSkuli, collectFromVanligga, collectFromKeepa,
 		talkToGjukiAfterCollection1, collectFromHringAgain, collectFromRaum, collectFromSkuliAgain, collectFromKeepaAgain, collectFromFlosi,
@@ -152,11 +176,15 @@ public class TheFremennikIsles extends BasicQuestHelper
 
 		steps.put(90, talkToMawnisToHelp);
 
+		ConditionalStep bringMawnisRopes = new ConditionalStep(this, travelToNeitiznot);
+		bringMawnisRopes.addStep(inNeitiznot, talkToMawnisWithRopes);
+		bringMawnisRopes.addStep(inJatizso, returnToRellekkaFromJatizso);
+		steps.put(100, bringMawnisRopes);
+
 		ConditionalStep bringMawnisItems = new ConditionalStep(this, travelToNeitiznot);
 		bringMawnisItems.addStep(new Conditions(inNeitiznot), talkToMawnisWithLogs);
 		bringMawnisItems.addStep(new Conditions(LogicType.OR, inJatizso, inTrollLands), returnToRellekkaFromJatizso);
 
-		steps.put(100, bringMawnisItems);
 		steps.put(110, bringMawnisItems);
 		steps.put(120, bringMawnisItems);
 
@@ -190,15 +218,26 @@ public class TheFremennikIsles extends BasicQuestHelper
 		steps.put(190, reportBackToGjuki);
 
 		ConditionalStep collectTax = new ConditionalStep(this, travelToJatizsoToReport);
-		collectTax.addStep(new Conditions(inJatizso, collectedValigga, collectedKeepa, collectedSkuli, collectedHring), talkToGjukiAfterCollection1);
-		collectTax.addStep(new Conditions(inJatizso, collectedValigga, collectedKeepa, collectedSkuli), collectFromHring);
-		collectTax.addStep(new Conditions(inJatizso, collectedValigga, collectedKeepa), collectFromSkuli);
-		collectTax.addStep(new Conditions(inJatizso, collectedKeepa), collectFromVanligga);
+		collectTax.addStep(new Conditions(inJatizso, prefers(TaxVisit.TAX_HRING)), collectFromHring);
+		collectTax.addStep(new Conditions(inJatizso, prefers(TaxVisit.TAX_SKULI)), collectFromSkuli);
+		collectTax.addStep(new Conditions(inJatizso, prefers(TaxVisit.TAX_KEEPA)), collectFromKeepa);
+		collectTax.addStep(new Conditions(inJatizso, prefers(TaxVisit.TAX_VANLIGGA)), collectFromVanligga);
+		var armourerWindowTax = new Conditions(LogicType.OR, collectedHring, collectedRaum);
+		var fishShopWindowTax = new Conditions(LogicType.OR, collectedKeepa, collectedFlosi);
+		collectTax.addStep(new Conditions(inJatizso, collectedValigga, fishShopWindowTax, collectedSkuli, armourerWindowTax), talkToGjukiAfterCollection1);
+		collectTax.addStep(new Conditions(inJatizso, collectedValigga, fishShopWindowTax, collectedSkuli), collectFromHring);
+		collectTax.addStep(new Conditions(inJatizso, collectedValigga, fishShopWindowTax), collectFromSkuli);
+		collectTax.addStep(new Conditions(inJatizso, fishShopWindowTax), collectFromVanligga);
 		collectTax.addStep(inJatizso, collectFromKeepa);
 
 		steps.put(200, collectTax);
 
 		ConditionalStep collectTaxOnBeards = new ConditionalStep(this, travelToJatizsoToReport);
+		collectTaxOnBeards.addStep(new Conditions(inJatizso, prefers(TaxVisit.BEARD_HRING)), collectFromHringAgain);
+		collectTaxOnBeards.addStep(new Conditions(inJatizso, prefers(TaxVisit.BEARD_RAUM)), collectFromRaum);
+		collectTaxOnBeards.addStep(new Conditions(inJatizso, prefers(TaxVisit.BEARD_SKULI)), collectFromSkuliAgain);
+		collectTaxOnBeards.addStep(new Conditions(inJatizso, prefers(TaxVisit.BEARD_KEEPA)), collectFromKeepaAgain);
+		collectTaxOnBeards.addStep(new Conditions(inJatizso, prefers(TaxVisit.BEARD_FLOSI)), collectFromFlosi);
 		collectTaxOnBeards.addStep(new Conditions(inJatizso, collectedHring, collectedRaum, collectedSkuli, collectedKeepa, collectedFlosi), talkToGjukiAfterCollection2);
 		collectTaxOnBeards.addStep(new Conditions(inJatizso, collectedHring, collectedRaum, collectedSkuli, collectedKeepa), collectFromFlosi);
 		collectTaxOnBeards.addStep(new Conditions(inJatizso, collectedHring, collectedRaum, collectedSkuli), collectFromKeepaAgain);
@@ -275,7 +314,13 @@ public class TheFremennikIsles extends BasicQuestHelper
 
 		steps.put(320, removeHead);
 
-		steps.put(325, finishQuest);
+		var deliverHead = new ConditionalStep(this, finishQuest);
+		deliverHead.addStep(new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return tripRecoverHead; }
+			@Override public String getDisplayText() { return "Recover the Ice Troll King’s head"; }
+		}, removeHead);
+		steps.put(325, deliverHead);
 		steps.put(330, finishQuestGivenHead);
 		steps.put(331, finishQuestGivenHead);
 		steps.put(332, finishQuestGivenHead);
@@ -387,7 +432,7 @@ public class TheFremennikIsles extends BasicQuestHelper
 		neitiznot1 = new Zone(new WorldPoint(2304, 3775, 0), new WorldPoint(2368, 3842, 3));
 		neitiznot2 = new Zone(new WorldPoint(2368, 3823, 0), new WorldPoint(2383, 3842, 0));
 		jatizso1 = new Zone(new WorldPoint(2369, 3777, 0), new WorldPoint(2432, 3825, 3));
-		jatizso2 = new Zone(new WorldPoint(2402, 2825, 0), new WorldPoint(2434, 3842, 0));
+		jatizso2 = new Zone(new WorldPoint(2402, 3825, 0), new WorldPoint(2434, 3842, 0));
 		trollLands = new Zone(new WorldPoint(2306, 3843, 0), new WorldPoint(2431, 3907, 0));
 		trollCave = new Zone(new WorldPoint(2373, 10263, 1), new WorldPoint(2412, 10300, 1));
 		kingCave = new Zone(new WorldPoint(2374, 10242, 1), new WorldPoint(2396, 10261, 1));
@@ -459,7 +504,8 @@ public class TheFremennikIsles extends BasicQuestHelper
 
 		talkToMawnis = new NpcStep(this, NpcID.FRIS_R_BURGHER_CROWN, new WorldPoint(2335, 3800, 0), "Take off the jester outfit, and talk to Mawnis.");
 
-		talkToMawnisWithLogs = new NpcStep(this, NpcID.FRIS_R_BURGHER_CROWN, new WorldPoint(2335, 3800, 0), "Bring Mawnis the 8 split logs, 8 rope, and a knife.", splitLogs8, rope8, knife);
+		talkToMawnisWithRopes = new NpcStep(this, NpcID.FRIS_R_BURGHER_CROWN, new WorldPoint(2335, 3800, 0), "Show Mawnis eight ropes.", rope8);
+		talkToMawnisWithLogs = new NpcStep(this, NpcID.FRIS_R_BURGHER_CROWN, new WorldPoint(2335, 3800, 0), "Show Mawnis eight split logs.", splitLogs8);
 
 		talkToMawnisAfterItems = new NpcStep(this, NpcID.FRIS_R_BURGHER_CROWN, new WorldPoint(2335, 3800, 0), "Talk to Mawnis.");
 		talkToMawnisWithLogs.addSubSteps(talkToMawnisAfterItems);
@@ -585,7 +631,6 @@ public class TheFremennikIsles extends BasicQuestHelper
 	{
 		ArrayList<Requirement> req = new ArrayList<>();
 		req.add(new QuestRequirement(QuestHelperQuest.THE_FREMENNIK_TRIALS, QuestState.FINISHED));
-		req.add(new SkillRequirement(Skill.AGILITY, 40, true));
 		req.add(new SkillRequirement(Skill.CONSTRUCTION, 20, true));
 		req.add(new ComplexRequirement(LogicType.OR, "56 Woodcutting if an Ironman", new IronmanRequirement(false),
 			new SkillRequirement(Skill.WOODCUTTING, 56, true)));
@@ -614,10 +659,15 @@ public class TheFremennikIsles extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return Arrays.asList(
-			new ItemReward("10,000 Exp. Lamp (Combat)", ItemID.THOSF_REWARD_LAMP, 2),
 			new ItemReward("Helm of Neitiznot", ItemID.FRIS_KINGLY_HELM, 1),
 			new ItemReward("Jester Outfit", ItemID.POH_PARTY_GAME_1, 1),
 			new ItemReward("Around 20,000 coins in assorted rewards during quest", ItemID.COINS));
+	}
+
+	@Override
+	public List<String> getNotes()
+	{
+		return List.of("Mawnis awards two choices of 10,000 XP in Attack, Strength, Defence or Hitpoints through dialogue. You can choose the same skill twice.");
 	}
 
 	@Override

@@ -38,15 +38,16 @@ import java.util.Arrays;
 
 public class AddCompost extends ObjectStep
 {
-	ItemRequirement compost = new ItemRequirement("Supercompost",ItemID.BUCKET_SUPERCOMPOST, 7);
-	ItemRequirement spade = new ItemRequirement("Spade", ItemID.SPADE);
+	private final ItemRequirement compost = new ItemRequirement("Supercompost", ItemID.BUCKET_SUPERCOMPOST, 7);
+	private final ItemRequirement spade = new ItemRequirement("Spade", ItemID.SPADE);
 
 	public AddCompost(QuestHelper questHelper)
 	{
 		super(questHelper, ObjectID.MYARM_FAKEFARMINGPATCH, new WorldPoint(2831, 3696, 0),
-			"Add 7 supercompost on My Arm's soil patch.");
-		this.addIcon(ItemID.BUCKET_SUPERCOMPOST);
+			"Add 7 supercompost buckets to My Arm's patch.");
 		compost.setHighlightInInventory(true);
+		setRequirements(Arrays.asList(compost, spade));
+		addIcon(ItemID.BUCKET_SUPERCOMPOST);
 	}
 
 	@Subscribe
@@ -57,9 +58,8 @@ public class AddCompost extends ObjectStep
 
 	protected void updateSteps()
 	{
-		int numCompToAdd = 7 - client.getVarbitValue(VarbitID.MYARM_SUPERCOMPOST);
-		compost.setQuantity(numCompToAdd);
-		this.setRequirements(Arrays.asList(compost, spade));
-		this.setText("Add " + numCompToAdd + " supercompost on My Arm's soil patch.");
+		int remaining = Math.max(0, 7 - client.getVarbitValue(VarbitID.MYARM_SUPERCOMPOST));
+		compost.setQuantity(remaining);
+		setText("Add " + remaining + " supercompost buckets to My Arm's patch.");
 	}
 }

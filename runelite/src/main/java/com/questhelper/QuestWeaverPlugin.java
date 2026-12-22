@@ -29,15 +29,10 @@ import com.google.inject.Binder;
 import com.google.inject.Injector;
 import com.google.inject.Module;
 import com.google.inject.Provides;
-import com.questhelper.bank.banktab.BankTabItems;
 import com.questhelper.managers.*;
 import com.questhelper.panel.QuestHelperPanel;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
-import com.questhelper.requirements.item.ItemRequirement;
-import com.questhelper.runeliteobjects.Cheerer;
-import com.questhelper.runeliteobjects.GlobalFakeObjects;
-import com.questhelper.runeliteobjects.extendedruneliteobjects.RuneliteObjectManager;
 import com.questhelper.statemanagement.PlayerStateManager;
 import com.questhelper.util.worldmap.WorldMapAreaManager;
 import com.questweaver.planner.TripController;
@@ -48,10 +43,10 @@ import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
+import com.questhelper.helpers.quests.hazeelcult.HazeelValves;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.RuneLite;
 import net.runelite.client.callback.ClientThread;
-import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
@@ -64,7 +59,6 @@ import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.PluginManager;
-import net.runelite.client.plugins.bank.BankSearch;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
@@ -81,7 +75,9 @@ import java.util.stream.Collectors;
 
 @PluginDescriptor(
 	name = "QuestWeaver",
+	internalName = "questweaver",
 	configName = "questweaver",
+	legacyDataDirectory = "questweaver",
 	description = "Plans bank-aware quest trips and guides the current step",
 	tags = { "quest", "helper", "overlay" }
 )
@@ -112,23 +108,11 @@ public class QuestWeaverPlugin extends Plugin
 
 	@Getter
 	@Inject
-	private BankSearch bankSearch;
-
-	@Getter
-	@Inject
 	private ItemManager itemManager;
 
 	@Getter
 	@Inject
-	ChatMessageManager chatMessageManager;
-
-	@Getter
-	@Inject
 	private QuestHelperConfig config;
-
-	@Getter
-	@Inject
-	RuneliteObjectManager runeliteObjectManager;
 
 	@Getter
 	@Inject
@@ -177,7 +161,6 @@ public class QuestWeaverPlugin extends Plugin
 	private boolean guideOverlaysActive;
 
 	private final Collection<String> configEvents = Arrays.asList("orderListBy", "filterListBy", "questDifficulty", "showCompletedQuests");
-	private final Collection<String> configItemEvents = Arrays.asList("highlightNeededQuestItems", "highlightNeededMiniquestItems", "highlightNeededAchievementDiaryItems");
 
 	@Getter
 	private boolean inCutscene = false;
@@ -191,18 +174,13 @@ public class QuestWeaverPlugin extends Plugin
 	@Override
 	protected void startUp() throws IOException
 	{
-		trip = new TripController(client, clientThread, configManager, questManager);
-		// The embedded guide can inspect containers. QuestWeaver never installs the bank/GE widget handlers.
-		QuestContainerManager.getBankData().setSpecialMethodToObtainItems(() -> questBankManager.getBankItems().toArray(new Item[0]));
-		QuestContainerManager.getGroupStorageData().setSpecialMethodToObtainItems(() -> questBankManager.getGroupBankItems().toArray(new Item[0]));
+		trip = new TripController(client, clientThread, configManager, questManager,
+			getPluginDirectory().joinSegment("trips"));
 		eventBus.register(worldMapAreaManager);
 
 		injector.injectMembers(playerStateManager);
 		eventBus.register(playerStateManager);
 		playerStateManager.startUp();
-
-		eventBus.register(runeliteObjectManager);
-		runeliteObjectManager.startUp();
 
 		scanAndInstantiate();
 
@@ -211,6 +189,7 @@ public class QuestWeaverPlugin extends Plugin
 		panel.setTripPanel(trip.panel());
 		questManager.startUp(panel);
 		navButton = NavigationButton.builder()
+			.id("questweaver")
 			.tooltip("QuestWeaver")
 			.icon(JusticiarTheme.shieldImage())
 			.priority(7)
@@ -235,12 +214,9 @@ public class QuestWeaverPlugin extends Plugin
 		clientThread.invoke(() -> {
 			resetSession();
 			questManager.shutDown();
-			runeliteObjectManager.shutDown();
 			eventBus.unregister(playerStateManager);
-			eventBus.unregister(runeliteObjectManager);
 			eventBus.unregister(worldMapAreaManager);
 			playerStateManager.shutDown();
-			GlobalFakeObjects.setInitialized(false);
 		});
 	}
 
@@ -249,10 +225,9 @@ public class QuestWeaverPlugin extends Plugin
 		trip.clearSession("Sign in to plan your trip.");
 		questManager.stopGuidance();
 		setGuideOverlays(false);
-		questBankManager.emptyState();
+		questBankManager.clearSession();
 		playerStateManager.emptyState();
 		playerStateManager.setUnknownInitialState();
-		QuestContainerManager.clear();
 		sessionReady = false;
 	}
 
@@ -325,12 +300,11 @@ public class QuestWeaverPlugin extends Plugin
 			ItemContainer equipment = client.getItemContainer(InventoryID.WORN);
 			if (equipment != null)
 			{
-				QuestContainerManager.getEquippedData().update(client.getTickCount(), equipment.getItems());
+				QuestContainerManager.getEquippedData().update(equipment.getItems());
 			}
 			questManager.setupRequirements();
 			questManager.setupOnLogin();
 			sessionReady = true;
-			GlobalFakeObjects.createNpcs(client, runeliteObjectManager, configManager, config);
 		}
 		boolean conflict = stockHelperEnabled();
 		if (conflict)
@@ -340,48 +314,41 @@ public class QuestWeaverPlugin extends Plugin
 		playerStateManager.loadInitialStateFromConfig();
 		trip.tick(conflict);
 		setGuideOverlays(!conflict && (questManager.getSelectedQuest() != null
-			|| !questManager.backgroundHelpers.isEmpty() || !getTripBankAdvice().isEmpty()));
+			|| !getTripBankAdvice().isEmpty() || !getTripAdvice().isEmpty()));
 		questManager.updateQuestState();
 	}
 
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
+		if (!running || client.getLocalPlayer() == null || configManager.getRSProfileKey() == null)
+		{
+			return;
+		}
 		Item[] items = event.getItemContainer().getItems();
 		if (event.getContainerId() == InventoryID.BANK)
 		{
-			ItemAndLastUpdated bankData = QuestContainerManager.getBankData();
-			bankData.update(client.getTickCount(), items);
-			questBankManager.updateLocalBank(event.getItemContainer());
+			questBankManager.observeBank(items);
 		}
 
 		if (event.getContainerId() == InventoryID.INV)
 		{
 			QuestContainerManager.updateInventory(client);
 
-			// Check if it matches last known group inventory state to know if we should update group storage
-			boolean bankChanged = questBankManager.updateGroupBankOnInventoryChange(items);
-			if (bankChanged)
-			{
-				ItemAndLastUpdated groupBankData = QuestContainerManager.getGroupStorageData();
-				groupBankData.update(client.getTickCount(), items);
-			}
+			questBankManager.observePlayerInventory(items);
 		}
 
 		if (event.getContainerId() == InventoryID.WORN)
 		{
-			ItemAndLastUpdated equippedData = QuestContainerManager.getEquippedData();
-			equippedData.update(client.getTickCount(), items);
+			QuestContainerManager.getEquippedData().update(items);
 		}
 		if (event.getContainerId() == InventoryID.INV_GROUP_TEMP)
 		{
-			ItemAndLastUpdated groupBankData = QuestContainerManager.getGroupStorageData();
-			groupBankData.update(client.getTickCount(), items);
-			questBankManager.updateLocalGroupBank(client, event.getItemContainer());
+			questBankManager.observeGroupStorage(items, client.getVarbitValue(VarbitID.GIM_SHARED_BANK_HASEDITED) == 1);
 		}
 		if (event.getContainerId() == InventoryID.INV_PLAYER_TEMP)
 		{
-			questBankManager.updateLocalGroupInventory(items);
+			questBankManager.observeGroupInventory(items);
 		}
 	}
 
@@ -426,7 +393,7 @@ public class QuestWeaverPlugin extends Plugin
 			&& event.getValue() == 0
 			&& client.getGameState() == GameState.LOGGED_IN)
 		{
-			questBankManager.updateBankForQuestSpeedrunningWorld();
+			questBankManager.clearBanks();
 		}
 
 		if (event.getVarbitId() == VarbitID.HC_MAIN)
@@ -466,16 +433,6 @@ public class QuestWeaverPlugin extends Plugin
 			clientThread.invokeLater(questManager::updateQuestList);
 		}
 
-		if (configItemEvents.contains(event.getKey()))
-		{
-			questManager.updateAllItemsHelper();
-		}
-
-		if ("highlightItemsBackground".equals(event.getKey()))
-		{
-			questManager.updateAllItemsBackgroundHelper(event.getNewValue());
-		}
-
 		if ("useShortestPath".equals(event.getKey()))
 		{
 			if ("true".equals(event.getNewValue()))
@@ -512,77 +469,24 @@ public class QuestWeaverPlugin extends Plugin
 	@Subscribe
 	public void onCommandExecuted(CommandExecuted commandExecuted)
 	{
-		if (developerMode && commandExecuted.getCommand().equals("questhelperdebug"))
+		if (!developerMode || !commandExecuted.getCommand().equals("questweaverdebug"))
 		{
-			if (commandExecuted.getArguments().length == 0 ||
-				(Arrays.stream(commandExecuted.getArguments()).toArray()[0]).equals("disable"))
-			{
-				questOverlayManager.removeDebugOverlay();
-			}
-			else if ((Arrays.stream(commandExecuted.getArguments()).toArray()[0]).equals("enable"))
-			{
-				questOverlayManager.addDebugOverlay();
-			}
+			return;
 		}
-		else if (developerMode && commandExecuted.getCommand().equals("qh-inv"))
+		var arguments = commandExecuted.getArguments();
+		if (arguments.length == 0 || "disable".equals(arguments[0]))
 		{
-			ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-			StringBuilder inv = new StringBuilder();
-			if (inventory != null)
-			{
-				for (Item item : inventory.getItems())
-				{
-					inv.append(item.getId()).append("\n");
-				}
-			}
-			log.debug(String.valueOf(inv));
+			questOverlayManager.removeDebugOverlay();
 		}
-		else if (developerMode && commandExecuted.getCommand().equals("qh"))
+		else if ("enable".equals(arguments[0]))
 		{
-			var args = commandExecuted.getArguments();
-			if (args.length == 0)
-			{
-				return;
-			}
-			var subCommand = args[0];
-			if (subCommand.equals("container"))
-			{
-				if (args.length < 2)
-				{
-					return;
-				}
-				var container = args[1];
-				switch (container)
-				{
-					case "keyring":
-						var keyringItems = QuestContainerManager.getKeyRingData().getItems();
-						for (var item : keyringItems)
-						{
-							log.debug("Key ring item: {}", item);
-						}
-						break;
-				}
-			}
-			else if (subCommand.equals("cheer"))
-			{
-				addCheerer();
-			}
+			questOverlayManager.addDebugOverlay();
 		}
 	}
 
 	public void refreshBank()
 	{
-		// QuestWeaver has no custom bank tab.
-	}
-
-	public List<BankTabItems> getPluginBankTagItemsForSections()
-	{
-		return questBankManager.getBankTagService().getPluginBankTagItemsForSections(false);
-	}
-
-	public boolean isBankTabOpen()
-	{
-		return false;
+		// Retained for farming guides. Bank guidance refreshes from observed state.
 	}
 
 	public @Nullable QuestHelper getSelectedQuest()
@@ -595,29 +499,9 @@ public class QuestWeaverPlugin extends Plugin
 		return trip == null ? List.of() : trip.bankAdvice();
 	}
 
-	public Map<String, QuestHelper> getBackgroundHelpers()
+	public List<String> getTripAdvice()
 	{
-		return questManager.backgroundHelpers;
-	}
-
-	public Map<QuestHelperQuest, List<ItemRequirement>> getItemRequirements()
-	{
-		return questManager.itemRequirements;
-	}
-
-	public Map<QuestHelperQuest, List<ItemRequirement>> getItemRecommended()
-	{
-		return questManager.itemRecommended;
-	}
-
-	public List<Integer> itemsToTag()
-	{
-		return questBankManager.getBankTagService().itemsToTag();
-	}
-
-	private void addCheerer()
-	{
-		Cheerer.activateCheerer(client, chatMessageManager);
+		return trip == null ? List.of() : trip.inGameAdvice();
 	}
 
 	@Subscribe
@@ -642,13 +526,12 @@ public class QuestWeaverPlugin extends Plugin
 	@Subscribe
 	public void onChatMessage(ChatMessage chatMessage)
 	{
-		if (config.showFan() && chatMessage.getType() == ChatMessageType.GAMEMESSAGE)
+		if (chatMessage.getType() == ChatMessageType.MESBOX && client.getLocalPlayer() != null)
 		{
-			if (chatMessage.getMessage().contains("Congratulations! Quest complete!") ||
-				chatMessage.getMessage().contains("you've completed a quest"))
-			{
-				addCheerer();
-			}
+			int hazeelStage = client.getVarpValue(VarPlayerID.HAZEELCULTQUEST);
+			int secretsStage = client.getVarbitValue(VarbitID.SOTN);
+			if (hazeelStage >= 4 && hazeelStage < 8 || secretsStage >= 30 && secretsStage < 54)
+				HazeelValves.observe(configManager, client.getLocalPlayer().getWorldLocation(), chatMessage.getMessage());
 		}
 		if (canStartGuide() && !trip.hasRemainingStops() && config.autoStartQuests()
 			&& chatMessage.getType() == ChatMessageType.GAMEMESSAGE && questManager.getSelectedQuest() == null)

@@ -72,6 +72,18 @@ public class TearsOfGuthix extends BasicQuestHelper
 
 		ConditionalStep getToJunaRoom = new ConditionalStep(this, addRope);
 		getToJunaRoom.addStep(inSwamp, enterJunaRoom);
+		Requirement cellarShortcut = new VarbitRequirement(VarbitID.LOST_TRIBE_HOLE_2_DUG, 1);
+		var inCellar = new ZoneRequirement(new Zone(new WorldPoint(3208, 9614, 0), new WorldPoint(3219, 9625, 0)));
+		var inTunnels = new ZoneRequirement(new Zone(new WorldPoint(3221, 9602, 0), new WorldPoint(3308, 9661, 0)));
+		var crossRubble = new ObjectStep(this, ObjectID.LOST_TRIBE_HOLE_2, new WorldPoint(3224, 9602, 0),
+			"Squeeze through the opening south of the Lumbridge cellar tunnel.");
+		var enterTunnels = new ObjectStep(this, ObjectID.LOST_TRIBE_CELLAR_WALL, new WorldPoint(3219, 9618, 0),
+			"Squeeze through the gap in the cellar wall.");
+		var enterCellar = new ObjectStep(this, ObjectID.QIP_COOK_TRAPDOOR_OPEN, new WorldPoint(3209, 3216, 0),
+			"Enter the Lumbridge Castle cellar through the kitchen trapdoor.");
+		getToJunaRoom.addStep(new Conditions(cellarShortcut, inTunnels), crossRubble);
+		getToJunaRoom.addStep(new Conditions(cellarShortcut, inCellar), enterTunnels);
+		getToJunaRoom.addStep(cellarShortcut, enterCellar);
 		getToJunaRoom.addStep(addedRope, enterSwamp);
 
 		ConditionalStep goTalkToJuna = new ConditionalStep(this, getToJunaRoom);

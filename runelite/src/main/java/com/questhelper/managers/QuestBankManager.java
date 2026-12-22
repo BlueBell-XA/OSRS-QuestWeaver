@@ -24,148 +24,88 @@
  */
 package com.questhelper.managers;
 
-import com.google.inject.Injector;
-import com.questhelper.bank.GroupBank;
-import com.questhelper.bank.QuestBank;
-import com.questhelper.bank.banktab.QuestBankTab;
-import com.questhelper.bank.banktab.QuestHelperBankTagService;
-import lombok.Getter;
-import net.runelite.api.Client;
 import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
-import net.runelite.api.Player;
-import net.runelite.api.gameval.VarbitID;
-import net.runelite.client.eventbus.EventBus;
 
-import javax.inject.Inject;
 import javax.inject.Singleton;
-import java.util.List;
+import java.util.Arrays;
 
+/** Publishes observed bank contents for guide item checks. Pending group edits stay private to the session. */
 @Singleton
 public class QuestBankManager
 {
-	@Inject
-	private QuestBank questBank;
+	private static final int INVENTORY_SIZE = 28;
+	private static final int INVENTORY_EVENTS_BEFORE_DISCARD = 2;
+	private static final Item EMPTY_SLOT = new Item(-1, 0);
 
-	@Inject
-	private GroupBank groupBank;
+	private Item[] pendingGroupStorage;
+	private Item[] pendingGroupInventory;
+	private int inventoryChangeEvents;
 
-	@Getter
-	@Inject
-	private QuestHelperBankTagService bankTagService;
-
-	@Inject
-	private QuestBankTab questBankTab;
-
-	private boolean loggedInStateKnown;
-
-	public void startUp(Injector injector, EventBus eventBus)
+	public void observeBank(Item[] items)
 	{
-		questBankTab.startUp();
-		injector.injectMembers(questBankTab);
-		questBankTab.register(eventBus);
+		QuestContainerManager.getBankData().update(items);
 	}
 
-	public void shutDown(EventBus eventBus)
+	public void observeGroupStorage(Item[] items, boolean editing)
 	{
-		questBankTab.unregister(eventBus);
-		questBankTab.shutDown();
-	}
-
-	public void loadInitialStateFromConfig(Client client)
-	{
-		if (!loggedInStateKnown)
+		if (editing)
 		{
-			Player localPlayer = client.getLocalPlayer();
-			if (localPlayer != null && localPlayer.getName() != null)
-			{
-				loggedInStateKnown = true;
-				loadState();
-			}
-		}
-	}
-
-	public void setUnknownInitialState()
-	{
-		loggedInStateKnown = false;
-	}
-
-	public void loadState()
-	{
-		questBank.loadState();
-		groupBank.loadState();
-	}
-
-	public void startUpQuest()
-	{
-		questBankTab.startUp();
-	}
-
-	public void shutDownQuest()
-	{
-		questBankTab.shutDown();
-	}
-
-	public List<Item> getBankItems()
-	{
-		return questBank.getBankItems();
-	}
-
-	public List<Item> getGroupBankItems()
-	{
-		return groupBank.getBankItems();
-	}
-
-	public void refreshBankTab()
-	{
-		questBankTab.refreshBankTab();
-	}
-
-	public void updateLocalBank(ItemContainer itemContainer)
-	{
-		questBank.updateLocalBank(itemContainer.getItems());
-	}
-
-	public void updateLocalGroupBank(Client client, ItemContainer itemContainer)
-	{
-		boolean hasChangedGroupStorage = client.getVarbitValue(VarbitID.GIM_SHARED_BANK_HASEDITED) == 1;
-		if (hasChangedGroupStorage)
-		{
-			// If editing, group bank not actually 'saved', so don't update yet
-			groupBank.setGroupBankDuringEditing(itemContainer.getItems());
+			pendingGroupStorage = items == null ? null : items.clone();
 		}
 		else
 		{
-			groupBank.updateLocalBank(itemContainer.getItems());
+			discardGroupEdit();
+			QuestContainerManager.getGroupStorageData().update(items);
 		}
 	}
 
-	public void updateLocalGroupInventory(Item[] items)
+	public void observeGroupInventory(Item[] items)
 	{
-		groupBank.setGroupInventoryDuringEditing(items);
+		if (items.length > INVENTORY_SIZE)
+		{
+			discardGroupEdit();
+			return;
+		}
+		inventoryChangeEvents = 0;
+		pendingGroupInventory = Arrays.copyOf(items, INVENTORY_SIZE);
+		Arrays.fill(pendingGroupInventory, items.length, INVENTORY_SIZE, EMPTY_SLOT);
 	}
 
-	public boolean updateGroupBankOnInventoryChange(Item[] inventoryItems)
+	/** A group edit can produce a player inventory event before the committed inventory arrives. */
+	public void observePlayerInventory(Item[] items)
 	{
-		return groupBank.updateAfterInventoryChange(inventoryItems);
+		if (pendingGroupStorage == null || pendingGroupInventory == null)
+		{
+			return;
+		}
+		if (Arrays.equals(items, pendingGroupInventory))
+		{
+			QuestContainerManager.getGroupStorageData().update(pendingGroupStorage);
+			discardGroupEdit();
+		}
+		else if (++inventoryChangeEvents >= INVENTORY_EVENTS_BEFORE_DISCARD)
+		{
+			discardGroupEdit();
+		}
 	}
 
-	public void updateBankForQuestSpeedrunningWorld()
+	public void clearBanks()
 	{
-		questBank.updateLocalBank(new Item[]{ });
-		groupBank.updateLocalBank(new Item[]{ });
+		discardGroupEdit();
+		QuestContainerManager.getBankData().clear();
+		QuestContainerManager.getGroupStorageData().clear();
 	}
 
-
-	public void saveBankToConfig()
+	public void clearSession()
 	{
-		questBank.saveBankToConfig();
-		groupBank.saveBankToConfig();
+		discardGroupEdit();
+		QuestContainerManager.clear();
 	}
 
-	public void emptyState()
+	private void discardGroupEdit()
 	{
-		questBank.emptyState();
-		groupBank.emptyState();
+		pendingGroupStorage = null;
+		pendingGroupInventory = null;
+		inventoryChangeEvents = 0;
 	}
 }

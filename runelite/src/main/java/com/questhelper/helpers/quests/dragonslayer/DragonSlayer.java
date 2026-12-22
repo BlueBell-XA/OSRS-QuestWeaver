@@ -196,7 +196,9 @@ public class DragonSlayer extends BasicQuestHelper
 		mindBomb.setTooltip("You can buy one from the Rising Sun Inn in Falador.");
 		lobsterPot = new ItemRequirement("Lobster pot", ItemID.LOBSTER_POT);
 		silk = new ItemRequirement("Silk", ItemID.SILK);
-		ItemRequirement telegrab = new ItemRequirement("Telekinetic grab", ItemID.POH_TABLET_TELEGRAB, 1);
+		ItemRequirements air = new ItemRequirements(LogicType.OR, "Air rune or air staff",
+			new ItemRequirement("Air rune", ItemCollections.AIR_RUNE), new ItemRequirement("Air staff", ItemCollections.AIR_STAFF));
+		ItemRequirements telegrab = new ItemRequirements("Telekinetic Grab runes", new ItemRequirement("Law rune", ItemID.LAWRUNE), air);
 		telegrabOrTenK = new ItemRequirements(LogicType.OR, "Either 33 Magic for Telegrab and a ranged/mage weapon, or 10,000 coins",
 			new ItemRequirement("Coins", ItemCollections.COINS, 10000), telegrab);
 		ringsOfRecoil = new ItemRequirement("Rings of Recoil for Elvarg", ItemID.RING_OF_RECOIL, -1);
@@ -262,8 +264,8 @@ public class DragonSlayer extends BasicQuestHelper
 
 		demonRoom1 = new Zone(new WorldPoint(2924, 9652, 0), new WorldPoint( 2933, 9655, 0));
 		demonRoom2 = new Zone(new WorldPoint(2934, 9647, 0), new WorldPoint( 2933, 9658, 0));
-		melzarsMaze = new Zone(new WorldPoint(2922, 3237, 0), new WorldPoint(2942, 9658, 0));
-		melzarsBasement = new Zone(new WorldPoint(2920, 9639, 0), new WorldPoint(1,2,0));
+		melzarsMaze = new Zone(new WorldPoint(2922, 3237, 0), new WorldPoint(2942, 3257, 2));
+		melzarsBasement = new Zone(new WorldPoint(2920, 9639, 0), new WorldPoint(2942, 9658, 0));
 
 		lastMelzarRoom1 = new Zone(new WorldPoint(2924, 9656, 0), new WorldPoint(2942, 9656, 0));
 		lastMelzarRoom2 = new Zone(new WorldPoint(2926, 9657, 0), new WorldPoint(2942, 9657, 0));

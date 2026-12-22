@@ -156,7 +156,7 @@ public class RFDStart extends BasicQuestHelper
 		{
 			return QuestState.FINISHED;
 		}
-		return getQuest().getState(client, configManager);
+		return getQuest().getState(client);
 	}
 
 	@Override

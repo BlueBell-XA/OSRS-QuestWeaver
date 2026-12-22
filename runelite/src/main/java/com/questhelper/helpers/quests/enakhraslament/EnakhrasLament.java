@@ -55,6 +55,12 @@ import java.util.*;
 
 public class EnakhrasLament extends BasicQuestHelper
 {
+	public static final List<Integer> PENTYN_FOOD = List.of(ItemID.BREAD, ItemID.CAKE, ItemID.CHOCOLATE_CAKE,
+		ItemID.REDBERRY_PIE, ItemID.MEAT_PIE, ItemID.APPLE_PIE, ItemID.GARDEN_PIE, ItemID.FISH_PIE, ItemID.ADMIRAL_PIE,
+		ItemID.WILD_PIE, ItemID.SUMMER_PIE, ItemID.PLAIN_PIZZA, ItemID.MEAT_PIZZA, ItemID.ANCHOVIE_PIZZA,
+		ItemID.PINEAPPLE_PIZZA, ItemID.POTATO_BUTTER, ItemID.POTATO_CHILLI_CARNE, ItemID.POTATO_CHEESE,
+		ItemID.POTATO_EGG_TOMATO, ItemID.POTATO_MUSHROOM_ONION, ItemID.POTATO_TUNA_SWEETCORN);
+
 	// Required items
 	ItemRequirement pickaxe;
 	ItemRequirement chiselHighlighted;
@@ -72,6 +78,7 @@ public class EnakhrasLament extends BasicQuestHelper
 	ItemRequirement willowLog;
 	ItemRequirement coal;
 	ItemRequirement candle;
+	ItemRequirement litCandleItem;
 	ItemRequirement air2;
 	ItemRequirement chaos;
 	ItemRequirement earth2;
@@ -188,6 +195,7 @@ public class EnakhrasLament extends BasicQuestHelper
 	ObjectStep useWillowLog;
 	ObjectStep useCoal;
 	ObjectStep useCandle;
+	DetailedQuestStep lightCandle;
 	ObjectStep passBarrier;
 	ObjectStep goUpFromPuzzleRoom;
 	NpcStep castCrumbleUndead;
@@ -274,11 +282,8 @@ public class EnakhrasLament extends BasicQuestHelper
 		camelHead = new ItemRequirement("Stone head", ItemID.ENAKH_STONE_HEAD_AKTHANAKOS);
 		camelHead.setHighlightInInventory(true);
 
-		breadOrCake = new ItemRequirement("Bread or cake", ItemID.BREAD);
+		breadOrCake = new ItemRequirement("Whole food for Pentyn", PENTYN_FOOD);
 		// Excluded mud pie, botanical pie, mushroom pie, dragonfruit pie as unsure if those would work due to inedibility and/or newness of pie
-		breadOrCake.addAlternates(ItemID.CAKE, ItemID.CHOCOLATE_CAKE, ItemID.REDBERRY_PIE, ItemID.MEAT_PIE, ItemID.APPLE_PIE, ItemID.GARDEN_PIE, ItemID.FISH_PIE, ItemID.ADMIRAL_PIE, ItemID.WILD_PIE, ItemID.SUMMER_PIE);
-		breadOrCake.addAlternates(ItemID.PLAIN_PIZZA, ItemID.MEAT_PIZZA, ItemID.ANCHOVIE_PIZZA, ItemID.PINEAPPLE_PIZZA);
-		breadOrCake.addAlternates(ItemID.POTATO_BUTTER, ItemID.POTATO_CHILLI_CARNE, ItemID.POTATO_CHEESE, ItemID.POTATO_EGG_TOMATO, ItemID.POTATO_MUSHROOM_ONION, ItemID.POTATO_TUNA_SWEETCORN);
 		breadOrCake.setHighlightInInventory(true);
 		breadOrCake.setDisplayMatchedItemName(true);
 
@@ -301,6 +306,8 @@ public class EnakhrasLament extends BasicQuestHelper
 		coal.setHighlightInInventory(true);
 		candle = new ItemRequirement("Candle", ItemID.UNLIT_CANDLE);
 		candle.setHighlightInInventory(true);
+		litCandleItem = new ItemRequirement("Lit candle", ItemID.LIT_CANDLE);
+		litCandleItem.setHighlightInInventory(true);
 
 		air2 = new ItemRequirement("Air rune", ItemCollections.AIR_RUNE, 2);
 		airStaff = new ItemRequirement("Air staff", ItemCollections.AIR_STAFF, 1, true);
@@ -478,7 +485,9 @@ public class EnakhrasLament extends BasicQuestHelper
 		useMapleLog = new ObjectStep(this, ObjectID.ENAKH_BRAZIER_4_MULTILOC, new WorldPoint(3114, 9309, 1), "Use a maple log on the north west brazier.",
 			mapleLog);
 		useMapleLog.addIcon(ItemID.MAPLE_LOGS);
-		useCandle = new ObjectStep(this, ObjectID.ENAKH_BRAZIER_5_MULTILOC, new WorldPoint(3116, 9309, 1), "Use a candle on the north brazier.", candle);
+		useCandle = new ObjectStep(this, ObjectID.ENAKH_BRAZIER_5_MULTILOC, new WorldPoint(3116, 9309, 1),
+			"Use a lit candle on the north brazier.", litCandleItem);
+		lightCandle = new DetailedQuestStep(this, "Light the ordinary candle with a tinderbox before entering the shadow room.", candle, tinderbox);
 		useCandle.addIcon(ItemID.UNLIT_CANDLE);
 		useCoal = new ObjectStep(this, ObjectID.ENAKH_BRAZIER_6_MULTILOC, new WorldPoint(3118, 9309, 1), "Use coal on the north east brazier.", coal);
 		useCoal.addIcon(ItemID.COAL);
@@ -550,6 +559,9 @@ public class EnakhrasLament extends BasicQuestHelper
 		var noCamelHead = new Conditions(LogicType.NOR, camelHead);
 		exploreBottomLayer.addStep(new Conditions(camelMould, noCamelHead), useChiselOnGranite);
 		exploreBottomLayer.addStep(inPuzzleFloor, useSoftClayOnPedestal);
+		exploreBottomLayer.addStep(new Conditions(goneUpstairs, inTempleGroundFloor), goUpToPuzzles);
+		var needsOriginalHead = new Conditions(LogicType.NOR, head, camelMould, camelHead);
+		exploreBottomLayer.addStep(new Conditions(startedTemple, gottenLimbs, inTempleGroundFloor, needsOriginalHead), talkToLazimForHead);
 		var openedLimbDoors = new Conditions(gottenLimbs, inTempleGroundFloor, openedDoor1, openedDoor2, openedDoor3, openedDoor4);
 		exploreBottomLayer.addStep(new Conditions(openedLimbDoors, noSigilDoorOpened), openCentreDoor);
 		exploreBottomLayer.addStep(openedLimbDoors, goUpToPuzzles);
@@ -571,6 +583,8 @@ public class EnakhrasLament extends BasicQuestHelper
 
 		ConditionalStep puzzles = new ConditionalStep(this, enterTemple);
 		puzzles.addStep(inTempleCutscene, watchCutscene);
+		var needsLitCandle = new Conditions(LogicType.NOR, litCandleItem, litCandle, litBraziers);
+		puzzles.addStep(new Conditions(fedBread, inPuzzleFloor, meltedFountain, cleanedFurnace, candle, needsLitCandle), lightCandle);
 		puzzles.addStep(new Conditions(fedBread, inPuzzleFloor, meltedFountain, cleanedFurnace, litLog, litOak, litWillow, litMaple, litCandle), useCoal);
 		puzzles.addStep(new Conditions(fedBread, inPuzzleFloor, meltedFountain, cleanedFurnace, litLog, litOak, litWillow, litMaple), useCandle);
 		puzzles.addStep(new Conditions(fedBread, inPuzzleFloor, meltedFountain, cleanedFurnace, litLog, litOak, litWillow), useMapleLog);
@@ -619,7 +633,9 @@ public class EnakhrasLament extends BasicQuestHelper
 
 		steps.put(60, repairWallForAkthankos);
 		// The quest is only finished at 70, so keep the helper open while finishing the talk
-		steps.put(65, talkToAkthankos);
+		ConditionalStep finalConversation = new ConditionalStep(this, repairWallForAkthankos);
+		finalConversation.addStep(inLastRoom, talkToAkthankos);
+		steps.put(65, finalConversation);
 
 		return steps;
 	}

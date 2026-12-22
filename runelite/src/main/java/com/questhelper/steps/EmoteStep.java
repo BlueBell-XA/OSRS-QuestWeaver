@@ -30,7 +30,6 @@ import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.steps.emote.QuestEmote;
 import com.questhelper.steps.overlay.IconOverlay;
-import net.runelite.api.ScriptID;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
@@ -40,7 +39,6 @@ import java.awt.image.BufferedImage;
 
 public class EmoteStep extends DetailedQuestStep
 {
-	private boolean hasScrolled;
 	private final QuestEmote emote;
 
 	public EmoteStep(QuestHelper questHelper, QuestEmote emote, WorldPoint worldPoint, String text, Requirement... requirements)
@@ -74,13 +72,10 @@ public class EmoteStep extends DetailedQuestStep
 			return;
 		}
 
-		Widget finalEmoteWidget = null;
-
 		for (Widget emoteWidget : emoteContainer.getDynamicChildren())
 		{
 			if (emoteWidget.getSpriteId() == emote.getSpriteId())
 			{
-				finalEmoteWidget = emoteWidget;
 				graphics.setColor(new Color(questHelper.getConfig().targetOverlayColor().getRed(),
 					questHelper.getConfig().targetOverlayColor().getGreen(),
 					questHelper.getConfig().targetOverlayColor().getBlue(), 65));
@@ -89,38 +84,7 @@ public class EmoteStep extends DetailedQuestStep
 				graphics.draw(emoteWidget.getBounds());
 			}
 		}
-		if (!hasScrolled)
-		{
-			hasScrolled = true;
-			scrollToWidget(finalEmoteWidget);
-		}
 	}
-
-	void scrollToWidget(Widget widget)
-	{
-		final Widget parent = client.getWidget(InterfaceID.Emote.SCROLLABLE);
-
-		if (widget == null || parent == null)
-		{
-			return;
-		}
-
-		int averageCentralY = 0;
-		int nonnullCount = 0;
-		averageCentralY += widget.getRelativeY() + widget.getHeight() / 2;
-		nonnullCount += 1;
-		averageCentralY /= nonnullCount;
-		final int newScroll = Math.max(0, Math.min(parent.getScrollHeight(),
-			averageCentralY - parent.getHeight() / 2));
-
-		client.runScript(
-			ScriptID.UPDATE_SCROLLBAR,
-			InterfaceID.Emote.SCROLLBAR,
-			InterfaceID.Emote.SCROLLABLE,
-			newScroll
-		);
-	}
-
 
 	@Override
 	protected void setupIcon()

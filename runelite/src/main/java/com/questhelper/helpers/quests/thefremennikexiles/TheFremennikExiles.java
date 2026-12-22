@@ -29,6 +29,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
@@ -50,6 +51,7 @@ import com.questhelper.rewards.ItemReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.Prayer;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
@@ -107,6 +109,31 @@ public class TheFremennikExiles extends BasicQuestHelper
 	//Zones
 	Zone lunarMine, yagaHouse, isleOfStone, typhorRoom;
 	private ConditionalStep talkToBrundtSouthEastOfRellekkaCond;
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String... checkpoints)
+	{
+		var choices = Set.of(checkpoints);
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return tripCheckpoint != null && choices.contains(tripCheckpoint);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Follow the current QuestWeaver checkpoint";
+			}
+		};
+	}
 
 	@Override
 	public Map<Integer, QuestStep> loadSteps()
@@ -122,6 +149,9 @@ public class TheFremennikExiles extends BasicQuestHelper
 		steps.put(10, talkToFreygerd);
 
 		ConditionalStep investigate = new ConditionalStep(this, searchSandpit);
+		investigate.addStep(new Conditions(tripChooses("FX_LETTER"), letter), readLetter);
+		investigate.addStep(new Conditions(tripChooses("FX_LETTER"), killedYoungling, letterNearby), pickupLetter);
+		investigate.addStep(new Conditions(tripChooses("FX_LETTER"), killedYoungling), searchSandpitForLetter);
 		investigate.addStep(new Conditions(hasReadLetter, fang, venomGland), talkToFreygardWithItems);
 		investigate.addStep(new Conditions(hasReadLetter, fang), searchBoxes);
 		investigate.addStep(hasReadLetter, searchRockslide);
@@ -162,6 +192,13 @@ public class TheFremennikExiles extends BasicQuestHelper
 		goGetShield.setLockingCondition(fremennikShield);
 
 		ConditionalStep goMakeShield = new ConditionalStep(this, talkToBrundtSouthEastOfRellekkaCond);
+		goMakeShield.addStep(new Conditions(askedAboutAllShieldParts, tripChooses("FX_GLASS", "FX_ALTAR")), goMakeGlass);
+		goMakeShield.addStep(new Conditions(askedAboutAllShieldParts, tripChooses("FX_ORE", "FX_BAR", "FX_SIGIL", "FX_BLESS")), goMakeSigil);
+		goMakeShield.addStep(new Conditions(askedAboutAllShieldParts, tripChooses("FX_GEYSER", "FX_PEER", "FX_SOAK", "FX_FISH")), goMakeRock);
+		goMakeShield.addStep(new Conditions(askedAboutAllShieldParts, tripChooses("FX_SHIELD")),
+			new NpcStep(this, NpcID.VIKING_GUARD, new WorldPoint(2659, 3675, 0),
+				"Defeat market guards or Rellekka warriors until a Fremennik shield drops."));
+		goMakeShield.addStep(new Conditions(askedAboutAllShieldParts, tripChooses("FX_BARDUR")), goGetShield);
 		goMakeShield.addStep(vShield, talkToBrundtWithShield);
 		goMakeShield.addStep(new Conditions(askedAboutAllShieldParts, fremennikShield, lunarGlass, sigilE, polishedRock), createShield);
 		goMakeShield.addStep(new Conditions(askedAboutAllShieldParts, fremennikShield, lunarGlass, sigilE), goMakeRock);
@@ -177,6 +214,9 @@ public class TheFremennikExiles extends BasicQuestHelper
 		steps.put(76, talkToBrundtBackInRellekka);
 
 		ConditionalStep goDefendRellekka = new ConditionalStep(this, talkToBrundtBackInRellekka);
+		goDefendRellekka.addStep(new Conditions(new InInstanceRequirement(),
+			new VarbitRequirement(VarbitID.VIKINGEXILE_BASILISK_KILLS, 30, Operation.GREATER_EQUAL)),
+			new NpcStep(this, NpcID.VIKINGEXILE_BRUNDT_BATTLE, new WorldPoint(2644, 3677, 0), "Speak to Brundt after the defence."));
 		goDefendRellekka.addStep(new InInstanceRequirement(), killBasilisks);
 		steps.put(77, goDefendRellekka);
 		steps.put(80, goDefendRellekka);
@@ -226,6 +266,7 @@ public class TheFremennikExiles extends BasicQuestHelper
 		petRock.setTooltip("You can get another from Askeladden in Rellekka");
 		fishingOrFlyFishingRod = new ItemRequirement("Fishing rod", ItemID.FISHING_ROD).isNotConsumed();
 		fishingOrFlyFishingRod.addAlternates(ItemID.FLY_FISHING_ROD);
+		fishingOrFlyFishingRod.addAlternates(ItemID.BRUT_FISHING_ROD);
 		fremennikShield = new ItemRequirement("Fremennik shield", ItemID.VIKING_SHIELD);
 		fremennikShield.setTooltip("Obtainable during the quest for 150k, or free with a Ring of Charos(a)");
 		iceGloves = new ItemRequirement("Ice gloves or smiths gloves(i)", ItemID.ICE_GLOVES).isNotConsumed();
@@ -445,7 +486,7 @@ public class TheFremennikExiles extends BasicQuestHelper
 		enterCaveToFight.addDialogStep("Yes.");
 		fightTyphor = new NpcStep(this, NpcID.TYPHOR_CUTSCENE, new WorldPoint(2457, 10384, 0), "Fight Typhor, who attacks " +
 			"with both Melee and Magic. He is weak to crush.", vShield.equipped());
-		((NpcStep) fightTyphor).addAlternateNpcs(NpcID.TYPHOR_CUTSCENE);
+		((NpcStep) fightTyphor).addAlternateNpcs(NpcID.TYPHOR);
 
 		PrayerRequirement protectFromMagic = new PrayerRequirement("Protect from Magic", Prayer.PROTECT_FROM_MAGIC);
 		fightJormungand = new NpcStep(this, NpcID.JORMUNGAND_FROZEN, new WorldPoint(2457, 10384, 0), "Defeat the " +
@@ -493,7 +534,6 @@ public class TheFremennikExiles extends BasicQuestHelper
 		req.add(new SkillRequirement(Skill.SLAYER, 60));
 		req.add(new SkillRequirement(Skill.SMITHING, 60));
 		req.add(new SkillRequirement(Skill.FISHING, 60));
-		req.add(new SkillRequirement(Skill.MINING, 60));
 		req.add(new SkillRequirement(Skill.RUNECRAFT, 55));
 		req.add(new QuestRequirement(QuestHelperQuest.THE_FREMENNIK_ISLES, QuestState.FINISHED));
 		req.add(new QuestRequirement(QuestHelperQuest.LUNAR_DIPLOMACY, QuestState.FINISHED));

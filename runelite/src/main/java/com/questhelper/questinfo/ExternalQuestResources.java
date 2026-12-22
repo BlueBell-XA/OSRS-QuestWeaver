@@ -303,22 +303,13 @@ public enum ExternalQuestResources
 	WILDERNESS_ELITE("https://oldschool.runescape.wiki/w/Wilderness_Diary#Elite"),
 
 	// Generic helpers
-	MA2_LOCATOR("https://oldschool.runescape.wiki/w/The_Mage_Arena_II"),
-	DAG_ROUTE("https://oldschool.runescape.wiki/w/Waterbirth_Island"),
 	STRONGHOLD_OF_SECURITY("https://oldschool.runescape.wiki/w/Stronghold_of_Security"),
 
 	// Balloon Transport
 	BALLOON_TRANSPORT_CRAFTING_GUILD("https://oldschool.runescape.wiki/w/Balloon_transport_system#Crafting_Guild"),
 	BALLOON_TRANSPORT_VARROCK("https://oldschool.runescape.wiki/w/Balloon_transport_system#Varrock"),
 	BALLOON_TRANSPORT_CASTLE_WARS("https://oldschool.runescape.wiki/w/Balloon_transport_system#Castle_Wars"),
-	BALLOON_TRANSPORT_GRAND_TREE("https://oldschool.runescape.wiki/w/Balloon_transport_system#Grand_Tree"),
-
-	// Skills
-	AGILITY("https://oldschool.runescape.wiki/w/Agility_training"),
-	WOODCUTTING_MEMBER("https://oldschool.runescape.wiki/w/Pay-to-play_Woodcutting_training"),
-	WOODCUTTING("https://oldschool.runescape.wiki/w/Free-to-play_Woodcutting_training"),
-	SEA_CHARTING("https://oldschool.runescape.wiki/w/Sea_charting")
-	;
+	BALLOON_TRANSPORT_GRAND_TREE("https://oldschool.runescape.wiki/w/Balloon_transport_system#Grand_Tree");
 
 	ExternalQuestResources()
 	{

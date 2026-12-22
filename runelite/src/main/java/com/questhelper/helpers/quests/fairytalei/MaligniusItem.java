@@ -26,6 +26,11 @@
 package com.questhelper.helpers.quests.fairytalei;
 
 import com.questhelper.requirements.item.ItemRequirement;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.annotations.Varbit;
 import net.runelite.api.events.VarbitChanged;
@@ -36,6 +41,7 @@ public class MaligniusItem extends ItemRequirement
 {
 	@Varbit
 	private final int varbitID;
+	private final String fallbackName;
 
 	/// The value as received by the given varbit ID
 	private int itemIndex = -1;
@@ -48,193 +54,83 @@ public class MaligniusItem extends ItemRequirement
 		super(name, -1);
 
 		this.varbitID = varbitID;
+		this.fallbackName = name;
 	}
 
 	@Override
 	public boolean check(Client client)
 	{
-		allItemsValue = client.getVarbitValue(VarbitID.FAIRY_NATURE_ALLITEMS);
-
-		if (itemIndex == -1)
+		int assigned = client.getVarbitValue(VarbitID.FAIRY_NATURE_ALLITEMS);
+		int index = client.getVarbitValue(varbitID);
+		if (itemIndex != index || allItemsValue != assigned)
 		{
-			itemIndex = client.getVarbitValue(varbitID);
+			itemIndex = index;
+			allItemsValue = assigned;
 			rebuild();
 		}
 
 		return super.check(client);
 	}
 
+	@Value
+	public static class Ingredient
+	{
+		int id;
+		String name;
+	}
+
+	private static final List<Ingredient> INGREDIENTS = List.of(
+		new Ingredient(ItemID.WHITE_BERRIES, "White berries"),
+		new Ingredient(ItemID.MORTMYREPEAR, "Mort myre pear"),
+		new Ingredient(ItemID.MORTMYREBUDDINGSTEM, "Mort myre stem"),
+		new Ingredient(ItemID.MORTMYREMUSHROOM, "Mort myre fungus"),
+		new Ingredient(ItemID.NATURE_TALISMAN, "Nature talisman"),
+		new Ingredient(ItemID.AVANTOE, "Avantoe"),
+		new Ingredient(ItemID.IRIT_LEAF, "Irit leaf"),
+		new Ingredient(ItemID.BLUE_DRAGON_SCALE, "Blue dragon scale"),
+		new Ingredient(ItemID.MOSQUITO_PROBOSCIS, "Proboscis"),
+		new Ingredient(ItemID.JANGERBERRIES, "Jangerberries"),
+		new Ingredient(ItemID.CACTUS_POTATO, "Potato cactus"),
+		new Ingredient(ItemID.CRUSHED_GEMSTONE, "Crushed gem"),
+		new Ingredient(ItemID.SNAPDRAGON, "Snapdragon"),
+		new Ingredient(ItemID.BUCKET_SUPERCOMPOST, "Supercompost"),
+		new Ingredient(ItemID.VOLENCIA_MOSS, "Volencia moss"),
+		new Ingredient(ItemID.BABYDRAGON_BONES, "Babydragon bones"),
+		new Ingredient(ItemID.UNCUT_DIAMOND, "Uncut diamond"),
+		new Ingredient(ItemID.RAW_CAVE_EEL, "Raw cave eel"),
+		new Ingredient(ItemID.EDIBLE_SEAWEED, "Edible seaweed"),
+		new Ingredient(ItemID.OYSTERSHELL, "Oyster (unopened)"),
+		new Ingredient(ItemID.CHARCOAL, "Charcoal"),
+		new Ingredient(ItemID.RED_VINE_WORM, "Red vine worm"),
+		new Ingredient(ItemID.SNAIL_CORPSE3, "Fat snail"),
+		new Ingredient(ItemID.RED_SPIDERS_EGGS, "Red spiders' eggs"),
+		new Ingredient(ItemID.MORT_SLIMEY_EEL, "Raw slimy eel"),
+		new Ingredient(ItemID.GRAPES, "Grapes"),
+		new Ingredient(ItemID.UNCUT_RUBY, "Uncut ruby"),
+		new Ingredient(ItemID.TBWT_JOGRE_BONES, "Jogre bones"),
+		new Ingredient(ItemID.KING_WORM, "King worm"),
+		new Ingredient(ItemID.SNAPE_GRASS, "Snape grass"),
+		new Ingredient(ItemID.LIME, "Lime"));
+
+	/** The assignment marker distinguishes index zero (white berries) from an unset slot. */
+	public static List<Ingredient> assigned(Client client)
+	{
+		if (client.getVarbitValue(VarbitID.FAIRY_NATURE_ALLITEMS) == 0) return List.of();
+		return IntStream.of(VarbitID.FAIRY_NATURE_ITEM1, VarbitID.FAIRY_NATURE_ITEM2, VarbitID.FAIRY_NATURE_ITEM3)
+			.map(client::getVarbitValue).mapToObj(MaligniusItem::ingredient).filter(Objects::nonNull)
+			.collect(Collectors.toList());
+	}
+
+	private static Ingredient ingredient(int index)
+	{
+		return index >= 0 && index < INGREDIENTS.size() ? INGREDIENTS.get(index) : null;
+	}
+
 	private void rebuild()
 	{
-		if (itemIndex == -1 || allItemsValue == 0)
-		{
-			// Not ready to build requirements yet
-			return;
-		}
-
-		// TODO: Use buildRequirement on item1Index item2Index and item3Index to build a list of requirements to update our requirements with
-		// Might also need to set some "dirty" variable to make sure we force call check again. Probably knownContainerStates?
-		// TODO: Items link to https://oldschool.runescape.wiki/w/Fairytale_I_-_Growing_Pains#Blessed_secateurs
-		switch (itemIndex)
-		{
-			case 0:
-				this.setName("White berries");
-				this.setId(ItemID.WHITE_BERRIES);
-				break;
-
-			case 1:
-				this.setName("Mort myre pear");
-				this.setId(ItemID.MORTMYREPEAR);
-				break;
-
-			case 2:
-				this.setName("Mort myre stem");
-				this.setId(ItemID.MORTMYREBUDDINGSTEM);
-				break;
-
-			case 3:
-				this.setName("Mort myre fungus");
-				this.setId(ItemID.MORTMYREMUSHROOM);
-				break;
-
-			case 4:
-				this.setName("Nature talisman");
-				this.setId(ItemID.NATURE_TALISMAN);
-				break;
-
-			case 5:
-				this.setName("Avantoe");
-				this.setId(ItemID.AVANTOE);
-				break;
-
-			case 6:
-				this.setName("Irit leaf");
-				this.setId(ItemID.IRIT_LEAF);
-				break;
-
-			case 7:
-				this.setName("Blue dragon scale");
-				this.setId(ItemID.BLUE_DRAGON_SCALE);
-				break;
-
-			case 8:
-				this.setName("Proboscis");
-				this.setId(ItemID.MOSQUITO_PROBOSCIS);
-				break;
-
-			case 9:
-				this.setName("Jangerberries");
-				this.setId(ItemID.JANGERBERRIES);
-				break;
-
-			case 10:
-				this.setName("Potato cactus");
-				this.setId(ItemID.CACTUS_POTATO);
-				break;
-
-			case 11:
-				this.setName("Crushed gem");
-				this.setId(ItemID.CRUSHED_GEMSTONE);
-				break;
-
-			case 12:
-				this.setName("Snapdragon");
-				this.setId(ItemID.SNAPDRAGON);
-				break;
-
-			case 13:
-				this.setName("Supercompost");
-				this.setId(ItemID.BUCKET_SUPERCOMPOST);
-				break;
-
-			case 14:
-				this.setName("Volencia moss");
-				this.setId(ItemID.VOLENCIA_MOSS);
-				break;
-
-			case 15:
-				this.setName("Babydragon bones");
-				this.setId(ItemID.BABYDRAGON_BONES);
-				break;
-
-			case 16:
-				this.setName("Uncut diamond");
-				this.setId(ItemID.UNCUT_DIAMOND);
-				break;
-
-			case 17:
-				this.setName("Raw cave eel");
-				this.setId(ItemID.RAW_CAVE_EEL);
-				break;
-
-			case 18:
-				this.setName("Edible seaweed");
-				this.setId(ItemID.EDIBLE_SEAWEED);
-				break;
-
-			case 19:
-				this.setName("Oyster (unopened)");
-				this.setId(ItemID.OYSTERSHELL);
-				break;
-
-			case 20:
-				this.setName("Charcoal");
-				this.setId(ItemID.CHARCOAL);
-				break;
-
-			case 21:
-				this.setName("Red vine worm");
-				this.setId(ItemID.RED_VINE_WORM);
-				break;
-
-			case 22:
-				this.setName("Fat snail");
-				this.setId(ItemID.SNAIL_CORPSE3);
-				break;
-
-			case 23:
-				this.setName("Red spiders' eggs");
-				this.setId(ItemID.RED_SPIDERS_EGGS);
-				break;
-
-			case 24:
-				this.setName("Raw slimy eel");
-				this.setId(ItemID.MORT_SLIMEY_EEL);
-				break;
-
-			case 25:
-				this.setName("Grapes");
-				this.setId(ItemID.GRAPES);
-				break;
-
-			case 26:
-				this.setName("Uncut ruby");
-				this.setId(ItemID.UNCUT_RUBY);
-				break;
-
-			case 27:
-				this.setName("Jogre bones");
-				this.setId(ItemID.TBWT_JOGRE_BONES);
-				break;
-
-			case 28:
-				this.setName("King worm");
-				this.setId(ItemID.KING_WORM);
-				break;
-
-			case 29:
-				this.setName("Snape grass");
-				this.setId(ItemID.SNAPE_GRASS);
-				break;
-
-			case 30:
-				this.setName("Lime");
-				this.setId(ItemID.LIME);
-				break;
-
-			default:
-				// This should never happen
-		}
+		Ingredient item = allItemsValue == 0 ? null : ingredient(itemIndex);
+		setName(item == null ? fallbackName : item.getName());
+		setId(item == null ? -1 : item.getId());
 	}
 
 	public void varbitChanged(VarbitChanged event)

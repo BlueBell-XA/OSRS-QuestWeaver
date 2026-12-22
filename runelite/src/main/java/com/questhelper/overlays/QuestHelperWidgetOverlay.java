@@ -67,8 +67,11 @@ public class QuestHelperWidgetOverlay extends Overlay
 			{
 				quest.getCurrentStep().makeWidgetOverlayHint(graphics, plugin);
 			}
+			if (plugin.getConfig().showTextHighlight())
+			{
+				quest.getCurrentStep().renderChoiceHints(graphics);
+			}
 		}
-		plugin.getRuneliteObjectManager().makeWidgetOverlayHint(graphics);
 		return null;
 	}
 }

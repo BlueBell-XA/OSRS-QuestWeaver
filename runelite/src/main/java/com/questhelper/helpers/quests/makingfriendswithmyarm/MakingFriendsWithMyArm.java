@@ -32,7 +32,7 @@ import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
-import com.questhelper.requirements.conditional.ObjectCondition;
+import com.questhelper.requirements.conditional.ConditionForStep;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.player.InInstanceRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
@@ -46,6 +46,7 @@ import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -67,8 +68,7 @@ public class MakingFriendsWithMyArm extends BasicQuestHelper
 
 	Requirement inStrongholdFloor1, inStrongholdFloor2, inPrison, onRoof, inWeissArrivalArea, onCliff1, onCliff2, onCliff3,
 		onCliff4, onCliff5, isOutsideWeiss, inWeiss, inInstance, inSneakArea1, inSneakArea2, inSneakArea3, inSneakArea4, inSneakArea5, inCave1, inCave2,
-		inWater1, inWater2, inWater3, inWater4, inCave3, inCave4, rockR0C0, rockR0C1, rockR0C2, rockR0C3, rockR0C4, rockR1C0, rockR1C1, rockR1C2, rockR1C3,
-		rockR1C4, rockR2C0, rockR2C1, rockR2C2, rockR2C3, rockR2C4, row0Made, row1Made, row2Made, rowMade, pickedUpWom, inWeissPrison, oddMushroomDied,
+		inWater1, inWater2, inWater3, inWater4, inCave3, inCave4, rowMade, pickedUpWom, inWeissPrison, oddMushroomDied,
 		firstBossNearby, defeatedBoss1, secondBossNearby, hasPutOutFire;
 
 	DetailedQuestStep enterStronghold, goDownToBurntmeat, goUpToBurntmeat, talkToBurntmeat, enterStrongholdAfterStart, goUpToMyArmAfterStart,
@@ -195,7 +195,9 @@ public class MakingFriendsWithMyArm extends BasicQuestHelper
 		steps.put(122, talkToApoth);
 		steps.put(125, buildCoffin);
 		steps.put(127, talkToApoth);
-		steps.put(132, talkToWomAfterPrep);
+		var givePotion = new ConditionalStep(this, talkToApoth);
+		givePotion.addStep(potion, talkToWomAfterPrep);
+		steps.put(132, givePotion);
 
 
 		ConditionalStep takeWomToWeiss = new ConditionalStep(this, pickUpCoffin);
@@ -243,7 +245,9 @@ public class MakingFriendsWithMyArm extends BasicQuestHelper
 		steps.put(186, getDungForSnowflake);
 
 		steps.put(190, talkToSnowflakeAfterDung);
-		steps.put(195, readNotes);
+		var readOrRequestNotes = new ConditionalStep(this, talkToSnowflakeAfterDung);
+		readOrRequestNotes.addStep(fireNotes, readNotes);
+		steps.put(195, readOrRequestNotes);
 
 		steps.put(196, talkToSnowflakeToFinish);
 
@@ -361,32 +365,14 @@ public class MakingFriendsWithMyArm extends BasicQuestHelper
 
 		inWeissPrison = new ZoneRequirement(weissPrison);
 
-		// 33240, 33242, 33244, 33240, 33242
-		// 33241, 33243, 33245, 33241, 33243
-
-		rockR0C0 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_0, new WorldPoint(2737, 5804, 0));
-		rockR0C1 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_2, new WorldPoint(2737, 5805, 0));
-		rockR0C2 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_4, new WorldPoint(2737, 5806, 0));
-		rockR0C3 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_0, new WorldPoint(2737, 5807, 0));
-		rockR0C4 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_2, new WorldPoint(2737, 5808, 0));
-		row0Made = new Conditions(rockR0C0, rockR0C1, rockR0C2, rockR0C3, rockR0C4);
-
-		rockR1C0 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_1, new WorldPoint(2738, 5804, 0));
-		rockR1C1 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_3, new WorldPoint(2738, 5805, 0));
-		rockR1C2 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_5, new WorldPoint(2738, 5806, 0));
-		rockR1C3 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_1, new WorldPoint(2738, 5807, 0));
-		rockR1C4 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_3, new WorldPoint(2738, 5808, 0));
-		row1Made = new Conditions(rockR1C0, rockR1C1, rockR1C2, rockR1C3, rockR1C4);
-
-		rockR2C0 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_2, new WorldPoint(2739, 5804, 0));
-		rockR2C1 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_4, new WorldPoint(2739, 5805, 0));
-		rockR2C2 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_0, new WorldPoint(2739, 5806, 0));
-		rockR2C3 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_2, new WorldPoint(2739, 5807, 0));
-		rockR2C4 = new ObjectCondition(ObjectID.MY2ARM_CAVE_STEPPINGSTONE_4, new WorldPoint(2739, 5808, 0));
-		row2Made = new Conditions(rockR2C0, rockR2C1, rockR2C2, rockR2C3, rockR2C4);
-
-
-		rowMade = new Conditions(LogicType.OR, row0Made, row1Made, row2Made);
+		rowMade = new ConditionForStep()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return WeissSteppingStones.hasCompletePath(client);
+			}
+		};
 		// Started, 2796 1->0
 		// 6528 1->5
 
@@ -400,7 +386,7 @@ public class MakingFriendsWithMyArm extends BasicQuestHelper
 
 		// 2098 200 -> 205 (SWAN SONG???) when WOM dies
 
-		pickedUpWom = new VarbitRequirement(VarbitID.MY2ARM_CLIENT_COFFIN, 0);
+		pickedUpWom = new Conditions(coffin, new VarbitRequirement(VarbitID.MY2ARM_CLIENT_COFFIN, 0));
 
 		oddMushroomDied = new VarbitRequirement(VarbitID.MY2ARM_STATUS, 150, Operation.GREATER_EQUAL);
 		defeatedBoss1 = new VarbitRequirement(VarbitID.MY2ARM_STATUS, 160, Operation.GREATER_EQUAL);

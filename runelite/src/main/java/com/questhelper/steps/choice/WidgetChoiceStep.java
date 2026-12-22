@@ -25,16 +25,18 @@
 package com.questhelper.steps.choice;
 
 import com.questhelper.QuestHelperConfig;
-import java.util.Map;
 import lombok.Getter;
-import lombok.Setter;
 import net.runelite.api.Client;
-import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
 
+import java.awt.Color;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public class WidgetChoiceStep
@@ -44,10 +46,7 @@ public class WidgetChoiceStep
 	@Getter
 	private final String choice;
 
-	@Setter
-	String expectedTextInWidget;
-
-	private Pattern pattern;
+	private final Pattern pattern;
 
 	protected List<String> excludedStrings;
 	protected int excludedGroupId;
@@ -60,14 +59,9 @@ public class WidgetChoiceStep
 	protected final int childId;
 
 	protected final int varbitId;
-	protected int varbitValue = -1;
 	protected final Map<Integer, String> varbitValueToAnswer;
 
 	protected boolean shouldNumber = false;
-
-	@Setter
-	@Getter
-	private int groupIdForChecking;
 
 	public WidgetChoiceStep(QuestHelperConfig config, String choice, int groupId, int childId)
 	{
@@ -75,7 +69,6 @@ public class WidgetChoiceStep
 		this.choice = choice;
 		this.choiceById = -1;
 		this.groupId = groupId;
-		this.groupIdForChecking = groupId;
 		this.childId = childId;
 		this.pattern = null;
 		this.varbitId = -1;
@@ -88,7 +81,6 @@ public class WidgetChoiceStep
 		this.choice = null;
 		this.choiceById = -1;
 		this.groupId = groupId;
-		this.groupIdForChecking = groupId;
 		this.childId = childId;
 		this.pattern = null;
 		this.varbitId = -1;
@@ -101,7 +93,6 @@ public class WidgetChoiceStep
 		this.choice = null;
 		this.choiceById = -1;
 		this.groupId = groupId;
-		this.groupIdForChecking = groupId;
 		this.childId = childId;
 		this.pattern = pattern;
 		this.varbitId = -1;
@@ -114,8 +105,8 @@ public class WidgetChoiceStep
 		this.choice = null;
 		this.choiceById = choiceId;
 		this.groupId = groupId;
-		this.groupIdForChecking = groupId;
 		this.childId = childId;
+		this.pattern = null;
 		this.varbitId = -1;
 		this.varbitValueToAnswer = null;
 	}
@@ -126,8 +117,8 @@ public class WidgetChoiceStep
 		this.choice = choice;
 		this.choiceById = choiceId;
 		this.groupId = groupId;
-		this.groupIdForChecking = groupId;
 		this.childId = childId;
+		this.pattern = null;
 		this.varbitId = -1;
 		this.varbitValueToAnswer = null;
 	}
@@ -138,7 +129,6 @@ public class WidgetChoiceStep
 		this.choice = null;
 		this.choiceById = choiceId;
 		this.groupId = groupId;
-		this.groupIdForChecking = groupId;
 		this.childId = childId;
 		this.pattern = pattern;
 		this.varbitId = -1;
@@ -151,7 +141,6 @@ public class WidgetChoiceStep
 		this.choice = null;
 		this.choiceById = -1;
 		this.groupId = groupId;
-		this.groupIdForChecking = groupId;
 		this.childId = childId;
 		this.pattern = null;
 		this.varbitId = varbitId;
@@ -172,95 +161,147 @@ public class WidgetChoiceStep
 		this.excludedChildId = excludedChildId;
 	}
 
-	public void highlightChoice(Client client)
+	public void renderChoice(Graphics2D graphics, Client client)
 	{
-		Widget exclusionDialogChoice = client.getWidget(excludedGroupId, excludedChildId);
-		if (exclusionDialogChoice != null)
-		{
-			Widget[] exclusionChoices = exclusionDialogChoice.getChildren();
-			if (exclusionChoices != null)
-			{
-				for (Widget currentExclusionChoice : exclusionChoices)
-				{
-					for (String excludedString : excludedStrings)
-					{
-						if (currentExclusionChoice.getText().contains(excludedString))
-						{
-							return;
-						}
-					}
-				}
-			}
-		}
-		Widget dialogChoice = client.getWidget(groupId, childId);
-
-		if (dialogChoice == null)
-		{
-			return;
-		}
-		if(varbitId != -1){
-			varbitValue = client.getVarbitValue(varbitId);
-		}
-
-		Widget[] choices = dialogChoice.getChildren();
-		checkWidgets(choices);
-		Widget[] nestedChildren = dialogChoice.getNestedChildren();
-		checkWidgets(nestedChildren);
-	}
-
-	protected void checkWidgets(Widget[] choices)
-	{
-		if (choices != null && choices.length > 0)
-		{
-			if (choiceById != -1 && choices[choiceById] != null)
-			{
-				if ((choice != null && choice.equals(choices[choiceById].getText())) ||
-					(pattern != null && pattern.matcher(choices[choiceById].getText()).find()) ||
-					(choice == null && pattern == null))
-				{
-					highlightText(choices[choiceById], choiceById);
-				}
-			}
-			else if (varbitId != -1 && varbitValue != -1 && varbitValueToAnswer != null)
-			{
-				String choice = varbitValueToAnswer.get(varbitValue);
-				for (int i = 0; i < choices.length; i++)
-				{
-					if (choices[i].getText().equals(choice))
-					{
-						highlightText(choices[i], i);
-						return;
-					}
-				}
-			}
-			else
-			{
-				for (int i = 0; i < choices.length; i++)
-				{
-					if (choices[i].getText().equals(choice) ||
-						(pattern != null && pattern.matcher(choices[i].getText()).find()))
-					{
-						highlightText(choices[i], i);
-						return;
-					}
-				}
-			}
-		}
-	}
-
-	protected void highlightText(Widget text, int option)
-	{
-		if (!config.showTextHighlight())
+		if (!config.showTextHighlight() || isExcluded(client))
 		{
 			return;
 		}
 
-		if (shouldNumber)
+		Widget parent = client.getWidget(groupId, childId);
+		if (parent == null || parent.isHidden())
 		{
-			text.setText("[" + option + "] " + text.getText());
+			return;
+		}
+		if (highlightsContainer())
+		{
+			renderHint(graphics, parent, -1);
+			return;
 		}
 
-		text.setTextColor(config.textHighlightColor().getRGB());
-		text.setOnMouseLeaveListener((JavaScriptCallback) ev -> text.setTextColor(config.textHighlightColor().getRGB()));
+		// Resolve the visible choice again each frame. A dialogue can replace its child widgets
+		// without reopening the interface, and the guide must not keep painting an old choice.
+		String target = varbitValueToAnswer == null ? choice : varbitValueToAnswer.get(client.getVarbitValue(varbitId));
+		if (!renderMatch(graphics, parent.getChildren(), target))
+		{
+			renderMatch(graphics, parent.getNestedChildren(), target);
+		}
+	}
+
+	private boolean isExcluded(Client client)
+	{
+		if (excludedStrings == null)
+		{
+			return false;
+		}
+		Widget exclusion = client.getWidget(excludedGroupId, excludedChildId);
+		if (exclusion == null || exclusion.isHidden() || exclusion.getChildren() == null)
+		{
+			return false;
+		}
+		for (Widget child : exclusion.getChildren())
+		{
+			if (child == null || child.isHidden() || child.getText() == null)
+			{
+				continue;
+			}
+			for (String text : excludedStrings)
+			{
+				if (child.getText().contains(text))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean renderMatch(Graphics2D graphics, Widget[] children, String target)
+	{
+		if (children == null || choiceById >= children.length)
+		{
+			return false;
+		}
+		if (choiceById >= 0)
+		{
+			Widget widget = children[choiceById];
+			return matches(widget, target, true) && renderHint(graphics, widget, choiceById);
+		}
+		for (int index = 0; index < children.length; index++)
+		{
+			if (matches(children[index], target, false) && renderHint(graphics, children[index], index))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private boolean matches(Widget widget, String target, boolean byIndex)
+	{
+		if (widget == null || widget.isHidden())
+		{
+			return false;
+		}
+		if (byIndex && target == null && pattern == null)
+		{
+			return true;
+		}
+		String text = widget.getText();
+		return text != null && (text.equals(target) || pattern != null && pattern.matcher(text).find());
+	}
+
+	protected boolean highlightsContainer()
+	{
+		return false;
+	}
+
+	protected String hintText(int option)
+	{
+		return shouldNumber && option > 0 ? "[" + option + "]" : "";
+	}
+
+	private boolean renderHint(Graphics2D graphics, Widget widget, int option)
+	{
+		Rectangle bounds = widget.getBounds();
+		if (bounds == null || bounds.isEmpty())
+		{
+			return false;
+		}
+
+		Graphics2D hint = (Graphics2D) graphics.create();
+		try
+		{
+			Color colour = config.textHighlightColor();
+			hint.setColor(colour);
+			hint.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
+			String label = hintText(option);
+			if (!label.isEmpty())
+			{
+				FontMetrics font = hint.getFontMetrics();
+				int width = font.stringWidth(label) + 8;
+				int height = font.getHeight();
+				Rectangle clip = hint.getClipBounds();
+				int leftEdge = clip == null ? 0 : clip.x;
+				int topEdge = clip == null ? 0 : clip.y;
+				int x = bounds.x - width - 3;
+				int y = bounds.y + (bounds.height - height) / 2;
+				if (x < leftEdge)
+				{
+					x = bounds.x;
+					y = bounds.y - height - 2;
+					if (y < topEdge) return true;
+				}
+				hint.setColor(new Color(25, 22, 16, 235));
+				hint.fillRect(x, y, width, height);
+				hint.setColor(Color.WHITE);
+				hint.drawString(label, x + 4, y + font.getAscent());
+			}
+			return true;
+		}
+		finally
+		{
+			hint.dispose();
+		}
 	}
 }

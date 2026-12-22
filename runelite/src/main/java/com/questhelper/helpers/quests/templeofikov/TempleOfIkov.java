@@ -27,6 +27,7 @@ package com.questhelper.helpers.quests.templeofikov;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
@@ -55,6 +56,21 @@ import java.util.*;
 
 public class TempleOfIkov extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement prefers(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return checkpoint.equals(tripCheckpoint); }
+			@Override public String getDisplayText() { return "Selected Temple of Ikov checkpoint"; }
+		};
+	}
 	//Items Required
 	ItemRequirement pendantOfLucien, bootsOfLightness, limpwurt20, yewOrBetterBow, throwableWeapon, yewOrBetterBowOrThrowableWeapon, knife, lightSource, lever, iceArrows20, iceArrowsWithThrowableWeapon, enoughArrows, iceArrows, shinyKey,
 		armadylPendant, staffOfArmadyl, pendantOfLucienEquipped, bootsOfLightnessEquipped, iceArrowsEquipped;
@@ -87,6 +103,7 @@ public class TempleOfIkov extends BasicQuestHelper
 		steps.put(0, talkToLucien);
 
 		ConditionalStep getLeverPiece = new ConditionalStep(this, prepare);
+		addTripLeverAndArrows(getLeverPiece);
 		getLeverPiece.addStep(new Conditions(iceArrows, inMainOrNorthRoom), goSearchThievingLever);
 		getLeverPiece.addStep(new Conditions(hasEnoughArrows, inArrowRoom), returnToMainRoom);
 		getLeverPiece.addStep(inArrowRoom, collectArrows);
@@ -107,6 +124,7 @@ public class TempleOfIkov extends BasicQuestHelper
 		steps.put(10, getLeverPiece);
 
 		ConditionalStep pullLeverForLes = new ConditionalStep(this, prepare);
+		addTripLeverAndArrows(pullLeverForLes);
 		pullLeverForLes.addStep(new Conditions(iceArrows, inMainOrNorthRoom), goPullThievingLever);
 		pullLeverForLes.addStep(new Conditions(hasEnoughArrows, inArrowRoom), returnToMainRoom);
 		pullLeverForLes.addStep(inArrowRoom, collectArrows);
@@ -126,6 +144,7 @@ public class TempleOfIkov extends BasicQuestHelper
 		steps.put(20, pullLeverForLes);
 
 		ConditionalStep goFightLes = new ConditionalStep(this, prepare);
+		addTripLeverAndArrows(goFightLes);
 		goFightLes.addStep(new Conditions(inLesRoom, lesNearby), fightLes);
 		goFightLes.addStep(new Conditions(iceArrows, inMainOrNorthRoom), tryToEnterWitchRoom);
 		goFightLes.addStep(new Conditions(hasEnoughArrows, inArrowRoom), returnToMainRoom);
@@ -242,7 +261,8 @@ public class TempleOfIkov extends BasicQuestHelper
 		inBootsRoom = new ZoneRequirement(bootsRoom);
 		inMainOrNorthRoom = new Conditions(LogicType.OR, inEntryRoom, inNorthRoom, inLesRoom);
 
-		pulledLever = new Conditions(true, LogicType.OR, new WidgetTextRequirement(229, 3, "You hear the clunking of some hidden machinery."));
+		pulledLever = new Conditions(true, LogicType.OR, new ObjectCondition(ObjectID.IKOV_LEVERDOWN, new WorldPoint(2671, 9804, 0)),
+			new WidgetTextRequirement(229, 3, "You hear the clunking of some hidden machinery."));
 		leverNearby = new ObjectCondition(ObjectID.IKOV_MENDEDLEVER, new WorldPoint(2671, 9804, 0));
 		inArrowRoom = new ZoneRequirement(arrowRoom1, arrowRoom2, arrowRoom3);
 		hasArrowsWithThrowableWeapon = new Conditions(true, LogicType.AND, iceArrows, throwableWeapon);
@@ -352,6 +372,15 @@ public class TempleOfIkov extends BasicQuestHelper
 
 		returnToLucien = new DetailedQuestStep(this, "Either return to Lucien west of the Grand Exchange with the Staff of Armadyl, or kill him whilst wearing the Pendant of Armadyl.");
 		returnToLucien.addSubSteps(killLucien, bringStaffToLucien);
+	}
+
+	private void addTripLeverAndArrows(ConditionalStep step)
+	{
+		Requirement leverTrip = prefers("IKOV_LEVER");
+		step.addStep(new Conditions(leverTrip, leverNearby), pullLever);
+		step.addStep(new Conditions(leverTrip, inMainOrNorthRoom, lever), useLeverOnHole);
+		step.addStep(new Conditions(prefers("IKOV_ARROWS"), inMainOrNorthRoom, pulledLever), enterArrowRoom);
+		step.addStep(new Conditions(prefers("IKOV_ARROWS"), inArrowRoom), collectArrows);
 	}
 
 	@Override

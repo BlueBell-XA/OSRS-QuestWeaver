@@ -235,7 +235,7 @@ public class WitchsHouse extends BasicQuestHelper
 		steps.put(2, getTheMagnet);
 
 		var killExperiment = new ConditionalStep(this, getKey);
-		killExperiment.addStep(not(hasReadDiary), readDiary);
+		killExperiment.addStep(and(inHouse, not(hasReadDiary)), readDiary);
 		killExperiment.addStep(and(inShed, experimentNearby), killWitchsExperiment);
 		killExperiment.addStep(inShed, grabBall);
 		killExperiment.addStep(and(ratHasMagnet, inHouseOrGarden, shedKey), enterShed);
@@ -257,7 +257,8 @@ public class WitchsHouse extends BasicQuestHelper
 		var returnBall = new ConditionalStep(this, getKey);
 		returnBall.addStep(ball.alsoCheckBank(), returnToBoy);
 		returnBall.addStep(inShed, pickupBall);
-		returnBall.addStep(inHouseOrGarden, enterShedWithoutKey);
+		returnBall.addStep(and(inHouseOrGarden, shedKey), enterShed);
+		returnBall.addStep(inHouseOrGarden, searchFountain);
 		returnBall.addStep(houseKey.alsoCheckBank(), enterHouse);
 		returnBall.addStep(inDownstairsHouse, goBackUpstairs);
 		returnBall.addStep(inUpstairsHouse, goDownstairsFromTop);

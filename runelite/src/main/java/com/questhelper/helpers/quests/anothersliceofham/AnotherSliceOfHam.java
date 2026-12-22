@@ -39,7 +39,6 @@ import com.questhelper.requirements.npc.NpcInteractingWithNpcRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
 import com.questhelper.requirements.util.LogicType;
-import com.questhelper.requirements.util.Operation;
 import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
@@ -57,6 +56,8 @@ import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarbitID;
 
 import java.util.*;
+
+import static com.questhelper.requirements.util.LogicHelper.not;
 
 public class AnotherSliceOfHam extends BasicQuestHelper
 {
@@ -113,7 +114,9 @@ public class AnotherSliceOfHam extends BasicQuestHelper
 		steps.put(2, goGetArtefacts);
 		steps.put(3, goTalkToScribe);
 		steps.put(4, goTalkToOldak);
-		steps.put(5, talkToGenerals);
+		var goToGeneralsWithZanik = new ConditionalStep(this, goTalkToOldak);
+		goToGeneralsWithZanik.addStep(zanikFollowing, talkToGenerals);
+		steps.put(5, goToGeneralsWithZanik);
 
 		ConditionalStep goKillHamRangers = new ConditionalStep(this, goToGoblinVillage);
 		goKillHamRangers.addStep(inTower, killHamMageAndArcher);
@@ -219,13 +222,6 @@ public class AnotherSliceOfHam extends BasicQuestHelper
 		// Started, 3550 = 1
 		// 3557 = 1
 
-		dug1 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_1, 1, Operation.GREATER_EQUAL);
-		dug2 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_2, 1, Operation.GREATER_EQUAL);
-		dug3 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_3, 1, Operation.GREATER_EQUAL);
-		dug4 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_4, 1, Operation.GREATER_EQUAL);
-		dug5 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_5, 1, Operation.GREATER_EQUAL);
-		dug6 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_6, 1, Operation.GREATER_EQUAL);
-
 		handedIn1 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_1, 2);
 		handedIn2 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_2, 2);
 		handedIn3 = new VarbitRequirement(VarbitID.SLICE_ARTIFACT_3, 2);
@@ -239,6 +235,13 @@ public class AnotherSliceOfHam extends BasicQuestHelper
 		cleaned4 = new Conditions(LogicType.OR, handedIn4, swordFragment);
 		cleaned5 = new Conditions(LogicType.OR, handedIn5, axeHead);
 		cleaned6 = new Conditions(LogicType.OR, handedIn6, mace);
+
+		dug1 = new Conditions(LogicType.OR, cleaned1, artefact1);
+		dug2 = new Conditions(LogicType.OR, cleaned2, artefact4);
+		dug3 = new Conditions(LogicType.OR, cleaned3, artefact3);
+		dug4 = new Conditions(LogicType.OR, cleaned4, artefact5);
+		dug5 = new Conditions(LogicType.OR, cleaned5, artefact2);
+		dug6 = new Conditions(LogicType.OR, cleaned6, artefact6);
 
 		cleanedAll = new Conditions(cleaned1, cleaned2, cleaned3, cleaned4, cleaned5, cleaned6);
 
@@ -294,7 +297,7 @@ public class AnotherSliceOfHam extends BasicQuestHelper
 		dig6.addIcon(ItemID.TROWEL);
 
 		cleanArtefacts = new ObjectStep(this, ObjectID.SLICE_TABLE_01, new WorldPoint(2513, 5559, 0),
-			"Clean the artefacts on the specimen table.", artefact1.highlighted().hideConditioned(cleaned1),
+			"Clean the artefacts on the specimen table with the specimen brush.", specimenBrush, artefact1.highlighted().hideConditioned(cleaned1),
 			artefact2.highlighted().hideConditioned(cleaned2), artefact3.highlighted().hideConditioned(cleaned3),
 			artefact4.highlighted().hideConditioned(cleaned4), artefact5.highlighted().hideConditioned(cleaned5),
 			artefact6.highlighted().hideConditioned(cleaned6));
@@ -386,12 +389,12 @@ public class AnotherSliceOfHam extends BasicQuestHelper
 			"them, and show them to Tegdak.");
 		goGetArtefacts.addStep(new Conditions(inRailway, cleanedAll), showTegdakArtefacts);
 		goGetArtefacts.addStep(new Conditions(inRailway, dug1, dug2, dug3, dug4, dug5, dug6), cleanArtefacts);
-		goGetArtefacts.addStep(new Conditions(inRailway, dug1, dug2, dug3, dug4, dug5), dig6);
-		goGetArtefacts.addStep(new Conditions(inRailway, dug1, dug2, dug3, dug4), dig5);
-		goGetArtefacts.addStep(new Conditions(inRailway, dug1, dug2, dug3), dig4);
-		goGetArtefacts.addStep(new Conditions(inRailway, dug1, dug2), dig3);
-		goGetArtefacts.addStep(new Conditions(inRailway, dug1), dig2);
-		goGetArtefacts.addStep(inRailway, dig1);
+		goGetArtefacts.addStep(new Conditions(inRailway, not(dug1)), dig1);
+		goGetArtefacts.addStep(new Conditions(inRailway, not(dug2)), dig2);
+		goGetArtefacts.addStep(new Conditions(inRailway, not(dug3)), dig3);
+		goGetArtefacts.addStep(new Conditions(inRailway, not(dug4)), dig4);
+		goGetArtefacts.addStep(new Conditions(inRailway, not(dug5)), dig5);
+		goGetArtefacts.addStep(new Conditions(inRailway, not(dug6)), dig6);
 		goGetArtefacts.addStep(inCityF1, enterRailway);
 
 		goTalkToScribe = new ConditionalStep(this, goToCityF1, "Talk to Zanik in the railway, and then go talk to the" +

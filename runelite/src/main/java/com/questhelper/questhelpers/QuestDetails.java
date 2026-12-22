@@ -55,6 +55,7 @@ public interface QuestDetails
 		MINIQUEST,
 		ACHIEVEMENT_DIARY,
 		GENERIC,
+		// Saved difficulty filters for retired guides fall back to all difficulties.
 		SKILL,
 		PLAYER_QUEST
 		;
@@ -62,7 +63,12 @@ public interface QuestDetails
 		@Override
 		public boolean test(QuestHelper quest)
 		{
-			return quest.getQuest().getDifficulty() == this || this == ALL;
+			return displaySelection() == ALL || quest.getQuest().getDifficulty() == this;
+		}
+
+		public Difficulty displaySelection()
+		{
+			return this == SKILL || this == PLAYER_QUEST ? ALL : this;
 		}
 	}
 
@@ -76,11 +82,7 @@ public interface QuestDetails
 		P2P,
 		MINIQUEST,
 		ACHIEVEMENT_DIARY,
-		GENERIC,
-		SKILL,
-		SKILL_F2P,
-		SKILL_P2P,
-		PLAYER_QUEST
+		GENERIC
 		;
 
 		@Override

@@ -33,6 +33,7 @@ import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.ObjectCondition;
 import com.questhelper.requirements.item.ItemOnTileRequirement;
 import com.questhelper.requirements.item.ItemRequirement;
+import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
 import com.questhelper.rewards.ItemReward;
@@ -42,6 +43,7 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
+import net.runelite.api.gameval.VarbitID;
 
 import java.util.*;
 
@@ -53,7 +55,8 @@ public class ShieldOfArravPhoenixGang extends BasicQuestHelper
 	Requirement inPhoenixEntry, intelReportNearby, inPhoenixBase, chestOpen;
 
 	QuestStep startQuest, searchBookcase, talkToReldoAgain, talkToBaraek, goDownToPhoenixGang, talkToStraven, goUpFromPhoenixGang, killJonny, pickupIntelReport,
-		returnDownLadder, talkToStravenAgain, getShieldHalf, getShieldHalf1, tradeCertificateHalf, combineCertificate, talkToHaig, talkToRoald, leaveAfterGettingShieldHalf;
+		returnDownLadder, talkToStravenAgain, getShieldHalf, getShieldHalf1, tradeCertificateHalf, combineCertificate, talkToHaig,
+		replaceCertificateHalf, talkToRoald, leaveAfterGettingShieldHalf;
 
 	//Zones
 	Zone phoenixEntry, phoenixBase;
@@ -90,6 +93,7 @@ public class ShieldOfArravPhoenixGang extends BasicQuestHelper
 		completeQuest.addStep(certificateHalf.alsoCheckBank(), tradeCertificateHalf);
 		completeQuest.addStep(new Conditions(inPhoenixBase, shieldHalf.alsoCheckBank()), leaveAfterGettingShieldHalf);
 		completeQuest.addStep(shieldHalf.alsoCheckBank(), talkToHaig);
+		completeQuest.addStep(new VarbitRequirement(VarbitID.SOA_SHIELD_GIVEN, 1), replaceCertificateHalf);
 		completeQuest.addStep(new Conditions(inPhoenixBase, chestOpen), getShieldHalf1);
 		completeQuest.addStep(inPhoenixBase, getShieldHalf);
 
@@ -167,6 +171,8 @@ public class ShieldOfArravPhoenixGang extends BasicQuestHelper
 			"Trade your weapon store key to your partner. If you can't trade, use the key on them to drop it at their feet. " +
 				"AFTERWARDS, talk to Curator Haig in the Varrock Museum.", shieldHalf);
 		talkToHaig.addSubSteps(leaveAfterGettingShieldHalf);
+		replaceCertificateHalf = new NpcStep(this, NpcID.CURATOR, new WorldPoint(3255, 3449, 0),
+			"Ask Curator Haig in the Varrock Museum for additional certificate halves.");
 		talkToRoald = new NpcStep(this, NpcID.KING_ROALD_CUTSCENE, new WorldPoint(3222, 3473, 0),
 			"Talk to King Roald in Varrock Castle to finish the quest.", certificate);
 
@@ -195,7 +201,7 @@ public class ShieldOfArravPhoenixGang extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("500 XP Lamp", ItemID.THOSF_REWARD_LAMP, 1),
+			new ItemReward("500 XP lamp", ItemID.SOA_LAMP, 1),
 			new ItemReward("Coins", ItemID.COINS, 600)
 		);
 	}
@@ -207,7 +213,8 @@ public class ShieldOfArravPhoenixGang extends BasicQuestHelper
 		allSteps.add(new PanelDetails("Locating the Phoenix Gang", Arrays.asList(startQuest,
 			searchBookcase, talkToReldoAgain, talkToBaraek, goDownToPhoenixGang, talkToStraven)));
 		allSteps.add(new PanelDetails("Joining the gang", Arrays.asList(goUpFromPhoenixGang, killJonny, pickupIntelReport, returnDownLadder, talkToStravenAgain)));
-		allSteps.add(new PanelDetails("Returning the shield", Arrays.asList(getShieldHalf, talkToHaig, tradeCertificateHalf, combineCertificate, talkToRoald)));
+		allSteps.add(new PanelDetails("Returning the shield", Arrays.asList(getShieldHalf, talkToHaig, replaceCertificateHalf,
+			tradeCertificateHalf, combineCertificate, talkToRoald)));
 		return allSteps;
 	}
 

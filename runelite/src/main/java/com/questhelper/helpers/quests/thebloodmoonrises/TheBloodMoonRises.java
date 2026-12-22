@@ -2277,8 +2277,8 @@ public class TheBloodMoonRises extends BasicQuestHelper
 	public List<ItemReward> getItemRewards()
 	{
 		return List.of(
-			new ItemReward("30,000 Experience Tomes (Any skill above 70)", 33715, 6),
-			new ItemReward("Sunspear", 33722)
+			new ItemReward("Tome of Experience (6 chapters, 30,000 XP each at level 70 or higher).", ItemID.MYQ6_XP_TOME, 1),
+			new ItemReward("Sunspear", ItemID.SUNSPEAR)
 		);
 	}
 

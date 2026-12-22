@@ -60,6 +60,17 @@ import net.runelite.api.gameval.VarbitID;
 
 public class HazeelCult extends BasicQuestHelper
 {
+	private HazeelValves.Valve preferredValve;
+
+	public void setPreferredValve(HazeelValves.Valve valve)
+	{
+		preferredValve = valve;
+	}
+
+	HazeelValves.Valve preferredValve()
+	{
+		return preferredValve;
+	}
 	// Recommended items
 	ItemRequirement ardougneCloak;
 
@@ -244,18 +255,6 @@ public class HazeelCult extends BasicQuestHelper
 			armourNearby,
 			onStep7,
 			hadArmour,
-			valveStepsHazeel.atValve1,
-			valveStepsHazeel.atValve2,
-			valveStepsHazeel.atValve3,
-			valveStepsHazeel.atValve4,
-			valveStepsHazeel.atValve5,
-
-			valveStepsHazeel.solved1,
-			valveStepsHazeel.solved2,
-			valveStepsHazeel.solved3,
-			valveStepsHazeel.solved4,
-			valveStepsHazeel.solved5,
-
 			valveStepsHazeel.solved
 		);
 	}
@@ -271,9 +270,6 @@ public class HazeelCult extends BasicQuestHelper
 		talkToClivet = new NpcStep(this, NpcID.CLIVET_HAZEEL_CULTIST_VIS, new WorldPoint(2569, 9682, 0),
 			"Talk to Clivet. You can choose to either side with him or with the Carnilleans.");
 		talkToClivet.addDialogSteps("Alright, I've made my decision.", "Actually, I have no questions.", "I have no more questions.", "What do you mean?");
-		talkToClivet.addDialogChange("I won't help you.", "I won't help you. (side with Ceril)");
-		talkToClivet.addDialogChange("Alright, how do I do it?", "Alright, how do I do it? (side with Hazeel)");
-		talkToClivet.addDialogChange("I'll help you.", "I'll help you. (side with Hazeel)");
 		leaveCaveForValves = new ObjectStep(this, ObjectID.HAZEELCULTSTAIRS, new WorldPoint(2571, 9684, 0),
 			"Go back to the surface.");
 
@@ -421,8 +417,9 @@ public class HazeelCult extends BasicQuestHelper
 
 		var goTalkToClivetAfterPoison = new ConditionalStep(this, goTalkAfterPoison);
 		// Probably don't actually need the mark but nice to ensure the player gets it
-		goTalkToClivetAfterPoison.addStep(and(inCultRoom, hazeelMark.alsoCheckBank()), talkToAlomone);
-		goTalkToClivetAfterPoison.addStep(and(inCultEntrance, valveStepsHazeel.solved, hazeelMark.alsoCheckBank()), boardRaftAfterPoison);
+		var hasMark = or(receivedMark, hazeelMark.alsoCheckBank());
+		goTalkToClivetAfterPoison.addStep(inCultRoom, talkToAlomone);
+		goTalkToClivetAfterPoison.addStep(and(inCultEntrance, valveStepsHazeel.solved, hasMark), boardRaftAfterPoison);
 		goTalkToClivetAfterPoison.addStep(and(inCultEntrance, valveStepsHazeel.solved), talkToClivetAfterPoison);
 		goTalkToClivetAfterPoison.addStep(valveStepsHazeel.solved, enterCaveAfterPoison);
 		goTalkToClivetAfterPoison.addStep(talkedToCerilAfterPoison, valveStepsHazeel);
@@ -467,7 +464,7 @@ public class HazeelCult extends BasicQuestHelper
 		// 14769 0->1 and 223 3->4
 		var step4 = new ConditionalStep(this, enterCave);
 		step4.addStep(sidedWithCeril, cerilSteps);
-		step4.addStep(poison, hazeel4GoPoisonSteps);
+		step4.addStep(poison.alsoCheckBank(), hazeel4GoPoisonSteps);
 		step4.addStep(inCultEntrance, getPoison);
 		steps.put(4, step4);
 
@@ -475,10 +472,20 @@ public class HazeelCult extends BasicQuestHelper
 		steps.put(5, goTalkToClivetAfterPoison);
 
 		var step6 = new ConditionalStep(this, hazeelSteps);
+		// A denied raft crossing can send a scroll carrier back to the valves.
+		var plannedValve = new com.questhelper.requirements.AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return preferredValve != null; }
+			@Override public String getDisplayText() { return "Selected sewer valve"; }
+		};
+		step6.addStep(and(plannedValve, inCultEntrance), leaveCaveForValves);
+		step6.addStep(plannedValve, valveStepsHazeel);
 		step6.addStep(sidedWithCeril, cerilSteps);
 		steps.put(6, step6);
 
 		var step7 = new ConditionalStep(this, hazeelSteps);
+		step7.addStep(and(plannedValve, inCultEntrance), leaveCaveForValves);
+		step7.addStep(plannedValve, valveStepsHazeel);
 		step7.addStep(sidedWithCeril, cerilSteps);
 		steps.put(7, step7);
 

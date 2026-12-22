@@ -60,6 +60,24 @@ import static com.questhelper.requirements.util.LogicHelper.not;
 
 public class TheSlugMenace extends BasicQuestHelper
 {
+	private String tripAltar;
+
+	public void setTripAltar(String altar)
+	{
+		tripAltar = altar;
+	}
+
+	private Requirement tripChoosesAltar(String altar)
+	{
+		return new com.questhelper.requirements.AbstractRequirement()
+		{
+			@Override
+			public boolean check(net.runelite.api.Client client) { return altar.equals(tripAltar); }
+
+			@Override
+			public String getDisplayText() { return "Follow the altar selected in QuestWeaver"; }
+		};
+	}
 	//Items Required
 	ItemRequirement commorb, commorb2, deadSeaSlug, swampPaste, page1, page2, page3, glue, doorTranscript, pageFragment1, pageFragment2, pageFragment3,
 		essence, blankAir, blankEarth, blankWater, blankFire, blankMind, chisel, airRune, waterRune, earthRune, fireRune, mindRune, meleeGear, essence5, accessToAltars,
@@ -334,6 +352,14 @@ public class TheSlugMenace extends BasicQuestHelper
 		ObjectStep enterMind = addEmptyRuneSteps(makeRunes, useOnAltars, "mind", blankMind, hasOrUsedMindRune, mindTalisman, page3,
 			ObjectID.MINDTEMPLE_RUINED_NEW, ObjectID.MINDTEMPLE_RUINED_OLD, new WorldPoint(2982, 3514, 0),
 			ObjectID.MIND_ALTAR, new WorldPoint(2786, 4841, 0), ZoneRequirement.square(2752, 4800, 0, 2815, 4863, 0));
+
+		// A ready altar selected by the trip takes precedence over shaping a different rune.
+		// The in-altar interactions above retain priority so the current visit can finish.
+		useOnAltars.addStep(and(tripChoosesAltar("AIR"), blankAir, not(hasOrUsedAirRune)), enterAir);
+		useOnAltars.addStep(and(tripChoosesAltar("MIND"), blankMind, not(hasOrUsedMindRune)), enterMind);
+		useOnAltars.addStep(and(tripChoosesAltar("WATER"), blankWater, not(hasOrUsedWaterRune)), enterWater);
+		useOnAltars.addStep(and(tripChoosesAltar("FIRE"), blankFire, not(hasOrUsedFireRune)), enterFire);
+		useOnAltars.addStep(and(tripChoosesAltar("EARTH"), blankEarth, not(hasOrUsedEarthRune)), enterEarth);
 
 		// Suggested route: Falador (air, mind), Lumbridge (water), Al Kharid (fire), Varrock (earth)
 		enterRuins.addStep(and(blankAir, not(hasOrUsedAirRune)), enterAir);

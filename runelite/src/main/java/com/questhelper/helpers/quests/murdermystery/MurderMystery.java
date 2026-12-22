@@ -26,6 +26,7 @@ package com.questhelper.helpers.quests.murdermystery;
 
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.QuestHelperConfig;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -59,9 +60,33 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.client.config.ConfigManager;
 
 public class MurderMystery extends BasicQuestHelper
 {
+	public enum Evidence
+	{
+		UNKNOWN, POISON_LEAD, POISON_CONFIRMED, SUSPECT_CHECKED
+	}
+
+	private static final String POISON_LEAD = "murdermysterytalkedtogossip";
+	private static final String POISON_SALE = "murdermysterytalkedtopoisonsalesman";
+	private static final String POISON_POT = "murdermysterytalkedtopoisonsalesmanpot";
+	private static final String SUSPECT_CHECKED = "murdermysterydisprovedsuspect";
+
+	/** Read dialogue evidence already recorded by the guide for the current RuneScape profile. */
+	public static Evidence observedEvidence(ConfigManager config, boolean stillHasPot)
+	{
+		if (observed(config, SUSPECT_CHECKED)) return Evidence.SUSPECT_CHECKED;
+		if (observed(config, POISON_SALE) && (observed(config, POISON_POT) || !stillHasPot)) return Evidence.POISON_CONFIRMED;
+		return observed(config, POISON_LEAD) ? Evidence.POISON_LEAD : Evidence.UNKNOWN;
+	}
+
+	private static boolean observed(ConfigManager config, String key)
+	{
+		return "true".equals(config.getRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, key));
+	}
+
 	// Required items
 	ItemRequirement pot;
 
@@ -275,16 +300,16 @@ public class MurderMystery extends BasicQuestHelper
 
 		hadThread = new RuneliteRequirement(configManager, "murdermysteryhadthread", criminalsThread.alsoCheckBank());
 		hadPot = new RuneliteRequirement(configManager, "murdermysteryhadpot", pungentPot.alsoCheckBank());
-		heardAboutPoisonSalesman = new RuneliteRequirement(configManager, "murdermysterytalkedtogossip",
+		heardAboutPoisonSalesman = new RuneliteRequirement(configManager, POISON_LEAD,
 			new Conditions(true, new DialogRequirement("Especially as I heard that the poison salesman in the Seers' village made a big sale to one of the family the other day."))
 		);
-		talkedToPoisonSalesman = new RuneliteRequirement(configManager, "murdermysterytalkedtopoisonsalesman",
+		talkedToPoisonSalesman = new RuneliteRequirement(configManager, POISON_SALE,
 			new Conditions(true, LogicType.OR,
 				new DialogRequirement(questHelperPlugin.getPlayerStateManager().getPlayerName(), "Uh... no, it's ok.", false),
 				new DialogRequirement("Anna, Bob, Carol, David, Elizabeth and Frank all bought a bottle! " +
 					"In fact they bought the last of my supplies!")
 			));
-		talkedToPoisonSalesman2 = new RuneliteRequirement(configManager, "murdermysterytalkedtopoisonsalesmanpot",
+		talkedToPoisonSalesman2 = new RuneliteRequirement(configManager, POISON_POT,
 			new Conditions(true, new DialogRequirement("Yes... I suppose that could have happened..."))
 		);
 
@@ -390,7 +415,7 @@ public class MurderMystery extends BasicQuestHelper
 			true,
 			new WidgetTextRequirement(InterfaceID.Messagebox.TEXT, "crest but it is very dirty")
 		);
-		checkedSuspect = new RuneliteRequirement(configManager, "murdermysterydisprovedsuspect",
+		checkedSuspect = new RuneliteRequirement(configManager, SUSPECT_CHECKED,
 			new Conditions(
 				LogicType.OR,
 				checkedAnna,

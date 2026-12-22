@@ -28,7 +28,6 @@ package com.questhelper;
 import com.google.inject.testing.fieldbinder.Bind;
 import com.questhelper.domain.AccountType;
 import com.questhelper.managers.QuestOverlayManager;
-import com.questhelper.runeliteobjects.extendedruneliteobjects.RuneliteObjectManager;
 import com.questhelper.statemanagement.AchievementDiaryStepManager;
 import com.questhelper.statemanagement.PlayerStateManager;
 import net.runelite.api.*;
@@ -89,9 +88,6 @@ public abstract class MockedTest extends MockedTestBase
 
 	@Bind
 	protected SpriteManager spriteManager = mock(SpriteManager.class);
-
-	@Bind
-	protected RuneliteObjectManager runeliteObjectManager = mock(RuneliteObjectManager.class);
 
 	@Bind
 	protected Hooks hooks = mock(Hooks.class);

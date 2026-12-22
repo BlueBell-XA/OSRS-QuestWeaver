@@ -116,6 +116,8 @@ public class NatureSpirit extends BasicQuestHelper
 	ObjectStep goBackDownToDrezel;
 	NpcStep talkToDrezelForBlessing;
 	DetailedQuestStep castSpellAndGetMushroom;
+	NpcStep recoverBloomScroll;
+	ObjectStep summonFillimanForScroll;
 	ObjectStep useMushroom;
 	ObjectStep useSpellCard;
 	DetailedQuestStep standOnOrange;
@@ -219,7 +221,12 @@ public class NatureSpirit extends BasicQuestHelper
 		talkToDrezelForBlessing.addSubSteps(goBackDownToDrezel);
 		talkToDrezelForBlessing.addSubSteps(goBackDownToDrezel);
 		castSpellAndGetMushroom = new ObjectStep(this, ObjectID.LOG_DRUIDICSPIRIT2, "Cast the druidic spell next to a rotten log in Mort Myre to grow a mushroom. Pick it. If you already have, open the quest journal to re-sync your state.", druidicSpell);
-		castSpellAndGetMushroom.addDialogStep("Could I have another bloom scroll please?");
+		recoverBloomScroll = new NpcStep(this, NpcID.FILLIMAN_TARLOCK_SPIRIT, new WorldPoint(3440, 3336, 0),
+			"Ask Filliman for a replacement Bloom scroll. If you already placed an offering, inspect its stone first.", ghostspeak);
+		recoverBloomScroll.addDialogStep("Could I have another bloom scroll please?");
+		summonFillimanForScroll = new ObjectStep(this, ObjectID.GROTTO_DOOR_DRUIDICSPIRIT, new WorldPoint(3440, 3337, 0),
+			"Try to enter the grotto to summon Filliman and ask for a replacement Bloom scroll.", ghostspeak);
+		recoverBloomScroll.addSubSteps(summonFillimanForScroll);
 		useMushroom = new ObjectStep(this, ObjectID.STONEDISC_DS_NATURE, new WorldPoint(3439, 3336, 0), "Use the mushroom on the brown stone outside the grotto. If you already have, search it instead.", mushroomHighlighted);
 		useMushroom.addIcon(ItemID.MORTMYREMUSHROOM);
 		useSpellCard = new ObjectStep(this, ObjectID.STONEDISC_DS_SPIRIT, new WorldPoint(3441, 3336, 0), "Use the used spell on the gray stone outside the grotto. If you already have, search it instead.", spellCard);
@@ -369,12 +376,14 @@ public class NatureSpirit extends BasicQuestHelper
 		getBlessed.addStep(inUnderground, talkToDrezelForBlessing);
 		steps.put(35, getBlessed);
 
-		var performRitual = new ConditionalStep(this, castSpellAndGetMushroom);
+		var performRitual = new ConditionalStep(this, summonFillimanForScroll);
 		performRitual.addStep(new Conditions(usedMushroom, usedCard, fillimanNearby, onOrange), tellFillimanToCast);
 		performRitual.addStep(new Conditions(usedMushroom, usedCard, fillimanNearby), standOnOrange);
 		performRitual.addStep(new Conditions(usedMushroom, usedCard), spawnFillimanForRitual);
-		performRitual.addStep(usedMushroom, useSpellCard);
-		performRitual.addStep(mushroom, useMushroom);
+		performRitual.addStep(new Conditions(usedMushroom, spellCard), useSpellCard);
+		performRitual.addStep(new Conditions(mushroom, new Conditions(LogicType.NOR, usedMushroom)), useMushroom);
+		performRitual.addStep(druidicSpell, castSpellAndGetMushroom);
+		performRitual.addStep(fillimanNearby, recoverBloomScroll);
 		steps.put(40, performRitual);
 		steps.put(45, performRitual);
 		steps.put(50, performRitual);
@@ -507,6 +516,7 @@ public class NatureSpirit extends BasicQuestHelper
 
 		sections.add(new PanelDetails("Helping Filliman", List.of(
 			talkToDrezelForBlessing,
+			recoverBloomScroll,
 			castSpellAndGetMushroom,
 			useMushroom,
 			useSpellCard,

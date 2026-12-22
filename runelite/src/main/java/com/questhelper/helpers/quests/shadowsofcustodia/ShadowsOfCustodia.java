@@ -66,6 +66,9 @@ import net.runelite.api.gameval.VarbitID;
  */
 public class ShadowsOfCustodia extends BasicQuestHelper
 {
+	public static final List<Integer> TRAIL_RODS = List.of(ItemID.FISHING_ROD, ItemID.OILY_FISHING_ROD,
+		ItemID.FISHINGROD_PEARL, ItemID.BRUT_FISHING_ROD);
+
 	// Item requirements
 	ItemRequirement fishingRod;
 	ItemRequirement hammer;
@@ -178,7 +181,7 @@ public class ShadowsOfCustodia extends BasicQuestHelper
 		startTeleport = new TeleportItemRequirement("Teleport to Auburnvale (Fairy ring AIS)", ItemCollections.FAIRY_STAFF);
 		startTeleport.setAdditionalOptions(new QuestRequirement(QuestHelperQuest.LUMBRIDGE_ELITE, QuestState.FINISHED));
 
-		fishingRod = new ItemRequirement("Fishing rod", ItemID.FISHING_ROD).showConditioned(needToFishClothFromLog).highlighted();
+		fishingRod = new ItemRequirement("Fishing rod", TRAIL_RODS).showConditioned(needToFishClothFromLog).highlighted();
 		fishingRod.appendToTooltip("Can be obtained during the quest, south-west of the area where you need it.");
 
 		// NOTE: I have _not_ confirmed you can use any other hammer, this is an educated guess.

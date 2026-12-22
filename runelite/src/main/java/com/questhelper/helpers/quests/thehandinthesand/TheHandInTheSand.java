@@ -81,11 +81,13 @@ public class TheHandInTheSand extends BasicQuestHelper
 		steps.put(40, searchSandysDesk);
 
 		ConditionalStep goGetScroll = new ConditionalStep(this, pickpocketSandy);
+		goGetScroll.addStep(new Conditions(com.questhelper.requirements.util.LogicType.NOR, sandysRota), searchSandysDesk);
 		goGetScroll.addStep(sand, talkToBertAboutScroll);
 		steps.put(50, goGetScroll);
 		steps.put(60, ringBellAgain);
 
 		ConditionalStep goToBetty = new ConditionalStep(this, talkToBetty);
+		goToBetty.addStep(new Conditions(madeTruthSerum, new Conditions(com.questhelper.requirements.util.LogicType.NOR, sand)), pickpocketSandy);
 		goToBetty.addStep(madeTruthSerum, talkToBettyOnceMore);
 		goToBetty.addStep(new Conditions(roseLens, vialPlaced, inLightSpot), useLensOnCounter);
 		goToBetty.addStep(new Conditions(roseLens, vialPlaced), standInDoorway);
@@ -103,7 +105,10 @@ public class TheHandInTheSand extends BasicQuestHelper
 		steps.put(120, ringBellAfterInterrogation);
 		steps.put(130, ringBellWithItems);
 		steps.put(140, talkToMazion);
-		steps.put(150, ringBellEnd);
+		var finalEvidence = new ConditionalStep(this, ringBellEnd);
+		var availableHead = new ItemRequirement("Wizard's head", ItemID.HANDSAND_WIZHEAD).alsoCheckBank();
+		finalEvidence.addStep(new Conditions(com.questhelper.requirements.util.LogicType.NOR, availableHead), talkToMazion);
+		steps.put(150, finalEvidence);
 
 		return steps;
 	}
@@ -278,7 +283,7 @@ public class TheHandInTheSand extends BasicQuestHelper
 	@Override
 	public List<Requirement> getGeneralRequirements()
 	{
-		return Arrays.asList(new SkillRequirement(Skill.THIEVING, 17), new SkillRequirement(Skill.CRAFTING, 49));
+		return Arrays.asList(new SkillRequirement(Skill.THIEVING, 17, false), new SkillRequirement(Skill.CRAFTING, 49, false));
 	}
 
 	@Override

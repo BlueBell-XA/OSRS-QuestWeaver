@@ -55,6 +55,14 @@ import java.util.*;
 
 public class KingsRansom extends BasicQuestHelper
 {
+	public static final List<Integer> BLACK_HELMS = List.of(ItemID.BLACK_FULL_HELM, ItemID.BLACK_FULL_HELM_TRIM,
+		ItemID.BLACK_FULL_HELM_GOLD, ItemID.ELITE_BLACK_FULL_HELM);
+	public static final List<Integer> BLACK_BODIES = List.of(ItemID.BLACK_PLATEBODY, ItemID.BLACK_PLATEBODY_TRIM,
+		ItemID.BLACK_PLATEBODY_GOLD, ItemID.ELITE_BLACK_PLATEBODY);
+	public static final List<Integer> BLACK_LEGS = List.of(ItemID.BLACK_PLATELEGS, ItemID.BLACK_PLATESKIRT,
+		ItemID.BLACK_PLATELEGS_TRIM, ItemID.BLACK_PLATESKIRT_TRIM, ItemID.BLACK_PLATELEGS_GOLD,
+		ItemID.BLACK_PLATESKIRT_GOLD, ItemID.ELITE_BLACK_PLATELEGS);
+	public static final List<Integer> GRANITE = List.of(ItemID.ENAKH_GRANITE_TINY, ItemID.ENAKH_GRANITE_SMALL, ItemID.ENAKH_GRANITE_MEDIUM);
 	//Items Required
 	ItemRequirement scrapPaper, addressForm, blackHelm, criminalsThread, hairclip, lawRune, airRune, bronzeMed, ironChain, bronzeMedWorn, ironChainWorn,
 		blackKnightLeg, blackKnightLegWorn, blackKnightBody, blackKnightBodyWorn, blackKnightHelm, blackKnightHelmWorn, animateRock, lockpick, grabOrLockpick,
@@ -196,13 +204,13 @@ public class KingsRansom extends BasicQuestHelper
 		bronzeMed = new ItemRequirement("Bronze med helm", ItemID.BRONZE_MED_HELM);
 		bronzeMedWorn = new ItemRequirement("Bronze med helm", ItemID.BRONZE_MED_HELM, 1, true);
 
-		blackKnightBody = new ItemRequirement("Black platebody", ItemID.BLACK_PLATEBODY).isNotConsumed();
+		blackKnightBody = new ItemRequirement("Black platebody", BLACK_BODIES).isNotConsumed();
 		blackKnightBodyWorn = blackKnightBody.equipped();
 
-		blackKnightLeg = new ItemRequirement("Black platelegs", ItemID.BLACK_PLATELEGS).isNotConsumed();
+		blackKnightLeg = new ItemRequirement("Black platelegs or plateskirt", BLACK_LEGS).isNotConsumed();
 		blackKnightLegWorn = blackKnightLeg.equipped();
 
-		blackKnightHelm = new ItemRequirement("Black full helm", ItemID.BLACK_FULL_HELM).isNotConsumed();
+		blackKnightHelm = new ItemRequirement("Black full helm", BLACK_HELMS).isNotConsumed();
 		blackKnightHelmWorn = blackKnightHelm.equipped();
 
 		animateRock = new ItemRequirement("Animate rock scroll", ItemID.FAVOUR_ANIMATE_ROCK);
@@ -222,9 +230,8 @@ public class KingsRansom extends BasicQuestHelper
 		holyGrail = new ItemRequirement("Holy grail", ItemID.HOLY_GRAIL);
 		holyGrail.setTooltip("You can get another from the purple box on the table in Morgan la Faye's Keep");
 
-		granite = new ItemRequirement("Any granite", ItemID.ENAKH_GRANITE_SMALL);
+		granite = new ItemRequirement("Any granite", GRANITE);
 		granite.setDisplayMatchedItemName(true);
-		granite.addAlternates(ItemID.ENAKH_GRANITE_MEDIUM, ItemID.ENAKH_GRANITE_TINY);
 
 		ardougneTeleport = new ItemRequirement("Ardougne teleport", ItemID.POH_TABLET_ARDOUGNETELEPORT);
 		camelotTeleport = new ItemRequirement("Camelot teleport", ItemID.POH_TABLET_CAMELOTTELEPORT, 3);

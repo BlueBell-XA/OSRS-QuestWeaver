@@ -36,6 +36,7 @@ import com.questhelper.requirements.conditional.ObjectCondition;
 import com.questhelper.requirements.item.ItemOnTileRequirement;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.item.KeyringRequirement;
+import com.questhelper.requirements.ManualRequirement;
 import com.questhelper.requirements.player.CombatLevelRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestPointRequirement;
@@ -49,6 +50,7 @@ import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
@@ -59,8 +61,30 @@ import net.runelite.api.gameval.VarPlayerID;
 
 import java.util.*;
 
+import static com.questhelper.requirements.util.LogicHelper.not;
+
 public class HeroesQuest extends BasicQuestHelper
 {
+	public enum Proof { EEL, ARMBAND, FEATHER }
+
+	private final ManualRequirement preferEel = new ManualRequirement();
+	private final ManualRequirement preferArmband = new ManualRequirement();
+	private final ManualRequirement preferFeather = new ManualRequirement();
+
+	public void setPreferredProof(Proof proof)
+	{
+		preferEel.setShouldPass(proof == Proof.EEL);
+		preferArmband.setShouldPass(proof == Proof.ARMBAND);
+		preferFeather.setShouldPass(proof == Proof.FEATHER);
+	}
+
+	@Override
+	public void shutDown()
+	{
+		setPreferredProof(null);
+		super.shutDown();
+	}
+
 	//Items Required
 	ItemRequirement iceGloves, equippedIceGloves, fishingRod, fishingBait, dustyKey, dustyKeyHint, harralanderUnf, pickaxe, blamishSlime, blamishOil,
 		oilRod, jailKey, rawLavaEel, lavaEel, thievesArmband, rangedMage, miscKey, blackFullHelm, blackPlatebody, blackPlatelegs, idPapers, candlestick,
@@ -79,7 +103,8 @@ public class HeroesQuest extends BasicQuestHelper
 		enterDeeperTaverley, fishLavaEel, cookLavaEel, talkToKatrine, tryToEnterTrobertHouse, talkToTrobert, enterMansion, talkToGrip, getKeyFromGrip, pickupKey,
 		enterTreasureRoom, searchChest, returnToKatrine, enterPhoenixBase, talkToStraven, talkToAlfonse, getKeyFromPartner, talkToCharlie, useKeyOnDoor, pushWall,
 		killGrip, enterPhoenixBaseAgain, bringCandlestickToStraven, mineEntranceRocks, takeLadder1Down, takeLadder2Up, takeLadder3Down, takeLadder4Up, takeLadder5Down,
-		killIceQueen, pickupIceGloves, goToEntrana, getCandlestick, killFireBird, pickupFireFeather, finishQuest;
+		killIceQueen, pickupIceGloves, goToEntrana, getCandlestick, killFireBird, pickupFireFeather, finishQuest,
+		replaceBlackArmband, replacePhoenixArmband;
 
 	ConditionalStep getThievesArmband, getIceGloves, getLavaEel, getFireFeather;
 
@@ -108,7 +133,8 @@ public class HeroesQuest extends BasicQuestHelper
 		getLavaEel.addStep(rawLavaEel, cookLavaEel);
 		getLavaEel.addStep(new Conditions(oilRod, inDeepTaverleyDungeon), fishLavaEel);
 		getLavaEel.addStep(new Conditions(oilRod, inTaverleyDungeon, has70Agility), goThroughPipe);
-		getLavaEel.addStep(new Conditions(oilRod, inTaverleyDungeon, dustyKey), enterDeeperTaverley);
+		getLavaEel.addStep(new Conditions(oilRod, inTaverleyDungeon,
+			new Conditions(LogicType.OR, dustyKey, dustyKeyOnRing())), enterDeeperTaverley);
 		getLavaEel.addStep(new Conditions(oilRod, inTaverleyDungeon, new Conditions(LogicType.OR, inJailCell, jailKey)), getDustyFromAdventurer);
 		getLavaEel.addStep(new Conditions(oilRod, inTaverleyDungeon), killJailerForKey);
 		getLavaEel.addStep(new Conditions(oilRod), enterTaverleyDungeon);
@@ -120,7 +146,8 @@ public class HeroesQuest extends BasicQuestHelper
 		{
 			thievesArmband.setTooltip("You can get another from Katrine in the Black Arm Gang base.");
 			getThievesArmband = new ConditionalStep(this, talkToKatrine);
-			getThievesArmband.addStep(candlestick, returnToKatrine);
+			getThievesArmband.addStep(finishedBlackArm, replaceBlackArmband);
+			getThievesArmband.addStep(new Conditions(unlockedCandlestickBlackArm, candlestick), returnToKatrine);
 			getThievesArmband.addStep(new Conditions(inTreasureRoom, chestOpen), searchChest);
 			getThievesArmband.addStep(inTreasureRoom, searchChest);
 			getThievesArmband.addStep(gripsKey, enterTreasureRoom);
@@ -136,8 +163,10 @@ public class HeroesQuest extends BasicQuestHelper
 		{
 			thievesArmband.setTooltip("You can get another from Straven in the Phoenix Gang base.");
 			getThievesArmband = new ConditionalStep(this, enterPhoenixBase);
-			getThievesArmband.addStep(new Conditions(candlestick, inPhoenixBase), bringCandlestickToStraven);
-			getThievesArmband.addStep(candlestick, enterPhoenixBaseAgain);
+			getThievesArmband.addStep(new Conditions(finishedPhoenix, inPhoenixBase), replacePhoenixArmband);
+			getThievesArmband.addStep(finishedPhoenix, enterPhoenixBase);
+			getThievesArmband.addStep(new Conditions(unlockedCandlestickPhoenix, candlestick, inPhoenixBase), bringCandlestickToStraven);
+			getThievesArmband.addStep(new Conditions(unlockedCandlestickPhoenix, candlestick), enterPhoenixBaseAgain);
 			getThievesArmband.addStep(unlockedCandlestickPhoenix, getCandlestick);
 			getThievesArmband.addStep(inSecretRoom, killGrip);
 			getThievesArmband.addStep(new Conditions(inGarden, miscKey), useKeyOnDoor);
@@ -165,7 +194,11 @@ public class HeroesQuest extends BasicQuestHelper
 		getFireFeather.setLockingCondition(fireFeather);
 
 		ConditionalStep wholeQuest = new ConditionalStep(this, getLavaEel);
-		wholeQuest.addStep(new Conditions(lavaEel, thievesArmband, iceGloves, fireFeather), finishQuest);
+		wholeQuest.addStep(new Conditions(lavaEel, thievesArmband, fireFeather), finishQuest);
+		wholeQuest.addStep(new Conditions(preferEel, not(lavaEel)), getLavaEel);
+		wholeQuest.addStep(new Conditions(preferArmband, not(thievesArmband)), getThievesArmband);
+		wholeQuest.addStep(new Conditions(preferFeather, not(fireFeather), iceGloves), getFireFeather);
+		wholeQuest.addStep(new Conditions(preferFeather, not(fireFeather)), getIceGloves);
 		wholeQuest.addStep(new Conditions(lavaEel, thievesArmband, iceGloves), getFireFeather);
 		wholeQuest.addStep(new Conditions(lavaEel, thievesArmband), getIceGloves);
 		wholeQuest.addStep(lavaEel, getThievesArmband);
@@ -187,6 +220,25 @@ public class HeroesQuest extends BasicQuestHelper
 		return steps;
 	}
 
+	private Requirement dustyKeyOnRing()
+	{
+		var ring = new ItemRequirement("Steel key ring", ItemID.FAVOUR_KEY_RING);
+		return new Requirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return ring.check(client) && KeyringCollection.DUSTY_KEY.hasKeyOnKeyRing(configManager);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Dusty key on steel key ring";
+			}
+		};
+	}
+
 	@Override
 	protected void setupRequirements()
 	{
@@ -197,6 +249,7 @@ public class HeroesQuest extends BasicQuestHelper
 		equippedIceGloves.addAlternates(ItemID.SMITHING_UNIFORM_GLOVES_ICE);
 		fishingRod = new ItemRequirement("Fishing rod", ItemID.FISHING_ROD).isNotConsumed();
 		fishingRod.addAlternates(ItemID.OILY_FISHING_ROD);
+		fishingRod.addAlternates(ItemID.FISHINGROD_PEARL, ItemID.FISHINGROD_PEARL_OILY);
 		fishingBait = new ItemRequirement("Fishing bait", ItemID.FISHING_BAIT);
 		jailKey = new ItemRequirement("Jail key", ItemID.JAIL_KEY).isNotConsumed();
 		dustyKey = new KeyringRequirement("Dusty key", KeyringCollection.DUSTY_KEY).isNotConsumed();
@@ -207,6 +260,7 @@ public class HeroesQuest extends BasicQuestHelper
 		blamishSlime = new ItemRequirement("Blamish snail slime", ItemID.BLAMISH_SNAIL_SLIME);
 		blamishOil = new ItemRequirement("Blamish oil", ItemID.BLAMISH_OIL);
 		oilRod = new ItemRequirement("Oily fishing rod", ItemID.OILY_FISHING_ROD).isNotConsumed();
+		oilRod.addAlternates(ItemID.FISHINGROD_PEARL_OILY);
 		lavaEel = new ItemRequirement("Lava eel", ItemID.LAVA_EEL);
 		rawLavaEel = new ItemRequirement("Raw lava eel", ItemID.RAW_LAVA_EEL);
 
@@ -290,7 +344,7 @@ public class HeroesQuest extends BasicQuestHelper
 
 		inDeepTaverleyDungeon = new ZoneRequirement(deepTaverleyDungeon1, deepTaverleyDungeon2, deepTaverleyDungeon3, deepTaverleyDungeon4);
 		inJailCell = new ZoneRequirement(jailCell);
-		has70Agility = new SkillRequirement(Skill.AGILITY, 70);
+		has70Agility = new SkillRequirement(Skill.AGILITY, 70, true);
 
 		talkedToKatrine = new VarplayerRequirement(VarPlayerID.HEROQUEST, 7, Operation.GREATER_EQUAL);
 		blackArmGangDoorUnlocked = new VarplayerRequirement(VarPlayerID.HEROQUEST, 8, Operation.GREATER_EQUAL);
@@ -341,16 +395,8 @@ public class HeroesQuest extends BasicQuestHelper
 		makeBlamishOil = new ItemStep(this, "Combine the harralander potion (unf) with the blamish snail slime.", harralanderUnf.highlighted(), blamishSlime.highlighted());
 		useOilOnRod = new ItemStep(this, "Use the Blamish oil on your fishing rod.", blamishOil.highlighted(), fishingRod.highlighted());
 
-		if (client.getRealSkillLevel(Skill.AGILITY) >= 70)
-		{
-			enterTaverleyDungeon = new ObjectStep(this, ObjectID.LADDER_OUTSIDE_TO_UNDERGROUND, new WorldPoint(2884, 3397, 0),
-				"Go to Taverley Dungeon. As you're 70 Agility, you don't need a dusty key.", oilRod, fishingBait);
-		}
-		else
-		{
-			enterTaverleyDungeon = new ObjectStep(this, ObjectID.LADDER_OUTSIDE_TO_UNDERGROUND, new WorldPoint(2884, 3397, 0),
-				"Go to Taverley Dungeon. Bring a dusty key if you have one, otherwise you can get one in the dungeon.", oilRod, fishingBait, dustyKey);
-		}
+		enterTaverleyDungeon = new ObjectStep(this, ObjectID.LADDER_OUTSIDE_TO_UNDERGROUND, new WorldPoint(2884, 3397, 0),
+			"Enter Taverley Dungeon. Use the pipe at Agility 70 or bring a dusty key. Velrak can supply a key inside.", oilRod, fishingBait);
 		enterTaverleyDungeon.addTeleport(taverleyTeleport);
 
 		goThroughPipe = new ObjectStep(this, ObjectID.TAVERLY_DUNGEON_PIPE_SC, new WorldPoint(2888, 9799, 0), "Squeeze through the obstacle pipe.");
@@ -361,7 +407,7 @@ public class HeroesQuest extends BasicQuestHelper
 		getDustyFromAdventurer.addDialogStep("Yes please!");
 		enterDeeperTaverley = new ObjectStep(this, ObjectID.DEEPDUNGEONDOOR, new WorldPoint(2924, 9803, 0), "Enter the gate to the deeper Taverley dungeon.", dustyKey);
 		fishLavaEel = new NpcStep(this, NpcID._0_45_152_LAVAFISH, new WorldPoint(2898, 9764, 0), "Fish a lava eel from the lava south of the blue dragons.", oilRod, fishingBait);
-		cookLavaEel = new DetailedQuestStep(this, "Cook the Lava Eel at a range. You cannot fail this.", rawLavaEel);
+		cookLavaEel = new DetailedQuestStep(this, "Cook the raw lava eel on a fire or range.", rawLavaEel);
 
 		enterTaverleyDungeon.addSubSteps(goThroughPipe, killJailerForKey, getDustyFromAdventurer, enterDeeperTaverley);
 
@@ -395,6 +441,8 @@ public class HeroesQuest extends BasicQuestHelper
 		returnToKatrine = new NpcStep(this, NpcID.KATRINE, new WorldPoint(3185, 3385, 0), "Give one of Pete's candlesticks to your partner. Afterwards, return to Katrine with Pete's candlestick.", candlestick);
 		returnToKatrine.addDialogStep("I have a candlestick now.");
 		returnToKatrine.addTeleport(varrockTeleport);
+		replaceBlackArmband = new NpcStep(this, NpcID.KATRINE, new WorldPoint(3185, 3385, 0),
+			"Ask Katrine for a replacement master thieves' armband.");
 
 		/* Phoenix Gang steps */
 		enterPhoenixBase = new ObjectStep(this, ObjectID.FAI_VARROCK_LADDER_DEEP, new WorldPoint(3244, 3383, 0), "Head into the Phoenix Gang's base in south Varrock.");
@@ -418,6 +466,8 @@ public class HeroesQuest extends BasicQuestHelper
 		enterPhoenixBaseAgain = new ObjectStep(this, ObjectID.FAI_VARROCK_LADDER_DEEP, new WorldPoint(3244, 3383, 0), "Bring the candlestick back to Straven.");
 		enterPhoenixBaseAgain.addTeleport(varrockTeleport);
 		bringCandlestickToStraven = new NpcStep(this, NpcID.STRAVEN, new WorldPoint(3247, 9781, 0), "Bring the candlestick back to Straven.");
+		replacePhoenixArmband = new NpcStep(this, NpcID.STRAVEN, new WorldPoint(3247, 9781, 0),
+			"Ask Straven for a replacement master thieves' armband.");
 		bringCandlestickToStraven.addSubSteps(enterPhoenixBaseAgain);
 
 		mineEntranceRocks = new ObjectStep(this, ObjectID.HEROROCKSLIDE, new WorldPoint(2839, 3518, 0), "Head to White Wolf Mountain, and mine a rockslide in the northern part.", pickaxe);

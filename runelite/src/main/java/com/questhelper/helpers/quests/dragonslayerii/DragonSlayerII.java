@@ -30,6 +30,7 @@ import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.Requirement;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.ObjectCondition;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -61,6 +62,29 @@ import java.util.*;
 
 public class DragonSlayerII extends BasicQuestHelper
 {
+	public enum KeyRoute { KOUREND, MORYTANIA, FREMENNIK, KARAMJA }
+
+	private KeyRoute preferredKeyRoute;
+	private boolean preferMapHandIn;
+
+	public void setTripPreference(KeyRoute route, boolean handInMap)
+	{
+		preferredKeyRoute = route;
+		preferMapHandIn = handInMap;
+	}
+
+	private Requirement keyPreference(KeyRoute route, Requirement fallback)
+	{
+		return new Conditions(LogicType.OR, new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return preferredKeyRoute == route; }
+			@Override public String getDisplayText() { return "Selected dragon key route"; }
+		}, new Conditions(new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return preferredKeyRoute == null; }
+			@Override public String getDisplayText() { return "Default dragon key order"; }
+		}, fallback));
+	}
 	//Items Recommended
 	ItemRequirement ardougneTeleport, varrockTeleport, faladorTeleport, morytaniaTeleport, karamjaTeleport, rellekkaTeleport;
 
@@ -189,6 +213,14 @@ public class DragonSlayerII extends BasicQuestHelper
 		steps.put(35, goTalkToDallasOnFossilIsland);
 
 		ConditionalStep getMapPieces = new ConditionalStep(this, enterHouseOnTheHill);
+		Requirement partialHandIn = new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return preferMapHandIn; }
+			@Override public String getDisplayText() { return "Return map pieces to Dallas"; }
+		};
+		getMapPieces.addStep(new Conditions(partialHandIn, inHouseGroundFloor), talkToDallasWithMapPieces);
+		getMapPieces.addStep(new Conditions(partialHandIn, inHouseFirstFloor), goDownWithMapPieces);
+		getMapPieces.addStep(partialHandIn, enterHouseWithMapPieces);
 		getMapPieces.addStep(new Conditions(inHouseGroundFloor, hadChest1MapPieces, hadChest2MapPieces, hadFungiMapPieces, hadBriarMapPieces, hadMushtreeMapPieces), talkToDallasWithMapPieces);
 		getMapPieces.addStep(new Conditions(inHouseFirstFloor, hadChest1MapPieces, hadChest2MapPieces, hadFungiMapPieces, hadBriarMapPieces, hadMushtreeMapPieces), goDownWithMapPieces);
 		getMapPieces.addStep(new Conditions(hadChest1MapPieces, hadChest2MapPieces, hadFungiMapPieces, hadBriarMapPieces, hadMushtreeMapPieces), enterHouseWithMapPieces);
@@ -325,9 +357,11 @@ public class DragonSlayerII extends BasicQuestHelper
 		gettingTheVarrockKey.setLockingCondition(hasTheVarrockKeyPiece);
 
 		ConditionalStep goAndForgeTheKey = new ConditionalStep(this, gettingTheKourendKey);
-		goAndForgeTheKey.addStep(new Conditions(hasTheKourendKeyPiece, hasTheVarrockKeyPiece, hasTheFremennikKeyPiece), gettingTheKaramjaKey);
-		goAndForgeTheKey.addStep(new Conditions(hasTheKourendKeyPiece, hasTheVarrockKeyPiece), gettingTheFremennikKey);
-		goAndForgeTheKey.addStep(hasTheKourendKeyPiece, gettingTheVarrockKey);
+		goAndForgeTheKey.addStep(keyPreference(KeyRoute.KARAMJA,
+			new Conditions(hasTheKourendKeyPiece, hasTheVarrockKeyPiece, hasTheFremennikKeyPiece)), gettingTheKaramjaKey);
+		goAndForgeTheKey.addStep(keyPreference(KeyRoute.FREMENNIK,
+			new Conditions(hasTheKourendKeyPiece, hasTheVarrockKeyPiece)), gettingTheFremennikKey);
+		goAndForgeTheKey.addStep(keyPreference(KeyRoute.MORYTANIA, hasTheKourendKeyPiece), gettingTheVarrockKey);
 
 		steps.put(125, goAndForgeTheKey);
 		steps.put(126, goAndForgeTheKey);
@@ -657,7 +691,7 @@ public class DragonSlayerII extends BasicQuestHelper
 		hadMap21 = new Conditions(LogicType.OR, map21, new VarbitRequirement(VarbitID.FOSSIL_MAP_PIECE_F2, 1));
 		hadMap22 = new Conditions(LogicType.OR, map22, new VarbitRequirement(VarbitID.FOSSIL_MAP_PIECE_F4, 1));
 		hadMap23 = new Conditions(LogicType.OR, map23, new VarbitRequirement(VarbitID.FOSSIL_MAP_PIECE_F5, 1));
-		hadMap24 = new Conditions(LogicType.OR, map24, new VarbitRequirement(VarbitID.FOSSIL_MAP_PIECE_F5, 1));
+		hadMap24 = new Conditions(LogicType.OR, map24, new VarbitRequirement(VarbitID.FOSSIL_MAP_PIECE_F6, 1));
 		hadMushtreeMapPieces = new Conditions(hadMap20, hadMap21, hadMap22, hadMap23, hadMap24);
 
 		inMapPuzzle = new WidgetModelRequirement(305, 1, 35060);
@@ -770,7 +804,7 @@ public class DragonSlayerII extends BasicQuestHelper
 		readDiary = new DetailedQuestStep(this, "Read Aivas' Diary.", aivasDiary);
 		talkToDallasAfterDiary = new NpcStep(this, NpcID.DALLAS_JONES, new WorldPoint(3549, 10419, 0), "Talk to Dallas again.");
 
-		talkToBob = new NpcStep(this, NpcID.DEATH_GROWNCAT_BLACK_VIS, "Use a catspeak amulet (e) to locate Bob the Cat and talk to him. He's often in Catherby Archery Shop or at the Varrock Anvil.", catspeakAmulet);
+		talkToBob = new NpcStep(this, NpcID.DEATH_GROWNCAT_BLACK_VIS, "Wear the catspeak amulet (e), use Locate to find Bob, and talk to him. He's often in Catherby Archery Shop or at the Varrock Anvil.", catspeakAmulet);
 		talkToSphinx = new NpcStep(this, NpcID.ICS_LITTLE_SPHINX, new WorldPoint(3301, 2785, 0), "Talk to the Sphinx in Sophanem.");
 		talkToSphinx.addDialogStep("Ask the Sphinx for help with Bob's memories.");
 		// Sphinx allows you to always talk to cats: 6144 0->1, 6145 1->0
@@ -1065,8 +1099,8 @@ public class DragonSlayerII extends BasicQuestHelper
 		killMithAddyAndRuneDragons.addText("Occasionally Galvek will shoot a fireball in the air, move to avoid it.");
 		killMithAddyAndRuneDragons.addText("");
 		((NpcStep) (killMithAddyAndRuneDragons)).addAlternateNpcs(NpcID.DS2_MITHRIL_DRAGON, NpcID.ADAMANT_DRAGON, NpcID.DS2_ADAMANT_DRAGON, NpcID.POH_RUNE_DRAGON, NpcID.DS2_RUNE_DRAGON);
-		killGalvek = new NpcStep(this, NpcID.GALVEK_FIRE, new WorldPoint(1631, 5735, 2), "Kill Galvek. Read the " +
-			"sidebar for more details.",true);
+		killGalvek = new NpcStep(this, NpcID.GALVEK_FIRE, new WorldPoint(1631, 5735, 2),
+			"Defeat Galvek. Move away from targeted fireballs, avoid traps, and cross the gap in the water waves.", true);
 		((NpcStep) (killGalvek)).addAlternateNpcs(NpcID.GALVEK_WATER, NpcID.GALVEK_WIND, NpcID.GALVEK_EARTH);
 
 		killGalvekSidebar = new NpcStep(this, NpcID.GALVEK_FIRE, new WorldPoint(1631, 5735, 2),

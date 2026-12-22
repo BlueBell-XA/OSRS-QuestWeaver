@@ -243,11 +243,21 @@ public class TheCurseOfArrav extends BasicQuestHelper
 		steps.put(30, climbUpToZemouregalsFort);
 		steps.put(32, confrontArravInZemouregalsFort);
 		steps.put(34, stealBaseKeyForHeist);
-		steps.put(36, returnToEliasWithBaseItems);
-		steps.put(38, interpretPlansWithElias);
-		steps.put(40, interpretPlansWithElias);
-		steps.put(42, headToZemouregalsBaseAndTalkToElias);
-		steps.put(44, unlockDoorInZemouregalsBase);
+		var knownKey = new ItemRequirement("Base key", ItemID.COA_BASE_KEY).alsoCheckBank();
+		var knownPlans = new ItemRequirement("Base plans", ItemID.COA_BASE_PLANS).alsoCheckBank();
+		var returnWithPlans = new ConditionalStep(this, returnToEliasWithBaseItems);
+		returnWithPlans.addStep(or(not(knownPlans), not(knownKey)), stealBaseKeyForHeist);
+		steps.put(36, returnWithPlans);
+		var interpretWithKey = new ConditionalStep(this, interpretPlansWithElias);
+		interpretWithKey.addStep(not(knownKey), stealBaseKeyForHeist);
+		steps.put(38, interpretWithKey);
+		steps.put(40, interpretWithKey);
+		var arriveWithKey = new ConditionalStep(this, headToZemouregalsBaseAndTalkToElias);
+		arriveWithKey.addStep(not(knownKey), stealBaseKeyForHeist);
+		steps.put(42, arriveWithKey);
+		var openWithKey = new ConditionalStep(this, unlockDoorInZemouregalsBase);
+		openWithKey.addStep(not(knownKey), stealBaseKeyForHeist);
+		steps.put(44, openWithKey);
 		steps.put(46, getToBackroomsOfZemouregalsBase);
 		steps.put(48, unlockMetalDoor);
 		steps.put(50, unlockMetalDoor);
@@ -575,6 +585,7 @@ public class TheCurseOfArrav extends BasicQuestHelper
 		enterStorageRoom = new ObjectStep(this, ObjectID.MAH3_BASE_GATE_CLOSED2, new WorldPoint(3609, 4572, 0), "Enter the storage room to the south-east.");
 		var exitStorageRoom = new ObjectStep(this, ObjectID.MAH3_BASE_GATE_CLOSED2, new WorldPoint(3609, 4572, 0), "Exit the storage room.");
 		var codeKey = new ItemRequirement("Code key", ItemID.COA_CODE_KEY);
+		var decoderStrips = new ItemRequirement("Decoder strips", ItemID.COA_DECODER_STRIPS);
 
 		openChestForCodeKey = new ObjectStep(this, ObjectID.MAH3_BASE_CHEST_CLOSED, new WorldPoint(3609, 4565, 0), "Open the chest for the code key.");
 
@@ -586,6 +597,7 @@ public class TheCurseOfArrav extends BasicQuestHelper
 
 		// also used for 50
 		unlockMetalDoor = new ConditionalStep(this, enterZemouregalsBase);
+		unlockMetalDoor.addStep(and(inZemouregalsBaseSecondPart, not(inStorageRoom), codeKey, not(decoderStrips)), searchTableForDecoderStrips);
 		unlockMetalDoor.addStep(and(inZemouregalsBaseSecondPart, not(inStorageRoom), codeKey), metalDoorSolver);
 		unlockMetalDoor.addStep(and(inStorageRoom, codeKey), exitStorageRoom);
 		unlockMetalDoor.addStep(and(inStorageRoom), openChestForCodeKey);
@@ -603,7 +615,7 @@ public class TheCurseOfArrav extends BasicQuestHelper
 
 
 		enterBossRoom = new ObjectStep(this, ObjectID.MAH3_BASE_PEDESTAL_HEART, new WorldPoint(3638, 4582, 0), "Attempt to take Arrav's heart from the pedestal, ready for a fight with Arrav. Kill zombies as they appear (ranged weapons are handy here). Avoid the venom pools they spawn. Use Protect from Melee to avoid some of the incoming damage. When Arrav throws an axe towards you, step to the side or behind him.", canopicJarFullForHeist, arravCombatGear);
-		enterBossRoom.setOverlayText("Attempt to take Arrav's heart from the pedestal, ready for a fight with Arrav. Some hints are available in the sidebar.");
+		enterBossRoom.setOverlayText("Take Arrav’s heart from the pedestal. Be ready to fight, avoid venom and teleport out if needed.");
 
 		attemptToStealHeart = new ConditionalStep(this, enterZemouregalsBase);
 		attemptToStealHeart.addStep(pastGrapplePuzzleRoom, enterBossRoom);
@@ -619,10 +631,13 @@ public class TheCurseOfArrav extends BasicQuestHelper
 		// User has engaged Arrav
 
 		fightArrav = new NpcStep(this, NpcID.COA_ARRAV_COMBAT, new WorldPoint(3635, 4582, 0), "Fight Arrav. Kill zombies as they appear (ranged weapons are handy here). Avoid the venom pools they spawn. Use Protect from Melee to avoid some of the incoming damage. When Arrav throws an axe towards you, step to the side or behind him.", canopicJarFullForHeist);
-		fightArrav.setOverlayText("Fight Arrav. Some hints are available in the sidebar.");
+		fightArrav.setOverlayText("Avoid the thrown axe and venom pools. Use Protect from Melee and kill the toxic zombies as they approach.");
+		var reopenForRematch = new ObjectStep(this, ObjectID.MAH3_BASE_DOOR, new WorldPoint(3612, 4582, 0),
+			"Step through the metal doors to resume the fight.", canopicJarFullForHeist, insulatedBoots);
+		fightArrav.addSubSteps(reopenForRematch);
 		actuallyConfrontArrav = new ConditionalStep(this, enterZemouregalsBase);
 		actuallyConfrontArrav.addStep(or(pastGrapplePuzzleRoom, inGrapplePuzzleRoom), fightArrav);
-		actuallyConfrontArrav.addStep(inZemouregalsBaseSecondPart, openMetalDoors);
+		actuallyConfrontArrav.addStep(inZemouregalsBaseSecondPart, reopenForRematch);
 		actuallyConfrontArrav.addStep(inZemouregalsBaseSewer, exitZemouregalsBaseSewer);
 		actuallyConfrontArrav.addStep(inZemouregalsBaseKitchen, enterZemouregalsBaseSewer);
 		actuallyConfrontArrav.addStep(inZemouregalsBaseSection4, passZemouregalsBaseDoor4);
@@ -637,7 +652,7 @@ public class TheCurseOfArrav extends BasicQuestHelper
 		fightArrav.addSubSteps(watchTheDialog);
 		watchYourVictoryDialog = new ConditionalStep(this, enterZemouregalsBase);
 		watchYourVictoryDialog.addStep(or(pastGrapplePuzzleRoom, inGrapplePuzzleRoom), watchTheDialog);
-		watchYourVictoryDialog.addStep(inZemouregalsBaseSecondPart, openMetalDoors);
+		watchYourVictoryDialog.addStep(inZemouregalsBaseSecondPart, reopenForRematch);
 		watchYourVictoryDialog.addStep(inZemouregalsBaseSewer, exitZemouregalsBaseSewer);
 		watchYourVictoryDialog.addStep(inZemouregalsBaseKitchen, enterZemouregalsBaseSewer);
 		watchYourVictoryDialog.addStep(inZemouregalsBaseSection4, passZemouregalsBaseDoor4);

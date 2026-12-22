@@ -27,14 +27,11 @@ package com.questhelper.statemanagement;
 import com.questhelper.collections.KeyringCollection;
 import com.questhelper.domain.AccountType;
 import com.questhelper.managers.QuestContainerManager;
-import com.questhelper.runeliteobjects.extendedruneliteobjects.QuestCompletedWidget;
 import lombok.Getter;
 import lombok.NonNull;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
-import net.runelite.api.Player;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
@@ -58,11 +55,6 @@ public class PlayerStateManager
 
 	@Inject
 	ConfigManager configManager;
-
-	@Inject
-	QuestCompletedWidget playerQuestCompleteWidget;
-
-	WorldPoint lastPlayerPos = null;
 
 	private boolean loggedInStateKnown = false;
 	private RuneScapeProfileType worldType;
@@ -95,7 +87,7 @@ public class PlayerStateManager
 				{
 					keyringKey.setHasKeyOnKeyRing(configManager, true);
 
-					QuestContainerManager.getKeyRingData().add(client.getTickCount(), keyringKey.getItemID(), 1);
+					QuestContainerManager.getKeyRingData().add(keyringKey.getItemID(), 1);
 					break;
 				}
 			}
@@ -108,7 +100,7 @@ public class PlayerStateManager
 				{
 					keyringKey.setHasKeyOnKeyRing(configManager, false);
 
-					QuestContainerManager.getKeyRingData().removeByItemID(client.getTickCount(), keyringKey.getItemID());
+					QuestContainerManager.getKeyRingData().removeByItemID(keyringKey.getItemID());
 					break;
 				}
 			}
@@ -122,19 +114,8 @@ public class PlayerStateManager
 	@Subscribe
 	public void onGameTick(GameTick gameTick)
 	{
-		Player player = client.getLocalPlayer();
-		if (player != null)
+		if (client.getLocalPlayer() != null)
 		{
-			WorldPoint newPos = player.getWorldLocation();
-			if (newPos != null && lastPlayerPos != null)
-			{
-				if (newPos.distanceTo(lastPlayerPos) != 0)
-				{
-					playerQuestCompleteWidget.close(client);
-				}
-			}
-			lastPlayerPos = newPos;
-
 			AchievementDiaryStepManager.check(client);
 		}
 	}
@@ -200,7 +181,7 @@ public class PlayerStateManager
 			}
 		}
 
-		QuestContainerManager.getKeyRingData().update(client.getTickCount(), keys.toArray(new Item[0]));
+		QuestContainerManager.getKeyRingData().update(keys.toArray(new Item[0]));
 	}
 
 	public void emptyState()

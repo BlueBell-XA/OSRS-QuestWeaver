@@ -73,7 +73,7 @@ public class DefenderOfVarrock extends BasicQuestHelper
 	Zone castleF1, castleF2, camdozaal, castleF1Invasion, castleF2Invasion;
 
 	Requirement eliasFollowing, inspectedPlant1, inspectedRock1, inspectedPlant2, inspectedBush1, inspectedBush2,
-		inspectedBush3, inspectedTrapdoor, inDungeon, redMistNearby, inCastleF1, inCastleF2, inCamdozaal, inVarrockInvasion, inCastleF1Invasion,
+		inspectedBush3, inDungeon, redMistNearby, inCastleF1, inCastleF2, inCamdozaal, inVarrockInvasion, inCastleF1Invasion,
 		inCastleF2Invasion;
 
 	Requirement talkedToRoald, talkedToAeonisig, talkedToPrysin, talkedToRomeo, talkedToHorvik, talkedToHalen, givenShield;
@@ -98,7 +98,6 @@ public class DefenderOfVarrock extends BasicQuestHelper
 		searchWithElias.addStep(nor(inspectedBush1), inspectBush1);
 		searchWithElias.addStep(nor(inspectedBush2), inspectBush2);
 		searchWithElias.addStep(nor(inspectedBush3), inspectBush3);
-		searchWithElias.addStep(nor(inspectedTrapdoor), inspectTrapdoor);
 
 		ConditionalStep findBase = new ConditionalStep(this, talkToElias);
 		findBase.addStep(eliasFollowing, searchWithElias);
@@ -172,9 +171,19 @@ public class DefenderOfVarrock extends BasicQuestHelper
 		steps.put(36, goReturnToRovin);
 		steps.put(38, goReturnToRovin);
 
-		ConditionalStep goTalkToReldo = new ConditionalStep(this, talkToReldo);
-		goTalkToReldo.addStep(inCastleF2, goToF1ForReldo);
-		goTalkToReldo.addStep(inCastleF1, goToF0ForReldo);
+		NpcStep normalReldo = new NpcStep(this, NpcID.RELDO, new WorldPoint(3211, 3493, 0), "Speak to Reldo in the palace library.");
+		ObjectStep normalDownFromF2 = new ObjectStep(this, ObjectID.VARROCK_SPIRALSTAIRSTOP,
+			new WorldPoint(3203, 3498, 2), "Go downstairs to speak to Reldo.");
+		ObjectStep normalDownFromF1 = new ObjectStep(this, ObjectID.VARROCK_SPIRALSTAIRS_MIDDLE_TALLER,
+			new WorldPoint(3203, 3498, 1), "Go downstairs to speak to Reldo.");
+		normalDownFromF1.addDialogStep("Climb down");
+		talkToReldo.addSubSteps(normalReldo, normalDownFromF2, normalDownFromF1);
+		ConditionalStep goTalkToReldo = new ConditionalStep(this, normalReldo);
+		goTalkToReldo.addStep(inCastleF2Invasion, goToF1ForReldo);
+		goTalkToReldo.addStep(inCastleF1Invasion, goToF0ForReldo);
+		goTalkToReldo.addStep(inVarrockInvasion, talkToReldo);
+		goTalkToReldo.addStep(inCastleF2, normalDownFromF2);
+		goTalkToReldo.addStep(inCastleF1, normalDownFromF1);
 		steps.put(40, goTalkToReldo);
 
 		ConditionalStep goReadList = new ConditionalStep(this, searchScrolls);
@@ -249,8 +258,8 @@ public class DefenderOfVarrock extends BasicQuestHelper
 		castleF2 = new Zone(new WorldPoint(3200, 3494, 2), new WorldPoint(3206, 3500, 2));
 		camdozaal = new Zone(new WorldPoint(2897, 5757, 0), new WorldPoint(3047, 5869, 0));
 
-		castleF1Invasion = new Zone(new WorldPoint(2899, 4934, 1), new WorldPoint(3934, 4975, 1));
-		castleF2Invasion = new Zone(new WorldPoint(2899, 4934, 2), new WorldPoint(3934, 4975, 2));
+		castleF1Invasion = new Zone(new WorldPoint(3899, 4934, 1), new WorldPoint(3934, 4975, 1));
+		castleF2Invasion = new Zone(new WorldPoint(3899, 4934, 2), new WorldPoint(3934, 4975, 2));
 	}
 
 	public void setupConditions()
@@ -265,7 +274,6 @@ public class DefenderOfVarrock extends BasicQuestHelper
 		inspectedBush1 = new VarbitRequirement(VarbitID.DOV_HUNTING_TRAIL_4, 1);
 		inspectedBush2 = new VarbitRequirement(VarbitID.DOV_HUNTING_TRAIL_5, 1);
 		inspectedBush3 = new VarbitRequirement(VarbitID.DOV_HUNTING_TRAIL_6, 1);
-		inspectedTrapdoor = new VarbitRequirement(VarbitID.SETTINGS_DISABLE_TOOLTIP_IN_INTERFACE, 1);
 		inDungeon = new ZoneRequirement(new Zone(14151));
 
 		redMistNearby = new ObjectCondition(ObjectID.DOV_RED_MIST);
@@ -273,7 +281,7 @@ public class DefenderOfVarrock extends BasicQuestHelper
 		inCastleF1 = new ZoneRequirement(castleF1);
 		inCastleF2 = new ZoneRequirement(castleF2);
 		inCamdozaal = new ZoneRequirement(camdozaal);
-		inVarrockInvasion = new ZoneRequirement(new Zone(15693));
+		inVarrockInvasion = new ZoneRequirement(new Zone(new WorldPoint(3899, 4890, 0), new WorldPoint(3970, 4991, 2)));
 		inCastleF1Invasion = new ZoneRequirement(castleF1Invasion);
 		inCastleF2Invasion = new ZoneRequirement(castleF2Invasion);
 
@@ -466,8 +474,8 @@ public class DefenderOfVarrock extends BasicQuestHelper
 		ArrayList<Requirement> req = new ArrayList<>();
 
 		//Skill Requirements
-		req.add(new SkillRequirement(Skill.SMITHING, 55));
-		req.add(new SkillRequirement(Skill.HUNTER, 52));
+		req.add(new SkillRequirement(Skill.SMITHING, 55, false));
+		req.add(new SkillRequirement(Skill.HUNTER, 52, false));
 
 		//Quest Requirements
 		req.add(new QuestRequirement(QuestHelperQuest.SHIELD_OF_ARRAV_BLACK_ARM_GANG, QuestState.FINISHED, "Finished Shield of Arrav"));

@@ -54,12 +54,12 @@ public interface QuestHelperConfig extends Config
 		 * Sort quests in alphabetical order
 		 */
 		A_TO_Z(QuestOrders.sortAToZ(), QuestFilter.QUEST, QuestFilter.MINIQUEST, QuestFilter.ACHIEVEMENT_DIARY,
-			QuestFilter.SKILL_HELPER, QuestFilter.GENERIC_HELPER, QuestFilter.PLAYER_MADE_QUESTS),
+			QuestFilter.GENERIC_HELPER),
 		/**
 		 * Sort quests in reverse alphabetical order
 		 */
 		Z_TO_A(QuestOrders.sortZToA(), QuestFilter.QUEST, QuestFilter.MINIQUEST, QuestFilter.ACHIEVEMENT_DIARY,
-			QuestFilter.SKILL_HELPER, QuestFilter.GENERIC_HELPER, QuestFilter.PLAYER_MADE_QUESTS),
+			QuestFilter.GENERIC_HELPER),
 		/**
 		 * Sort quests according to the Optimal Quest Guide (https://oldschool.runescape.wiki/w/Optimal_quest_guide)
 		 */
@@ -143,21 +143,11 @@ public interface QuestHelperConfig extends Config
 		 * Show all generic helpers
 		 */
 		GENERIC_HELPER("Generic helpers", QuestDetails.Type.GENERIC),
-		/**
-		 * Show all skills
-		 */
-		SKILL_HELPER("Skill helpers", q -> q.getQuest().getQuestType() == QuestDetails.Type.SKILL_P2P ||
-			q.getQuest().getQuestType() == QuestDetails.Type.SKILL_F2P),
-		/**
-		 * Show all free-to-play skills
-		 */
-		SKILL_FREE_TO_PLAY(QuestDetails.Type.SKILL_F2P),
-		/**
-		 * Show all members' skills
-		 */
-		SKILL_MEMBERS(QuestDetails.Type.SKILL_P2P),
-
-		PLAYER_MADE_QUESTS("Player-made quests", q -> q.getQuest().getQuestType() == QuestDetails.Type.PLAYER_QUEST);
+		// Saved filters for retired guides fall back to the full catalogue.
+		SKILL_HELPER("Show all", q -> true, false),
+		SKILL_FREE_TO_PLAY("Show all", q -> true, false),
+		SKILL_MEMBERS("Show all", q -> true, false),
+		PLAYER_MADE_QUESTS("Show all", q -> true, false);
 
 
 		private final Predicate<QuestHelper> predicate;
@@ -203,6 +193,11 @@ public interface QuestHelperConfig extends Config
 		public static QuestFilter[] displayFilters()
 		{
 			return Arrays.stream(QuestFilter.values()).filter((questFilter -> questFilter.shouldDisplay)).toArray(QuestFilter[]::new);
+		}
+
+		public QuestFilter displaySelection()
+		{
+			return !shouldDisplay && this != OPTIMAL ? SHOW_ALL : this;
 		}
 	}
 
@@ -295,71 +290,6 @@ public interface QuestHelperConfig extends Config
 	default boolean stewBoosts()
 	{
 		return false;
-	}
-
-	@ConfigItem(
-		keyName = "showFan",
-		name = "Fan appears on quest completion",
-		description = "Have someone appear to celebrate whenever you complete a quest"
-	)
-	default boolean showFan()
-	{
-		return false;
-	}
-
-	@ConfigSection(
-		position = 0,
-		name = "Unfinished quest highlights",
-		description = "Highlight things you will need for quests you have not yet completed"
-	)
-	String itemSection = "itemSection";
-
-	@ConfigItem(
-		position = 0,
-		keyName = "highlightItemsBackground",
-		name = "Highlight missing items",
-		description = "Highlight items on the ground you might need for future quests or achievement diaries.<br>The settings below can be used to control if you want to show items from unfinished quests, miniquests, or diaries",
-		section = itemSection
-	)
-	default boolean highlightItemsBackground()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		position = 1,
-		keyName = "highlightNeededQuestItems",
-		name = "Include quest items",
-		description = "Highlight every uncompleted quest's items you're missing on the floor.<br>Requires the Highlight missing items to be enabled",
-		section = itemSection
-	)
-	default boolean highlightNeededQuestItems()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		position = 2,
-		keyName = "highlightNeededMiniquestItems",
-		name = "Include miniquest items",
-		description = "Highlight every uncompleted miniquest's items you're missing on the floor.<br>Requires the Highlight missing items to be enabled",
-		section = itemSection
-	)
-	default boolean highlightNeededMiniquestItems()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		position = 3,
-		keyName = "highlightNeededAchievementDiaryItems",
-		name = "Include achievement diary items",
-		description = "Highlight every uncompleted achievement diary's items you're missing on the floor.<br>Requires the Highlight missing items to be enabled",
-		section = itemSection
-	)
-	default boolean highlightNeededAchievementDiaryItems()
-	{
-		return true;
 	}
 
 	@ConfigSection(
@@ -735,7 +665,7 @@ public interface QuestHelperConfig extends Config
 	@ConfigItem(
 		keyName = "devShowOverlayOnLaunch",
 		name = "Show overlay on launch",
-		description = "Show the dev overlay (::questhelperdebug) on launch",
+		description = "Show the QuestWeaver developer overlay (::questweaverdebug)",
 		position = 4,
 		section = developmentSection
 	)

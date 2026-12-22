@@ -43,14 +43,11 @@ import net.runelite.api.GameState;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
-import net.runelite.api.events.VarbitChanged;
-import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import com.questweaver.planner.JusticiarTheme;
 import com.questweaver.planner.TripPanel;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.ui.components.IconTextField;
-import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.Text;
 
@@ -144,9 +141,6 @@ public class QuestHelperPanel extends PluginPanel
 
 	QuestManager questManager;
 
-	private static final ImageIcon DISCORD_ICON;
-	private static final ImageIcon GITHUB_ICON;
-	private static final ImageIcon PATREON_ICON;
 	private static final ImageIcon SETTINGS_ICON;
 	private static final ImageIcon COLLAPSED_ICON;
 	private static final ImageIcon EXPANDED_ICON;
@@ -159,10 +153,7 @@ public class QuestHelperPanel extends PluginPanel
 
 	static
 	{
-		DISCORD_ICON = Icon.DISCORD.getIcon(img -> ImageUtil.resizeImage(img, 16, 16));
-		GITHUB_ICON = Icon.GITHUB.getIcon(img -> ImageUtil.resizeImage(img, 16, 16));
-		PATREON_ICON = Icon.PATREON.getIcon(img -> ImageUtil.resizeImage(img, 16, 16));
-		SETTINGS_ICON = Icon.SETTINGS.getIcon(img -> ImageUtil.resizeImage(img, 16, 16));
+		SETTINGS_ICON = Icon.SETTINGS.getIcon();
 		COLLAPSED_ICON = Icon.COLLAPSED.getIcon();
 		EXPANDED_ICON = Icon.EXPANDED.getIcon();
 	}
@@ -235,9 +226,9 @@ public class QuestHelperPanel extends PluginPanel
 		more.setToolTipText("Quest Helper links");
 		more.getAccessibleContext().setAccessibleName("Quest Helper links");
 		JPopupMenu links = new JPopupMenu();
-		addLink(links, "Quest Helper Discord", DISCORD_ICON, "https://discord.gg/XCfwNnz6RB");
-		addLink(links, "Quest Helper GitHub", GITHUB_ICON, "https://github.com/Zoinkwiz/quest-helper");
-		addLink(links, "Support Quest Helper", PATREON_ICON, "https://www.patreon.com/zoinkwiz");
+		addLink(links, "Quest Helper Discord", "https://discord.gg/XCfwNnz6RB");
+		addLink(links, "Quest Helper by Zoinkwiz and contributors", "https://github.com/Zoinkwiz/quest-helper/graphs/contributors");
+		addLink(links, "Support Quest Helper", "https://www.patreon.com/zoinkwiz");
 		more.addActionListener(event -> links.show(more, more.getWidth() - links.getPreferredSize().width, more.getHeight()));
 		JPanel tools = new JPanel(new GridLayout(1, 2, 3, 0));
 		tools.setOpaque(false);
@@ -313,7 +304,9 @@ public class QuestHelperPanel extends PluginPanel
 		JPanel filtersPanel = makeDropdownPanel(filterDropdown, "Filters");
 		filtersPanel.setPreferredSize(new Dimension(PANEL_WIDTH, DROPDOWN_HEIGHT));
 
-		difficultyDropdown = makeNewDropdown(QuestDetails.Difficulty.values(), "questDifficulty");
+		difficultyDropdown = makeNewDropdown(Arrays.stream(QuestDetails.Difficulty.values())
+			.filter(difficulty -> difficulty.displaySelection() == difficulty)
+			.toArray(QuestDetails.Difficulty[]::new), "questDifficulty");
 		JPanel difficultyPanel = makeDropdownPanel(difficultyDropdown, "Difficulty");
 		difficultyPanel.setPreferredSize(new Dimension(PANEL_WIDTH, DROPDOWN_HEIGHT));
 
@@ -490,33 +483,8 @@ public class QuestHelperPanel extends PluginPanel
 				}
 			});
 
-			var toggleCutsceneStatus = new JMenuItem(new AbstractAction("toggle cutscene status")
-			{
-				@Override
-				public void actionPerformed(ActionEvent actionEvent)
-				{
-					questHelperPlugin.getClientThread().invoke(() -> {
-						// from RuneLite core's devtools ::setvarb
-						var varbit = VarbitID.CUTSCENE_STATUS;
-						var client = questHelperPlugin.getClient();
-
-						var currentStatus = client.getVarbitValue(VarbitID.CUTSCENE_STATUS);
-						var varbitComposition = client.getVarbit(varbit);
-						var value = currentStatus == 0 ? 1 : 0;
-
-						client.setVarbitValue(client.getVarps(), varbit, value);
-						client.queueChangedVarp(varbitComposition.getIndex());
-						var varbitChanged = new VarbitChanged();
-						varbitChanged.setVarbitId(varbit);
-						varbitChanged.setValue(value);
-						questHelperPlugin.getEventBus().post(varbitChanged); // fake event
-					});
-				}
-			});
-
 			var menu = new JPopupMenu("Menu");
 			menu.add(togglePuzzleHelper);
-			menu.add(toggleCutsceneStatus);
 
 			var reloadQuest = new JButton("reload quest");
 			reloadQuest.addMouseListener(new MouseAdapter()
@@ -596,9 +564,9 @@ public class QuestHelperPanel extends PluginPanel
 		tabs.add(tab);
 	}
 
-	private static void addLink(JPopupMenu menu, String text, ImageIcon icon, String url)
+	private static void addLink(JPopupMenu menu, String text, String url)
 	{
-		JMenuItem item = new JMenuItem(text, icon);
+		JMenuItem item = new JMenuItem(text);
 		item.addActionListener(event -> LinkBrowser.browse(url));
 		menu.add(item);
 	}
@@ -680,8 +648,10 @@ public class QuestHelperPanel extends PluginPanel
 						Map<QuestHelperQuest, QuestState> completedQuests, QuestHelperConfig.QuestFilter... questFilters)
 	{
 		completedQuestsToggle.setSelected(questHelperPlugin.getConfig().showCompletedQuests());
-		filterDropdown.setSelectedItem(questHelperPlugin.getConfig().filterListBy());
-		difficultyDropdown.setSelectedItem(questHelperPlugin.getConfig().difficulty());
+		var filter = questHelperPlugin.getConfig().filterListBy();
+		var difficulty = questHelperPlugin.getConfig().difficulty();
+		filterDropdown.setSelectedItem(filter.displaySelection());
+		difficultyDropdown.setSelectedItem(difficulty.displaySelection());
 		orderDropdown.setSelectedItem(questHelperPlugin.getConfig().orderListBy());
 		var sections = List.of(questFilters);
 		if (lastLoggedOut == loggedOut && lastCatalogue.equals(questHelpers)

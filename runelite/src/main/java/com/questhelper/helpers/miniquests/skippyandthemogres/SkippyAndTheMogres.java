@@ -66,22 +66,17 @@ public class SkippyAndTheMogres extends BasicQuestHelper
 		setupSteps();
 		Map<Integer, QuestStep> steps = new HashMap<>();
 
-		// Nettles and nettle tea are untradeable, so make the tea before going to Skippy
-		ConditionalStep startQuest = new ConditionalStep(this, pickNettles);
-		startQuest.addStep(nettleTea.alsoCheckBank(), soberSkippy);
-		startQuest.addStep(nettleWater.alsoCheckBank(), cookNettleWater);
-		startQuest.addStep(nettles.alsoCheckBank(), useNettlesOnBowl);
-		steps.put(0, startQuest);
+		steps.put(0, soberSkippy);
 
 		ConditionalStep makeAndGiveTea = new ConditionalStep(this, pickNettles);
-		makeAndGiveTea.addStep(nettleTea, useTeaOnSkippy);
-		makeAndGiveTea.addStep(nettleWater, cookNettleWater);
-		makeAndGiveTea.addStep(nettles, useNettlesOnBowl);
+		makeAndGiveTea.addStep(nettleTea.alsoCheckBank(), useTeaOnSkippy);
+		makeAndGiveTea.addStep(nettleWater.alsoCheckBank(), cookNettleWater);
+		makeAndGiveTea.addStep(nettles.alsoCheckBank(), useNettlesOnBowl);
 		steps.put(1, makeAndGiveTea);
 
 		ConditionalStep makeAndUseCure = new ConditionalStep(this, useChocolateDustOnMilk);
-		makeAndUseCure.addStep(hangoverCure, useHangoverCure);
-		makeAndUseCure.addStep(chocolateMilk, useSnapeGrassOnMilk);
+		makeAndUseCure.addStep(hangoverCure.alsoCheckBank(), useHangoverCure);
+		makeAndUseCure.addStep(chocolateMilk.alsoCheckBank(), useSnapeGrassOnMilk);
 
 		steps.put(2, makeAndUseCure);
 
@@ -159,7 +154,7 @@ public class SkippyAndTheMogres extends BasicQuestHelper
 	public List<Requirement> getGeneralRequirements()
 	{
 		ArrayList<Requirement> req = new ArrayList<>();
-		req.add(new SkillRequirement(Skill.COOKING, 20));
+		req.add(new SkillRequirement(Skill.COOKING, 20, true));
 		return req;
 	}
 

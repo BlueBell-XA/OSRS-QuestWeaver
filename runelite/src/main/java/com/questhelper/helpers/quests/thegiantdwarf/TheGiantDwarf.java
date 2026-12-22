@@ -555,7 +555,8 @@ public class TheGiantDwarf extends BasicQuestHelper
 		// An axe fit for a king
 		ConditionalStep getDwarvenBattleaxe = new ConditionalStep(this, talkToSantiri);
 		getDwarvenBattleaxe.addStep(new Conditions(givenThurgoPie, usedSapphires), talkToThurgoAfterPie);
-		getDwarvenBattleaxe.addStep(new Conditions(previouslyGivenPieToThurgo, usedSapphires), talkToThurgo);
+		getDwarvenBattleaxe.addStep(new Conditions(usedSapphires,
+			new Conditions(LogicType.OR, previouslyGivenPieToThurgo, talkedToReldo)), talkToThurgo);
 		// If not done Knight's Sword quest...
 		getDwarvenBattleaxe.addStep(new Conditions(talkedToLibrarianAboutReldo, usedSapphires), talkToReldo);
 		getDwarvenBattleaxe.addStep(usedSapphires, talkToLibrarianAboutImcando);

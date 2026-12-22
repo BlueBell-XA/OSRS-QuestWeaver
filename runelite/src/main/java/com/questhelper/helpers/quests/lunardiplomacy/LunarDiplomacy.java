@@ -191,8 +191,7 @@ public class LunarDiplomacy extends BasicQuestHelper
 
 		removingSymbols.addStep(emeraldLanternLit, boardingTheBoat);
 		removingSymbols.addStep(emeraldLantern, lightLantern);
-		removingSymbols.addStep(bullseyeLantern, replaceLens);
-		removingSymbols.addStep(bullseyeLanternLit, extinguishLantern);
+		addLanternPreparation(removingSymbols);
 		steps.put(110, removingSymbols);
 		steps.put(112, removingSymbols);
 		steps.put(114, removingSymbols);
@@ -287,6 +286,40 @@ public class LunarDiplomacy extends BasicQuestHelper
 		steps.put(180, reportingToOne);
 
 		return steps;
+	}
+
+	private void addLanternPreparation(ConditionalStep removingSymbols)
+	{
+		var frame = new ItemRequirement("Empty lantern frame", ItemID.BULLSEYE_LANTERN_NOLENS);
+		frame.addAlternates(ItemID.BULLSEYE_LANTERN_EMPTY);
+		var emptyEmerald = new ItemRequirement("Empty emerald lantern", ItemID.BULLSEYE_LANTERN_EMPTY_LUNAR_QUEST).highlighted();
+		var tar = new ItemRequirement("Swamp tar", ItemID.SWAMP_TAR).highlighted();
+		var still = new WorldPoint(2934, 3210, 0);
+		var byStill = new ZoneRequirement(new Zone(new WorldPoint(2926, 3202, 0), new WorldPoint(2942, 3218, 0)));
+		var oilInStill = new VarbitRequirement(VarbitID.LAMP_OIL_STILL_STATE, 1);
+		var fillLantern = new ObjectStep(this, ObjectID.LAMP_OIL_STILL, still,
+			"Use the empty emerald lantern on the filled oil still.", emptyEmerald);
+		fillLantern.addAlternateObjects(ObjectID.LAMP_OIL_STILL_1);
+		var distilOil = new ObjectStep(this, ObjectID.LAMP_OIL_STILL, still,
+			"Use the swamp tar on the oil still in the Rimmington Chemist’s house.", tar, emptyEmerald);
+		distilOil.addAlternateObjects(ObjectID.LAMP_OIL_STILL_0);
+		var collectTar = new ObjectStep(this, ObjectID.LUNAR_PIRATE_SMALL_TAR_BARREL, new WorldPoint(2222, 3788, 1),
+			"Take swamp tar from the tar barrel below deck.");
+		var goToTar = new DetailedQuestStep(this, "Go to the lower deck of the Lady Zay and take swamp tar from the barrel in Jack’s room.");
+		var fitEmptyFrame = new DetailedQuestStep(this, "Use the emerald lens on the Cabin Boy’s empty lantern frame.",
+			emeraldLensHighlighted, frame);
+
+		removingSymbols.addStep(new Conditions(emptyEmerald, byStill, oilInStill), fillLantern);
+		removingSymbols.addStep(new Conditions(emptyEmerald, tar), distilOil);
+		removingSymbols.addStep(new Conditions(emptyEmerald, onBoatF1), collectTar);
+		removingSymbols.addStep(new Conditions(emptyEmerald, new Conditions(LogicType.OR, onBoatF0, onBoatF2, onBoatF3)), goToTar);
+		removingSymbols.addStep(emptyEmerald, boardingTheBoat);
+		removingSymbols.addStep(new Conditions(emeraldLens, bullseyeLantern), replaceLens);
+		removingSymbols.addStep(new Conditions(emeraldLens, bullseyeLanternLit), extinguishLantern);
+		removingSymbols.addStep(new Conditions(emeraldLens, frame), fitEmptyFrame);
+		var missingLens = new Conditions(LogicType.NOR, emeraldLens);
+		removingSymbols.addStep(new Conditions(missingLens, onBoatF3), talkToCabinBoy);
+		removingSymbols.addStep(new Conditions(missingLens, onBoatF2), goUpToCabinBoy);
 	}
 
 	@Override
@@ -521,8 +554,8 @@ public class LunarDiplomacy extends BasicQuestHelper
 		hadCape = new Conditions(LogicType.OR, cape.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_CAPE, 1));
 		hadAmulet = new Conditions(LogicType.OR, amulet.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_AMULET, 1));
 		hadTorso = new Conditions(LogicType.OR, torso.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_TORSO, 1));
-		hadGloves = new Conditions(LogicType.OR, gloves.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_BOOTS, 1));
-		hadBoots = new Conditions(LogicType.OR, boots.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_GLOVES, 1));
+		hadGloves = new Conditions(LogicType.OR, gloves.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_GLOVES, 1));
+		hadBoots = new Conditions(LogicType.OR, boots.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_BOOTS, 1));
 		hadLegs = new Conditions(LogicType.OR, legs.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_TROUSERS, 1));
 		hadRing = new Conditions(LogicType.OR, ring.alsoCheckBank(), new VarbitRequirement(VarbitID.LUNAR_PT2_ONEIRO_GIVEN_RING, 1));
 		hadClothes = new Conditions(hadBoots, hadTorso, hadGloves, hadLegs);

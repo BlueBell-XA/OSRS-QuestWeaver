@@ -102,7 +102,7 @@ public class GertrudesCat extends BasicQuestHelper
 	@Override
 	protected void setupZones()
 	{
-		Zone zone = new Zone(new WorldPoint(3306, 3507, 12), new WorldPoint(3312, 3513, 1));
+		Zone zone = new Zone(new WorldPoint(3306, 3507, 1), new WorldPoint(3312, 3513, 1));
 
 		isUpstairsLumberyard = new ZoneRequirement(zone);
 	}

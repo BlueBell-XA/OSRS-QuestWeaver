@@ -60,7 +60,7 @@ public class DreamMentor extends BasicQuestHelper
 {
 	//Items Required
 	ItemRequirement sealOfPassage, dreamVial, astralRune, astralRuneShards, groundAstralRune, dreamVialWater, dreamVialWithGoutweed,
-		pestleAndMortar, dreamPotion, foodAll1, foodAll2, foodAll3, food4, food6, goutweed, tinderbox, hammer, combatGear, food14, chest;
+		pestleAndMortar, dreamPotion, foodAll1, foodAll2, foodAll3, goutweed, tinderbox, hammer, combatGear, chest;
 
 	// Recommended
 	ItemRequirement lunarIsleTeleport, stamina;
@@ -68,8 +68,8 @@ public class DreamMentor extends BasicQuestHelper
 	Requirement inLunarMine, inCyrisusRoom, at40Health, at70Health, lookingAtBank, gotItems, cyrisusDressed, at100Health, litBrazier,
 		inArena, unlockedDream, inadaquacyNearby, everlastingNearby, untouchableNearby, illusiveNearby;
 
-	QuestStep goDownToCyrisus, enterCyrisusCave, talkToCyrisus, feed4Food, talkToCyrisus2, feed4Food2, talkToCyrisus3, feed6Food, talkToCyrisus4,
-		leaveCave, goUpToSurface, talkToJack, selectEquipment, goBackDownToCyrisus, enterCyrisusCaveAgain, giveCyrisusGear, useFood3, goBackDownAfterGearing,
+	QuestStep goDownToCyrisus, enterCyrisusCave, talkToCyrisus, feedToTwenty, talkToCyrisus2, feedToForty, talkToCyrisus3, feedToSeventy, talkToCyrisus4,
+		leaveCave, goUpToSurface, talkToJack, selectEquipment, goBackDownToCyrisus, enterCyrisusCaveAgain, giveCyrisusGear, feedToFull, goBackDownAfterGearing,
 		talkAfterHelping, supportCyrisusToRecovery, talkToOneiromancer, fillVialWithWater, addGoutweed, useHammerOnAstralRune, usePestleOnShards,
 		useGroundAstralOnVial, lightBrazier, talkToCyrisusForDream, killInadaquacy, killEverlasting, killUntouchable, killIllusive, returnToOneiromancer;
 
@@ -92,7 +92,7 @@ public class DreamMentor extends BasicQuestHelper
 		steps.put(2, startQuest);
 
 		ConditionalStep firstFeeding = new ConditionalStep(this, goDownToCyrisus);
-		firstFeeding.addStep(inCyrisusRoom, feed4Food);
+		firstFeeding.addStep(inCyrisusRoom, feedToTwenty);
 		firstFeeding.addStep(inLunarMine, enterCyrisusCave);
 		steps.put(4, firstFeeding);
 
@@ -103,14 +103,14 @@ public class DreamMentor extends BasicQuestHelper
 
 		ConditionalStep feedPhase2 = new ConditionalStep(this, goDownToCyrisus);
 		feedPhase2.addStep(new Conditions(inCyrisusRoom, at40Health), talkToCyrisus3);
-		feedPhase2.addStep(inCyrisusRoom, feed4Food2);
+		feedPhase2.addStep(inCyrisusRoom, feedToForty);
 		feedPhase2.addStep(inLunarMine, enterCyrisusCave);
 		steps.put(8, feedPhase2);
 		steps.put(10, feedPhase2);
 
 		ConditionalStep feedPhase3 = new ConditionalStep(this, goDownToCyrisus);
 		feedPhase3.addStep(new Conditions(inCyrisusRoom, at70Health), talkToCyrisus4);
-		feedPhase3.addStep(inCyrisusRoom, feed6Food);
+		feedPhase3.addStep(inCyrisusRoom, feedToSeventy);
 		feedPhase3.addStep(inLunarMine, enterCyrisusCave);
 		steps.put(12, feedPhase3);
 		steps.put(14, feedPhase3);
@@ -120,7 +120,7 @@ public class DreamMentor extends BasicQuestHelper
 		goGetArmour.addStep(new Conditions(inLunarMine, cyrisusDressed, at100Health), enterCyrisusCaveAgain);
 		goGetArmour.addStep(new Conditions(cyrisusDressed, at100Health), goBackDownAfterGearing);
 
-		goGetArmour.addStep(new Conditions(inCyrisusRoom, cyrisusDressed), useFood3);
+		goGetArmour.addStep(new Conditions(inCyrisusRoom, cyrisusDressed), feedToFull);
 		goGetArmour.addStep(new Conditions(inLunarMine, cyrisusDressed), enterCyrisusCaveAgain);
 		goGetArmour.addStep(new Conditions(cyrisusDressed), goBackDownAfterGearing);
 
@@ -192,12 +192,6 @@ public class DreamMentor extends BasicQuestHelper
 		foodAll2.setDisplayItemId(BankSlotIcons.getFood());
 		foodAll3 = new ItemRequirement("a third type of food", -1, 6);
 		foodAll3.setDisplayItemId(BankSlotIcons.getFood());
-		food14 = new ItemRequirement("food: 5x some type food, 5x some other type of food, 4x a third type of food", -1, 14);
-		food14.setDisplayItemId(BankSlotIcons.getFood());
-		food4 = new ItemRequirement("food: 1x some type of food, 1x some other type of food, 2x a third type of food", -1, 4);
-		food4.setDisplayItemId(BankSlotIcons.getFood());
-		food6 = new ItemRequirement("food: 2x some type of food, 2x some other type of food, 2x a third type of food", -1, 6);
-		food6.setDisplayItemId(BankSlotIcons.getFood());
 		tinderbox = new ItemRequirement("Tinderbox", ItemID.TINDERBOX);
 
 		chest = new ItemRequirement("Cyrisus's chest", ItemID.DREAM_CHEST);
@@ -229,7 +223,7 @@ public class DreamMentor extends BasicQuestHelper
 		at100Health = new VarbitRequirement(VarbitID.DREAM_HEALTH, 100, Operation.GREATER_EQUAL);
 
 		lookingAtBank = new WidgetTextRequirement(260, 41, "Cyrisus's Bank");
-		gotItems = new CyrisusBankConditional();
+		gotItems = new Conditions(chest.alsoCheckBank(), new CyrisusBankConditional());
 		cyrisusDressed = new VarbitRequirement(VarbitID.DREAM_ARMAMENT, 100);
 
 		litBrazier = new VarbitRequirement(VarbitID.LUNAR_BRAZIER_LIT, 1);
@@ -246,16 +240,19 @@ public class DreamMentor extends BasicQuestHelper
 
 	public void setupSteps()
 	{
-		goDownToCyrisus = new ObjectStep(this, ObjectID.LUNAR_MINE_SLANTY_LADDER_DOWN, new WorldPoint(2142, 3944, 0), "Enter the mine in the north east of Lunar Isle.", food14);
+		goDownToCyrisus = new ObjectStep(this, ObjectID.LUNAR_MINE_SLANTY_LADDER_DOWN, new WorldPoint(2142, 3944, 0),
+			"Enter the mine in the north east of Lunar Isle with three different foods.");
 		enterCyrisusCave = new ObjectStep(this, ObjectID.DREAM_CAVE_WALL_ENTRANCE, new WorldPoint(2335, 10346, 2), "Enter the cave entrance on the north wall.");
 		talkToCyrisus = new NpcStep(this, NpcID.DREAM_CYRISUS_UNCONSCIOUS, new WorldPoint(2346, 10360, 2), "Attempt to talk to the fallen man.");
 		talkToCyrisus.addDialogStep("Yes.");
 
-		feed4Food = new NpcStep(this, NpcID.DREAM_CYRISUS_UNCONSCIOUS, new WorldPoint(2346, 10360, 2), "Feed the fallen man 4 food. You'll need to alternate between at least 3 different types of food.", food4);
+		feedToTwenty = new NpcStep(this, NpcID.DREAM_CYRISUS_UNCONSCIOUS, new WorldPoint(2346, 10360, 2),
+			"Rotate three different foods until Cyrisus reaches 20% health.");
 
 		talkToCyrisus2 = new NpcStep(this, NpcID.DREAM_CYRISUS_BARELY_CONSCIOUS, new WorldPoint(2346, 10360, 2), "Talk to the fallen man.");
 		((NpcStep) (talkToCyrisus2)).addAlternateNpcs(NpcID.DREAM_CYRISUS_UNCONSCIOUS);
-		feed4Food2 = new NpcStep(this, NpcID.DREAM_CYRISUS_BARELY_CONSCIOUS, new WorldPoint(2346, 10360, 2), "Feed the fallen man 4 food. You'll need to alternate between at least 3 different types of food.", food4);
+		feedToForty = new NpcStep(this, NpcID.DREAM_CYRISUS_BARELY_CONSCIOUS, new WorldPoint(2346, 10360, 2),
+			"Rotate three different foods until Cyrisus reaches 40% health.");
 
 		// 3622 = spirit
 		talkToCyrisus3 = new NpcStep(this, NpcID.DREAM_CYRISUS_BARELY_CONSCIOUS, new WorldPoint(2346, 10360, 2), "Talk to the fallen man.");
@@ -275,7 +272,8 @@ public class DreamMentor extends BasicQuestHelper
 		talkToCyrisus3.addDialogSteps("You're very safe in this little cave.", "The suqah will never fit through that tunnel.");
 		talkToCyrisus3.addDialogSteps("Tell me a bit about yourself.", "Fishing!");
 
-		feed6Food = new NpcStep(this, NpcID.DREAM_CYRISUS_SITTING, new WorldPoint(2346, 10360, 2), "Feed Cyrisus 6 food. You'll need to alternate between at least 3 different types of food.", food6);
+		feedToSeventy = new NpcStep(this, NpcID.DREAM_CYRISUS_SITTING, new WorldPoint(2346, 10360, 2),
+			"Rotate three different foods until Cyrisus reaches 70% health.");
 		talkToCyrisus4 = new NpcStep(this, NpcID.DREAM_CYRISUS_SITTING, new WorldPoint(2346, 10360, 2), "Talk to Cyrisus.");
 		((NpcStep) (talkToCyrisus4)).addAlternateNpcs(NpcID.DREAM_CYRISUS);
 		talkToCyrisus4.addDialogSteps("You're looking better now.", "Well, you look and sound more lively.");
@@ -293,7 +291,7 @@ public class DreamMentor extends BasicQuestHelper
 		talkToCyrisus4.addDialogSteps("You're very safe in this little cave.", "The suqah will never fit through that tunnel.");
 		talkToCyrisus4.addDialogSteps("Tell me a bit about yourself.", "Fishing!");
 
-		leaveCave = new ObjectStep(this, ObjectID.DREAM_CAVE_WALL_ENTRANCE, new WorldPoint(12437, 2955, 0),
+		leaveCave = new ObjectStep(this, ObjectID.DREAM_CAVE_WALL_ENTRANCE,
 			"Talk to 'Bird's-Eye' Jack in the Lunar Isle bank.", sealOfPassage);
 		goUpToSurface = new ObjectStep(this, ObjectID.LUNAR_MINE_SLANTY_LADDER_UP, new WorldPoint(2330, 10353, 2), "Talk to 'Bird's-Eye' Jack in the Lunar Isle bank.", sealOfPassage);
 		selectEquipment = new SelectingCombatGear(this);
@@ -301,18 +299,19 @@ public class DreamMentor extends BasicQuestHelper
 			"Talk to 'Bird's-Eye' Jack in the Lunar Isle bank for Cyrisus's equipment.", sealOfPassage);
 		talkToJack.addDialogStep("Cyrisus in the mine");
 		talkToJack.addSubSteps(leaveCave, goUpToSurface, selectEquipment);
-		goBackDownToCyrisus = new ObjectStep(this, ObjectID.LUNAR_MINE_SLANTY_LADDER_DOWN, new WorldPoint(2142, 3944, 0), "Enter the mine in the north east of Lunar Isle.", chest, food6);
-		goBackDownAfterGearing = new ObjectStep(this, ObjectID.LUNAR_MINE_SLANTY_LADDER_DOWN, new WorldPoint(2142, 3944, 0), "Enter the mine in the north east of Lunar Isle.", food6);
+		goBackDownToCyrisus = new ObjectStep(this, ObjectID.LUNAR_MINE_SLANTY_LADDER_DOWN, new WorldPoint(2142, 3944, 0),
+			"Return to Cyrisus with his equipment and the remaining food.", chest);
+		goBackDownAfterGearing = new ObjectStep(this, ObjectID.LUNAR_MINE_SLANTY_LADDER_DOWN, new WorldPoint(2142, 3944, 0),
+			"Return to Cyrisus in the Lunar Isle mine.");
 		enterCyrisusCaveAgain = new ObjectStep(this, ObjectID.DREAM_CAVE_WALL_ENTRANCE, new WorldPoint(2335, 10346, 2), "Enter the cave entrance on the north wall.");
 		giveCyrisusGear = new NpcStep(this, NpcID.DREAM_CYRISUS, new WorldPoint(2346, 10360, 2), "Give Cyrisus his equipment.", chest);
 		giveCyrisusGear.addDialogStep("Talk about the Armament");
 		giveCyrisusGear.addSubSteps(goBackDownToCyrisus, enterCyrisusCaveAgain);
 
-		useFood3 = new NpcStep(this, NpcID.DREAM_CYRISUS, new WorldPoint(2346, 10360, 2), "Feed Cyrisus alternating types of food.", food6);
-		useFood3.addSubSteps(goBackDownAfterGearing);
-		((NpcStep) (useFood3)).addAlternateNpcs(NpcID.DREAM_CYRISUS_RANGER);
-		((NpcStep) (useFood3)).addAlternateNpcs(NpcID.DREAM_CYRISUS_MELEE);
-		((NpcStep) (useFood3)).addAlternateNpcs(NpcID.DREAM_CYRISUS_CASTER);
+		feedToFull = new NpcStep(this, NpcID.DREAM_CYRISUS, new WorldPoint(2346, 10360, 2),
+			"Rotate three different foods until Cyrisus reaches full health.");
+		feedToFull.addSubSteps(goBackDownAfterGearing);
+		((NpcStep) (feedToFull)).addAlternateNpcs(NpcID.DREAM_CYRISUS_RANGER, NpcID.DREAM_CYRISUS_MELEE, NpcID.DREAM_CYRISUS_CASTER);
 
 		supportCyrisusToRecovery = new NpcStep(this, NpcID.DREAM_CYRISUS, new WorldPoint(2346, 10360, 2), "Talk to Cyrisus until he's fully recovered.");
 		((NpcStep) (supportCyrisusToRecovery)).addAlternateNpcs(NpcID.DREAM_CYRISUS_RANGER);
@@ -404,7 +403,12 @@ public class DreamMentor extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Collections.singletonList(new ItemReward("15,000 Experience Lamp (Combat, No Prayer or Attack)", ItemID.THOSF_REWARD_LAMP, 1)); //4447 Is placeholder for filtering.
+		return Collections.singletonList(new ItemReward("Dreamy lamp (15,000 XP in Strength, Defence, Hitpoints, Ranged or Magic)", ItemID.DREAM_LANTERN, 1));
+	}
+
+	public static boolean equipmentSelected(net.runelite.api.Client client)
+	{
+		return CyrisusArmourSet.isReady(client);
 	}
 
 	@Override
@@ -420,8 +424,8 @@ public class DreamMentor extends BasicQuestHelper
 	{
 		List<PanelDetails> allSteps = new ArrayList<>();
 		allSteps.add(new PanelDetails("Helping Cyrisus", Arrays.asList(goDownToCyrisus, enterCyrisusCave,
-			talkToCyrisus, feed4Food, talkToCyrisus2, feed4Food2, talkToCyrisus3, feed6Food, talkToCyrisus4, talkToJack, giveCyrisusGear,
-			useFood3, supportCyrisusToRecovery), Arrays.asList(foodAll1, foodAll2, foodAll3, sealOfPassage), Arrays.asList(lunarIsleTeleport.quantity(3), stamina)));
+			talkToCyrisus, feedToTwenty, talkToCyrisus2, feedToForty, talkToCyrisus3, feedToSeventy, talkToCyrisus4, talkToJack, giveCyrisusGear,
+			feedToFull, supportCyrisusToRecovery), Arrays.asList(foodAll1, foodAll2, foodAll3, sealOfPassage), Arrays.asList(lunarIsleTeleport.quantity(3), stamina)));
 		allSteps.add(new PanelDetails("Defeating his fear", Arrays.asList(talkToOneiromancer, fillVialWithWater, addGoutweed,
 			useHammerOnAstralRune, usePestleOnShards, useGroundAstralOnVial, lightBrazier, talkToCyrisusForDream, killInadaquacy,
 			killEverlasting, killUntouchable, killIllusive, returnToOneiromancer), sealOfPassage, goutweed, astralRune, hammer,

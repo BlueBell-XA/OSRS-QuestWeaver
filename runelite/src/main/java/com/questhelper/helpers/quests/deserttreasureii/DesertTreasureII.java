@@ -70,6 +70,30 @@ import static com.questhelper.requirements.util.LogicHelper.or;
 
 public class DesertTreasureII extends BasicQuestHelper
 {
+	private List<Integer> tripOrder;
+
+	/** Expeditions selected by the trip are transient. The sidebar keeps its own order. */
+	public void setTripExpedition(Integer panel)
+	{
+		if (panel == null)
+		{
+			tripOrder = null;
+			return;
+		}
+		if (tripOrder != null && tripOrder.get(0).equals(panel)) return;
+		var order = new ArrayList<Integer>();
+		order.add(panel);
+		for (int id : List.of(0, 1, 2, 3))
+			if (id != panel) order.add(id);
+		tripOrder = List.copyOf(order);
+	}
+
+	@Override
+	public List<Integer> getSidebarOrder()
+	{
+		return tripOrder == null ? super.getSidebarOrder() : tripOrder;
+	}
+
 	List<PanelDetails> allSteps = new ArrayList<>();
 
 	DetailedQuestStep attemptToEnterVaultDoor, attemptToEnterVaultDoor2, talkToAsgarnia,
@@ -290,14 +314,15 @@ public class DesertTreasureII extends BasicQuestHelper
 		goPlaceFinalMedallion.addStep(inCellRegion, getMedallionFromChest);
 		steps.put(94, goPlaceFinalMedallion);
 		steps.put(96, goPlaceFinalMedallion);
-//		steps.put(98, defeatWights);
 		ConditionalStep finalBit = new ConditionalStep(this, enterVaultFinalSteps);
 		finalBit.addStep(and(inFinalRoom, defeatedWights), talkToAzzanandra);
 		finalBit.addStep(and(inFinalRoom, perstenAttacking), defeatPersten);
 		finalBit.addStep(and(inFinalRoom, kasondeAttacking), defeatKasonde);
 		finalBit.addStep(and(inFinalRoom, ketlaAttacking), defeatKetla);
 		finalBit.addStep(and(inFinalRoom, assassinAttacking), defeatAssassin);
+		finalBit.addStep(inFinalRoom, cutsceneThenWights);
 		finalBit.addStep(inVault, goDownSteps);
+		steps.put(98, finalBit);
 		steps.put(100, finalBit);
 		steps.put(102, finalBit);
 		steps.put(104, finalBit);

@@ -28,6 +28,7 @@ import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemRequirement;
@@ -42,6 +43,7 @@ import com.questhelper.rewards.ExperienceReward;
 import com.questhelper.rewards.QuestPointReward;
 import com.questhelper.rewards.UnlockReward;
 import com.questhelper.steps.*;
+import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.ItemID;
@@ -53,6 +55,74 @@ import java.util.*;
 
 public class SpiritsOfTheElid extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+	private QuestStep exitSource, exitCrevice;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripChooses(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return checkpoint.equals(tripCheckpoint);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return "Follow the current QuestWeaver checkpoint";
+			}
+		};
+	}
+
+	private void applyTripSteps(Map<Integer, QuestStep> steps)
+	{
+		var choices = Map.ofEntries(
+			Map.entry("ELID_BALLAD", speakToGhaslor),
+			Map.entry("ELID_CUPBOARD", openCupboard),
+			Map.entry("ELID_SEW_TOP", useNeedleTornRobesTop),
+			Map.entry("ELID_SEW_BOTTOM", useNeedleTornRobes),
+			Map.entry("ELID_KEY", telegrabKey),
+			Map.entry("ELID_SOURCE_RESTOCK", exitSource),
+			Map.entry("ELID_ENTER", enterCave),
+			Map.entry("ELID_ROBE_DOOR", useAncestralKey),
+			Map.entry("ELID_WHITE", openStabDoor),
+			Map.entry("ELID_WHITE_DOOR", openStabDoorAfterGolem),
+			Map.entry("ELID_THIEVE", clearChannel),
+			Map.entry("ELID_GREY", openSlashDoor),
+			Map.entry("ELID_GREY_DOOR", openSlashDoorAfterGolem),
+			Map.entry("ELID_MINE", clearChannel2),
+			Map.entry("ELID_BLACK", openCrushDoor),
+			Map.entry("ELID_BLACK_DOOR", openCrushDoorAfterGolem),
+			Map.entry("ELID_SHOOT", clearChannel3),
+			Map.entry("ELID_NORTH", openFarNorthDoor),
+			Map.entry("ELID_SPIRITS", speakToSpirits),
+			Map.entry("ELID_SOURCE_OUT", exitSource),
+			Map.entry("ELID_MAYOR", speakToAwusah2),
+			Map.entry("ELID_SHOES", takeShoes),
+			Map.entry("ELID_SOLE", cutShoes),
+			Map.entry("ELID_CREVICE_RESTOCK", exitCrevice),
+			Map.entry("ELID_CREVICE", enterCrevice),
+			Map.entry("ELID_GENIE", talkToGenie),
+			Map.entry("ELID_TRADE", talkToGenieAgain),
+			Map.entry("ELID_CREVICE_OUT", exitCrevice),
+			Map.entry("ELID_FINISH", useStatuette));
+		steps.replaceAll((stage, previous) ->
+		{
+			if (stage < 20) return previous;
+			var step = new ConditionalStep(this, previous);
+			choices.forEach((name, leaf) ->
+				step.addStep(tripChooses(name), stage == 55 && leaf == talkToGenieAgain ? talkToGenie : leaf));
+			return step;
+		});
+	}
+
 	//Items Required
 	ItemRequirement airRune, lawRune, needle, thread, crushWep, stabWep, slashWep, lightSource, knife, rope,
 		pickaxe, bow, arrows, tornRobeTop, tornRobeBottom, robeOfElidinisTop, robeOfElidinisBottom,
@@ -123,6 +193,7 @@ public class SpiritsOfTheElid extends BasicQuestHelper
 
 		steps.put(50, talkToGenieAgain);
 		steps.put(55, useStatuette);
+		applyTripSteps(steps);
 		return steps;
 	}
 
@@ -145,6 +216,7 @@ public class SpiritsOfTheElid extends BasicQuestHelper
 		slashWep.setDisplayItemId(ItemID.RUNE_SCIMITAR);
 		lightSource = new ItemRequirement("Light source", ItemCollections.LIGHT_SOURCES, 1).isNotConsumed();
 		knife = new ItemRequirement("Knife", ItemID.KNIFE).highlighted().isNotConsumed();
+		knife.addAlternates(ItemID.FLETCHING_KNIFE);
 		rope = new ItemRequirement("Rope", ItemID.ROPE).highlighted();
 		pickaxe = new ItemRequirement("Any Pickaxe", ItemCollections.PICKAXES, 1).isNotConsumed();
 		bow = new ItemRequirement("Any bow", ItemCollections.BOWS, 1, true).isNotConsumed();
@@ -234,7 +306,12 @@ public class SpiritsOfTheElid extends BasicQuestHelper
 			"Cast the Telekinetic Grab spell on the ancestral key on the table.", normalBook, airRune, lawRune);
 
 		//The Golems
-		enterCave = new ObjectStep(this, ObjectID.DESERT_WATER_CAVE_ROOT, new WorldPoint(3370, 3132, 0), "Use the rope on the root to enter the cave north-west of Nardah where the river turns into a waterfall.", rope);
+		enterCave = new ObjectStep(this, ObjectID.DESERT_WATER_CAVE_ROOT, new WorldPoint(3370, 3132, 0),
+			"Enter the cave at the waterfall. Attach a rope to the root if needed.")
+			.addAlternateObjects(ObjectID.ELID_CLIMBING_ROPE_ROOT);
+		exitSource = new ObjectStep(this, ObjectID.ELID_CLIMBING_ROPE_UP, "Return to the entrance and climb the rope to the waterfall.")
+			.addAlternateObjects(ObjectID.ELID_CLIMBING_ROPE_UP_3X3);
+		enterCave.addSubSteps(exitSource);
 		enterCave.addIcon(ItemID.ROPE);
 		useAncestralKey = new ObjectStep(this, ObjectID.ELID_UNDERGROUND_ROBE_DOOR, new WorldPoint(3353, 9544, 0), "Equip the Robes of " +
 			"Elidinis and use the ancestral key on the door.", ancestralKey, robeOfElidinisTopEquipped,
@@ -261,7 +338,8 @@ public class SpiritsOfTheElid extends BasicQuestHelper
 				"with the crush attack style.", crushWep);
 		openCrushDoorAfterGolem = new ObjectStep(this, ObjectID.ELID_BLACKGOLEM_DOOR, new WorldPoint(3372, 9556, 0), "Open the north-eastern door again.");
 		openCrushDoor.addSubSteps(openCrushDoorAfterGolem);
-		clearChannel3 = new NpcStep(this, NpcID.ELID_RANGING_TARGET, new WorldPoint(3376, 9557, 0), "Clear the Water Channel by shooting the target then leave the room.", bow, arrows);
+		clearChannel3 = new NpcStep(this, NpcID.ELID_RANGING_TARGET, new WorldPoint(3376, 9557, 0),
+			"Hit the target with Ranged or Magic while your Ranged is at least 37.");
 
 		openFarNorthDoor = new ObjectStep(this, ObjectID.ELID_UNDERGROUND_LAKE_DOOR, new WorldPoint(3354, 9558, 0), "Open the door to the north near the lake.");
 		speakToSpirits = new NpcStep(this, NpcID.ELID_WATERSPIRIT, new WorldPoint(3364, 9589, 0), "Talk to the Water Spirits on the north side of the lake.", true);
@@ -276,8 +354,12 @@ public class SpiritsOfTheElid extends BasicQuestHelper
 			"Take the shoes near the doorway then leave Awusah's house.", shoes);
 		leaveAwusah = new DetailedQuestStep(this, new WorldPoint(3431, 2915, 0), "Leave Awusah's home.");
 		takeShoes.addSubSteps(leaveAwusah);
-		cutShoes = new DetailedQuestStep(this, "Use a knife on the shoes to cut out the sole.", knife, shoes);
-		enterCrevice = new ObjectStep(this, ObjectID.ELID_CREVICE_CLICKZONE, new WorldPoint(3373, 2905, 0), "Enter the crevice to the west of Nardah.", rope, lightSource);
+		cutShoes = new DetailedQuestStep(this, "Step outside the mayor's house and use a knife on the shoes.", knife, shoes);
+		enterCrevice = new ObjectStep(this, ObjectID.ELID_CREVICE_CLICKZONE, new WorldPoint(3373, 2905, 0),
+			"Enter the crevice west of Nardah with a light source. Attach a rope if needed.", lightSource);
+		exitCrevice = new ObjectStep(this, ObjectID.ELID_UNDERGROUND_EXIT, "Climb out of the crevice.")
+			.addAlternateObjects(ObjectID.ELID_CLIMBING_ROPE_UP);
+		enterCrevice.addSubSteps(exitCrevice);
 		enterCrevice.addIcon(ItemID.ROPE);
 		talkToGenie = new NpcStep(this, NpcID.ELID_GENIE, new WorldPoint(3371, 9320, 0), "Talk to the Genie in the Crevice.");
 		talkToGenie.addDialogSteps("I'm after a statue that was thrown down here.", "Maybe I can make a deal for it?", "Ok I agree to the deal.");

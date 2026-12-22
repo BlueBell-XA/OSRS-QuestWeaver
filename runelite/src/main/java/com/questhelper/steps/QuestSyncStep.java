@@ -28,7 +28,6 @@ import com.questhelper.QuestWeaverPlugin;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.tools.QuestWidgets;
-import net.runelite.api.ScriptID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.util.ColorUtil;
 
@@ -36,7 +35,6 @@ import java.awt.*;
 
 public class QuestSyncStep extends QuestStep
 {
-	private boolean hasScrolled;
 	private final QuestHelperQuest quest;
 
 	public QuestSyncStep(QuestHelper questHelper, QuestHelperQuest quest, String text)
@@ -57,17 +55,17 @@ public class QuestSyncStep extends QuestStep
 		}
 
 		Widget questsContainer = client.getWidget(QuestWidgets.QUEST_CONTAINER.getPackedId());
-
-		Widget finalEmoteWidget = null;
+		if (questsContainer == null || questsContainer.getDynamicChildren() == null)
+		{
+			return;
+		}
 
 		Color overlayColor = questHelper.getConfig().targetOverlayColor();
-
 
 		for (Widget questWidget : questsContainer.getDynamicChildren())
 		{
 			if (questWidget.getText().equals(quest.getName()))
 			{
-				finalEmoteWidget = questWidget;
 				if (questWidget.getCanvasLocation().getY() > questContainer.getCanvasLocation().getY() &&
 					questWidget.getCanvasLocation().getY() < questContainer.getCanvasLocation().getY() + questContainer.getHeight())
 				{
@@ -80,30 +78,5 @@ public class QuestSyncStep extends QuestStep
 			}
 		}
 
-		if (!hasScrolled)
-		{
-			hasScrolled = true;
-			scrollToWidget(finalEmoteWidget);
-		}
-	}
-
-	void scrollToWidget(Widget widget)
-	{
-		final Widget parent = client.getWidget(QuestWidgets.QUESTLIST_CONTAINER.getPackedId());
-
-		if (widget == null || parent == null)
-		{
-			return;
-		}
-
-		final int newScroll = Math.max(0, Math.min(parent.getScrollHeight(),
-			(widget.getRelativeY() / 2 + (widget.getHeight()) / 2) - parent.getHeight() / 2));
-
-		client.runScript(
-			ScriptID.UPDATE_SCROLLBAR,
-			QuestWidgets.QUESTLIST_SCROLLBAR.getId(),
-			QuestWidgets.QUESTLIST_CONTAINER.getId(),
-			newScroll
-		);
 	}
 }

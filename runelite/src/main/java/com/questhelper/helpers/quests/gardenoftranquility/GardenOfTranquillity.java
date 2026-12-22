@@ -28,6 +28,7 @@ import com.questhelper.collections.ItemCollections;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
 import com.questhelper.questinfo.QuestHelperQuest;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.conditional.NpcCondition;
@@ -55,6 +56,21 @@ import java.util.*;
 
 public class GardenOfTranquillity extends BasicQuestHelper
 {
+	private String tripCheckpoint;
+
+	public void setTripCheckpoint(String checkpoint)
+	{
+		tripCheckpoint = checkpoint;
+	}
+
+	private Requirement tripPrefers(String checkpoint)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(net.runelite.api.Client client) { return checkpoint.equals(tripCheckpoint); }
+			@Override public String getDisplayText() { return "Selected garden trip"; }
+		};
+	}
 	ItemRequirement ringOfCharos, rake, dibber, spade, secateurs, wateringCan, trowel, plantCure2, marigoldSeed,
 		cabbageSeed3, onionSeed3, hammer, essence, pestle, plantPot, compost2, compost;
 
@@ -170,7 +186,7 @@ public class GardenOfTranquillity extends BasicQuestHelper
 		plantGarden.addStep(notPlantedYellowOrchid, plantYellowOrchid);
 		plantGarden.addStep(notPlantedVine, plantVine);
 		plantGarden.addStep(notPlantedSnowdrop, plantSnowdrop);
-		plantGarden.addStep(notPlantedWhiteTree, plantWhiteTree);
+		plantGarden.addStep(new Conditions(notPlantedWhiteTree, new Conditions(LogicType.NOR, tripPrefers("GOT_PLANT"))), plantWhiteTree);
 		plantGarden.addStep(notPlantedDelphinium, plantDelphinium);
 		plantGarden.addStep(notPlantedPinkRose, plantPinkRose);
 		plantGarden.addStep(notPlantedRedRose, plantRedRose);
@@ -200,7 +216,45 @@ public class GardenOfTranquillity extends BasicQuestHelper
 		makingAGarden.addStep(new Conditions(plantedMarigold, plantedOnions, plantedCabbages), helpingDantaera);
 		makingAGarden.addStep(new Conditions(plantedMarigold, plantedOnions), helpingKragen);
 		makingAGarden.addStep(plantedMarigold, helpingLyra);
-		steps.put(40, makingAGarden);
+		var mixCure = new ConditionalStep(this, useHammerOnEssence);
+		mixCure.addStep(hasDust, useEssenceOnCure);
+		mixCure.addStep(hasShards, usePestleOnShards);
+		var preferredVisit = new ConditionalStep(this, makingAGarden);
+		Map.<String, QuestStep>ofEntries(
+			Map.entry("GOT_ELSTAN", talkToElstan),
+			Map.entry("GOT_MARIGOLD", plantMarigolds),
+			Map.entry("GOT_PICK_MARIGOLD", collectMarigold),
+			Map.entry("GOT_DELPHINIUMS", giveElstanMarigold),
+			Map.entry("GOT_LYRA", talkToLyra),
+			Map.entry("GOT_ONIONS", plantOnions),
+			Map.entry("GOT_ORCHIDS", talkToLyraAgain),
+			Map.entry("GOT_KRAGEN", talkToKragen),
+			Map.entry("GOT_CABBAGES", plantCabbage),
+			Map.entry("GOT_SNOWDROPS", talkToKragenAgain),
+			Map.entry("GOT_DANTAERA", talkToDantaera),
+			Map.entry("GOT_SHOOT", useSecateursOnWhiteTree),
+			Map.entry("GOT_POT", useShootOnPot),
+			Map.entry("GOT_WATER", useCanOnPot),
+			Map.entry("GOT_ALTHRIC", talkToAlthric),
+			Map.entry("GOT_WELL", useCharosOnWell),
+			Map.entry("GOT_ROSES", helpingAlthric),
+			Map.entry("GOT_FISH", fishForRing),
+			Map.entry("GOT_BERNALD", talkToBernald),
+			Map.entry("GOT_FIRST_CURE", useCureOnVine),
+			Map.entry("GOT_ALAIN", talkToAlain),
+			Map.entry("GOT_MIX_CURE", mixCure),
+			Map.entry("GOT_VINE_CURE", useMagicalCureOnVine),
+			Map.entry("GOT_VINE_SEEDS", talkToBernaldForSeeds),
+			Map.entry("GOT_TREE", plantWhiteTree),
+			Map.entry("GOT_PLANT", plantGarden),
+			Map.entry("GOT_TROLLEY", talkToEllamariaForTrolley),
+			Map.entry("GOT_KING_LOAD", useTrolleyOnLumbridgeStatue),
+			Map.entry("GOT_KING_PLACE", pushLumbridgeStatue),
+			Map.entry("GOT_SARA_LOAD", useTrolleyOnFaladorStatue),
+			Map.entry("GOT_SARA_PLACE", pushFaladorStatue),
+			Map.entry("GOT_REVIEW", talkToEllmariaAfterGrown)
+		).forEach((checkpoint, step) -> preferredVisit.addStep(tripPrefers(checkpoint), step));
+		steps.put(40, preferredVisit);
 
 		steps.put(50, talkToRoald);
 
@@ -382,16 +436,13 @@ public class GardenOfTranquillity extends BasicQuestHelper
 			"Talk to the Wise Old Man in Draynor Village.", ringOfCharos);
 		talkToWom.addDialogSteps("Queen Ellamaria has sent me to seek your guidance.", "I have returned to you with " +
 			"the Ring of Charos.", "Can I retake the diplomacy test?");
-		talkToWom.addWidgetChoice("Show them a range of colours so that they can come to a compromise.", 133, 566, 133);
-		talkToWom.addWidgetChoice("Take his generous gift even though you have no need for it.", 162, 566, 133);
-		talkToWom.addWidgetChoice("It's absolutely, unquestionably the most interesting thing I've ever done!", 162, 566, 133);
-		talkToWom.addWidgetChoice("Put on the silly helmet and jump into the cannon.", 162, 566, 133);
-		talkToWom.addWidgetChoice("Put on the silly helmet and jump into the cannon.", 162, 566, 133);
-		talkToWom.addWidgetChoice("You of course Pkmaster0036, no one could ever challenge your greatness!", 162, 566
-			, 133);
-		talkToWom.addWidgetChoice("I'll do whatever you ask - I just love the monarchy!", 162, 566, 133);
-		talkToWom.addWidgetChoice("No, especially not that wise old man, who doesn't look at all suspicious.", 162,
-			566, 133);
+		talkToWom.addWidgetChoice("Show them a range of colours so that they can come to a compromise.", 133, 566);
+		talkToWom.addWidgetChoice("Take his generous gift even though you have no need for it.", 162, 566);
+		talkToWom.addWidgetChoice("It's absolutely, unquestionably the most interesting thing I've ever done!", 162, 566);
+		talkToWom.addWidgetChoice("Put on the silly helmet and jump into the cannon.", 162, 566);
+		talkToWom.addWidgetChoice("You of course Pkmaster0036, no one could ever challenge your greatness!", 162, 566);
+		talkToWom.addWidgetChoice("I'll do whatever you ask - I just love the monarchy!", 162, 566);
+		talkToWom.addWidgetChoice("No, especially not that wise old man, who doesn't look at all suspicious.", 162, 566);
 
 		talkToElstan = new NpcStep(this, NpcID.ELSTAN, new WorldPoint(3056, 3311, 0),
 			"Talk to Elstan north west of Draynor Village.", ringOfCharosA.equipped());

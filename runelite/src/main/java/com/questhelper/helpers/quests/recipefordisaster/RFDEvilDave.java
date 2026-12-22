@@ -32,6 +32,7 @@ import com.questhelper.questhelpers.QuestUtil;
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.questinfo.QuestVarbits;
 import com.questhelper.requirements.Requirement;
+import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.FollowerItemRequirement;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
@@ -91,8 +92,9 @@ public class RFDEvilDave extends BasicQuestHelper
 
 		steps.put(3, makeStew);
 
-		ConditionalStep goGiveStewToEvilDave = new ConditionalStep(this, enterDiningRoomAgain);
-		goGiveStewToEvilDave.addStep(inDiningRoom, useStewOnEvilDave);
+		ConditionalStep goGiveStewToEvilDave = new ConditionalStep(this, makeStew);
+		goGiveStewToEvilDave.addStep(new Conditions(evilStew, inDiningRoom), useStewOnEvilDave);
+		goGiveStewToEvilDave.addStep(evilStew.alsoCheckBank(), enterDiningRoomAgain);
 		steps.put(4, goGiveStewToEvilDave);
 
 		return steps;
@@ -225,7 +227,7 @@ public class RFDEvilDave extends BasicQuestHelper
 	@Override
 	public QuestState getState(Client client)
 	{
-		int questState = getQuest().getVar(client);
+		int questState = client.getVarbitValue(VarbitID.HUNDRED_DAVE_MAIN);
 		if (questState == 0)
 		{
 			return QuestState.NOT_STARTED;

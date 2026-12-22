@@ -39,7 +39,6 @@ import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.rewards.*;
-import com.questhelper.runeliteobjects.extendedruneliteobjects.RuneliteObjectManager;
 import com.questhelper.steps.DetailedQuestStep;
 import com.questhelper.steps.OwnerStep;
 import com.questhelper.steps.QuestStep;
@@ -72,9 +71,6 @@ public abstract class QuestHelper implements Module, QuestDebugRenderer
 	@Inject
 	@Getter
 	protected ConfigManager configManager;
-
-	@Inject
-	protected RuneliteObjectManager runeliteObjectManager;
 
 	@Getter
 	@Setter
@@ -127,12 +123,6 @@ public abstract class QuestHelper implements Module, QuestDebugRenderer
 
 	public void shutDown()
 	{
-		removeRuneliteObjects();
-	}
-
-	public void removeRuneliteObjects()
-	{
-		runeliteObjectManager.removeGroupAndSubgroups(toString());
 	}
 
 	/**
@@ -265,7 +255,7 @@ public abstract class QuestHelper implements Module, QuestDebugRenderer
 
 	public QuestState getState(Client client)
 	{
-		return quest.getState(client, configManager);
+		return quest.getState(client);
 	}
 
 	public boolean clientMeetsRequirements()

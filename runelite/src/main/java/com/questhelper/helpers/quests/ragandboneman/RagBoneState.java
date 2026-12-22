@@ -24,6 +24,8 @@
  */
 package com.questhelper.helpers.quests.ragandboneman;
 
+import com.questhelper.QuestHelperConfig;
+import com.questhelper.requirements.AbstractRequirement;
 import com.questhelper.requirements.Requirement;
 import com.questhelper.requirements.conditional.Conditions;
 import com.questhelper.requirements.item.ItemOnTileRequirement;
@@ -34,10 +36,12 @@ import com.questhelper.requirements.var.VarbitRequirement;
 import com.questhelper.requirements.widget.WidgetTextRequirement;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.util.Text;
+import net.runelite.client.config.ConfigManager;
 
 @AllArgsConstructor
 public enum RagBoneState
@@ -97,7 +101,14 @@ public enum RagBoneState
 
 	private final Requirement boneIsBeingCleaned;
 
-	private final Conditions hadFromWidgets;
+	private static final String JOURNAL_KEY = "ragBoneJournal";
+	private static final long READ_FIRST = 1L << 60;
+	private static final long READ_SECOND = 1L << 61;
+	private static ConfigManager journalConfig;
+	private final Requirement hadFromWidgets;
+	private final WidgetTextRequirement handedInJournalLine;
+	@Getter
+	private final int boilerVarbitValue;
 
 	private final Requirement hadBoneItem;
 	private final Requirement hadBoneInVinegar;
@@ -105,9 +116,22 @@ public enum RagBoneState
 
 	RagBoneState(String nameInList, int boilerVarbitValue, int boneID, int potBoneID, int polishedBoneID)
 	{
-		// Mark always true once obtained as no way to identify if a bone has been handed in easily
-		var hadFromWidgetsCheck = new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "<str>" + nameInList);
-		hadFromWidgets = new Conditions(true, hadFromWidgetsCheck);
+		handedInJournalLine = new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "<str>" + nameInList);
+		this.boilerVarbitValue = boilerVarbitValue;
+		hadFromWidgets = new AbstractRequirement()
+		{
+			@Override
+			public boolean check(Client client)
+			{
+				return isAccepted(savedJournal(journalConfig)) || handedInJournalLine.checkWidget(client);
+			}
+
+			@Override
+			public String getDisplayText()
+			{
+				return nameInList + " accepted";
+			}
+		};
 
 		boneItem = new ItemRequirement(Text.titleCase(this), boneID);
 		boneItem.addAlternates(potBoneID, polishedBoneID);
@@ -155,6 +179,78 @@ public enum RagBoneState
 	public Requirement handedInBone()
 	{
 		return hadFromWidgets;
+	}
+
+	public static void useProfileJournal(ConfigManager config)
+	{
+		journalConfig = config;
+	}
+
+	public enum TripWork { REVIEW, VINEGAR, MIX, BOIL, HAND }
+
+	static Requirement follows(java.util.function.BooleanSupplier requested)
+	{
+		return new AbstractRequirement()
+		{
+			@Override public boolean check(Client client) { return requested.getAsBoolean(); }
+			@Override public String getDisplayText() { return "Active bone checkpoint"; }
+		};
+	}
+
+	public static boolean journalReviewed(long evidence, boolean second)
+	{
+		return (evidence & (second ? READ_SECOND : READ_FIRST)) != 0;
+	}
+
+	public boolean isAccepted(long evidence)
+	{
+		return (evidence & (1L << boilerVarbitValue)) != 0;
+	}
+
+	public static void requestJournalRefresh(ConfigManager config, boolean second)
+	{
+		long stored = savedJournal(config);
+		long updated = stored & ~(second ? READ_SECOND : READ_FIRST);
+		if (stored != updated)
+			config.setRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, JOURNAL_KEY, Long.toString(updated));
+	}
+
+	private static long savedJournal(ConfigManager config)
+	{
+		if (config == null) return 0;
+		String stored = config.getRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, JOURNAL_KEY);
+		if (stored == null) return 0;
+		try
+		{
+			return Long.parseLong(stored);
+		}
+		catch (NumberFormatException ignored)
+		{
+			return 0;
+		}
+	}
+
+	/** Record only struck-through bones in the currently displayed quest journal. */
+	public static long observeJournal(Client client, ConfigManager config)
+	{
+		long known = savedJournal(config);
+		var title = client.getWidget(InterfaceID.Questjournal.TITLE);
+		if (title == null || title.isHidden()) return known;
+		String expanded = client.macroExpand(title.getText());
+		if (expanded == null) return known;
+		String text = Text.removeTags(expanded).strip();
+		boolean first = "Rag and Bone Man I".equals(text);
+		boolean second = "Rag and Bone Man II".equals(text);
+		var body = client.getWidget(InterfaceID.Questjournal.TEXTLAYER);
+		if ((!first && !second) || body == null || body.isHidden()) return known;
+		long observed = known | (second ? READ_SECOND : READ_FIRST);
+		for (var bone : second ? RagBoneGroups.getRagBoneIIStates() : RagBoneGroups.getRagBoneIStates())
+		{
+			if (bone.handedInJournalLine.checkWidget(client)) observed |= 1L << bone.boilerVarbitValue;
+		}
+		if (observed != known && config != null)
+			config.setRSProfileConfiguration(QuestHelperConfig.QUEST_BACKGROUND_GROUP, JOURNAL_KEY, Long.toString(observed));
+		return observed;
 	}
 
 	public ItemOnTileRequirement boneNearby()

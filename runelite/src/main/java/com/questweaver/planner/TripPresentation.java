@@ -2,19 +2,26 @@ package com.questweaver.planner;
 
 import com.questhelper.questinfo.QuestHelperQuest;
 import com.questweaver.planner.LumbridgeTrip.Stop;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.Set;
+import lombok.AllArgsConstructor;
 import lombok.Value;
+import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 
 /** Immutable sidebar data transferred from the client thread to Swing. */
 @Value
+@AllArgsConstructor
 class TripPresentation
 {
-	enum Phase { DISCONNECTED, GUIDING, PAUSED, BLOCKED, COMPLETE, SKIPPED }
-	enum RouteState { DONE, CURRENT, UPCOMING, SKIPPED }
-	enum BankState { UNCHECKED, STALE, LOADING, LIVE }
+	enum Phase { DISCONNECTED, PLANNING, GUIDING, PAUSED, BLOCKED, COMPLETE, SKIPPED }
+	enum RouteState { CURRENT, UPCOMING, SKIPPED, PENDING, LOCKED }
+	enum BankState { UNCHECKED, STALE, LOADING, LIVE, UNAVAILABLE }
 
 	String profile;
 	Phase phase;
@@ -27,22 +34,68 @@ class TripPresentation
 	boolean canRestore;
 	boolean needsConfirmation;
 	boolean slayerLamp;
+	boolean kourendSlayerLamps;
 	boolean saveFailed;
+	List<QuestLampPlan.Recommendation> lampRecommendations;
+	QuestPointProgress questPoints;
+	Set<Skill> preferredRewardSkills;
+
+	@Value
+	static class QuestPointProgress
+	{
+		int observed;
+		int maximum;
+	}
+
+	TripPresentation(String profile, Phase phase, String notice, CurrentAction current, List<RouteStop> route,
+		Packing packing, SlayerForecast.Forecast forecast, boolean active, boolean canRestore, boolean needsConfirmation,
+		boolean slayerLamp, boolean kourendSlayerLamps, boolean saveFailed)
+	{
+		this(profile, phase, notice, current, route, packing, forecast, active, canRestore, needsConfirmation,
+			slayerLamp, kourendSlayerLamps, saveFailed, List.of(), null, Set.of());
+	}
 
 	static TripPresentation disconnected(String message)
 	{
 		return new TripPresentation(null, Phase.DISCONNECTED, message, null, List.of(), null, null,
-			false, false, false, false, false);
+			false, false, false, false, false, false);
 	}
 
-	static List<RouteStop> route(List<Stop> live, List<Stop> remaining, int skipped)
+	static List<RouteStop> route(List<List<Stop>> chains, List<Stop> remaining, Set<Stop> skipped)
 	{
-		Stop current = remaining.isEmpty() ? null : remaining.get(0);
-		return Arrays.stream(Stop.values()).map(stop -> {
-			RouteState state = !live.contains(stop) ? RouteState.DONE : stop == current ? RouteState.CURRENT
-				: (skipped & stop.skipBit()) != 0 ? RouteState.SKIPPED : RouteState.UPCOMING;
-			return new RouteStop(stop.quest, stop.title, state);
-		}).collect(Collectors.toUnmodifiableList());
+		return route(chains, remaining, skipped, Map.of());
+	}
+
+	static List<RouteStop> route(List<List<Stop>> chains, List<Stop> remaining, Set<Stop> skipped, Map<Stop, String> gated)
+	{
+		var live = new LinkedHashSet<Stop>();
+		chains.forEach(live::addAll);
+		var scheduled = new HashSet<>(remaining);
+		var route = new ArrayList<RouteStop>();
+		// Absent checkpoints may be branches or skipped by observed state. Show only the remaining route.
+		for (Stop stop : remaining)
+		{
+			route.add(new RouteStop(stop.quest, stop.title,
+				stop == remaining.get(0) ? RouteState.CURRENT : RouteState.UPCOMING));
+		}
+		for (Stop stop : live)
+		{
+			if (!scheduled.contains(stop) && !gated.containsKey(stop))
+			{
+				route.add(new RouteStop(stop.quest, stop.title,
+					skipped.contains(stop) ? RouteState.SKIPPED : RouteState.PENDING));
+			}
+		}
+		var shownReasons = new EnumMap<QuestHelperQuest, Set<String>>(QuestHelperQuest.class);
+		for (var blocked : gated.entrySet())
+		{
+			Stop stop = blocked.getKey();
+			String reason = blocked.getValue();
+			// A gate often blocks a whole chain. One row per reason keeps the first affected checkpoint visible.
+			if (!scheduled.contains(stop) && shownReasons.computeIfAbsent(stop.quest, quest -> new HashSet<>()).add(reason))
+				route.add(new RouteStop(stop.quest, stop.title + " · " + reason, RouteState.LOCKED));
+		}
+		return List.copyOf(route);
 	}
 
 	@Value
@@ -51,6 +104,30 @@ class TripPresentation
 		QuestHelperQuest quest;
 		String instruction;
 		String location;
+		String activity;
+
+		CurrentAction(QuestHelperQuest quest, String instruction, String location)
+		{
+			this(quest, instruction, location, null);
+		}
+
+		CurrentAction(QuestHelperQuest quest, String instruction, String location, String activity)
+		{
+			this.quest = quest;
+			this.instruction = instruction;
+			this.location = location;
+			this.activity = activity;
+		}
+
+		String title()
+		{
+			return activity != null ? activity : quest == null ? "Quest point cape" : quest.getName();
+		}
+
+		boolean isCheckpoint()
+		{
+			return quest != null && activity == null;
+		}
 	}
 
 	@Value
@@ -75,6 +152,44 @@ class TripPresentation
 	static String location(Stop stop, WorldPoint point)
 	{
 		if (point == null)
+		{
+			return stop.location;
+		}
+		if (stop.quest == QuestHelperQuest.RUNE_MYSTERIES)
+		{
+			var surface = new WorldPoint(point.getX(), point.getY(), 0);
+			if (surface.distanceTo2D(LumbridgeTrip.TOWER) < 10 || point.getY() >= 9553 && point.getY() <= 9582)
+			{
+				return "Wizards' Tower";
+			}
+			if (surface.distanceTo2D(LumbridgeTrip.AUBURY) < 10)
+			{
+				return "South-east Varrock rune shop";
+			}
+			return "Lumbridge Castle";
+		}
+		if (stop.quest == QuestHelperQuest.COOKS_ASSISTANT && LumbridgeTrip.inCastleCellar(point))
+		{
+			return "Lumbridge Castle cellar";
+		}
+		if (stop.quest == QuestHelperQuest.X_MARKS_THE_SPOT)
+		{
+			return point.distanceTo2D(Stop.DIG_AT_MARKET.destination) < 10 ? Stop.DIG_AT_MARKET.location : stop.location;
+		}
+		if (RunecraftRoute.isRunecraftContinuation(stop))
+		{
+			return RunecraftRoute.location(stop, point);
+		}
+		if (KourendRoute.supports(stop))
+		{
+			return point.distanceTo2D(LumbridgeTrip.PISCARILIUS_DOCK) < 12 ? "Port Piscarilius docks" : stop.location;
+		}
+		if (stop.quest == QuestHelperQuest.LOST_CITY)
+		{
+			if (RegionalRoute.entranaDungeon(point)) return "Entrana dungeon";
+			if (RegionalRoute.entranaIsland(point)) return "Entrana";
+		}
+		if (HouseRoute.supports(stop) || KingdomRoute.supports(stop) || GnomeRoute.supports(stop) || RegionalRoute.supports(stop))
 		{
 			return stop.location;
 		}

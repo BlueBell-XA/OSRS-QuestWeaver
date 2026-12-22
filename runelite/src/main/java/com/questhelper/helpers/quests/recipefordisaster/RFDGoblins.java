@@ -94,8 +94,9 @@ public class RFDGoblins extends BasicQuestHelper
 		goGetIngredients.addStep(wetBread, sliceOrange);
 		steps.put(30, goGetIngredients);
 
-		ConditionalStep goGiveSlop = new ConditionalStep(this, enterDiningRoomAgain);
-		goGiveSlop.addStep(inDiningRoom, useSlopOnGoblin);
+		ConditionalStep goGiveSlop = new ConditionalStep(this, goGetIngredients);
+		goGiveSlop.addStep(new Conditions(slop, inDiningRoom), useSlopOnGoblin);
+		goGiveSlop.addStep(slop.alsoCheckBank(), enterDiningRoomAgain);
 		steps.put(35, goGiveSlop);
 
 		return steps;
@@ -107,8 +108,8 @@ public class RFDGoblins extends BasicQuestHelper
 		bread = new ItemRequirement("Bread", ItemID.BREAD);
 		orange = new ItemRequirement("Orange", ItemID.ORANGE);
 		knife = new ItemRequirement("Knife", ItemID.KNIFE).isNotConsumed();
-		blueGreenPurpledye = new ItemRequirement("A blue, green, or purple dye", ItemID.BLUEDYE);
-		blueGreenPurpledye.addAlternates(ItemID.GREENDYE, ItemID.PURPLEDYE);
+		blueGreenPurpledye = new ItemRequirement("Blue, green, purple or black dye", ItemID.BLUEDYE);
+		blueGreenPurpledye.addAlternates(ItemID.GREENDYE, ItemID.PURPLEDYE, ItemID.GOLEM_INK);
 		spice = new ItemRequirement("Spice or gnome spice", ItemID.SPICESPOT).isNotConsumed();
 		spice.setTooltip("You can get some from the Culinaromancer's chest, or a Gnome Spice from the Tree Gnome " +
 			"Stronghold");

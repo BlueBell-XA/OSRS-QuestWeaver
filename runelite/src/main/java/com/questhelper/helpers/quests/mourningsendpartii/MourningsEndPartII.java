@@ -1046,9 +1046,7 @@ public class MourningsEndPartII extends BasicQuestHelper
 	@Override
 	public List<ItemReward> getItemRewards()
 	{
-		return Arrays.asList(
-				new ItemReward("A Crystal Trinket", ItemID.MOURNING_CRYSTAL_TRINKET, 1),
-				new ItemReward("A Death Talisman", ItemID.DEATH_TALISMAN, 1));
+		return Collections.singletonList(new ItemReward("A Crystal Trinket", ItemID.MOURNING_CRYSTAL_TRINKET, 1));
 	}
 
 	@Override

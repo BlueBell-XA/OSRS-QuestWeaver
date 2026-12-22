@@ -34,6 +34,7 @@ import com.questhelper.requirements.item.ItemOnTileRequirement;
 import com.questhelper.requirements.item.ItemRequirement;
 import com.questhelper.requirements.player.SkillRequirement;
 import com.questhelper.requirements.quest.QuestRequirement;
+import com.questhelper.requirements.util.LogicType;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
 import com.questhelper.rewards.ExperienceReward;
@@ -60,7 +61,7 @@ public class RovingElves extends BasicQuestHelper
 	Requirement inGlarialsTomb, onDeadTreeIsland, onLedge, onHudonIsland, inFalls, seedNearby, inThroneRoom;
 
 	DetailedQuestStep talkToIslwyn, talkToEluned, enterGlarialsTombstone, killGuardian, pickUpSeed, returnSeedToEluned, boardRaft, useRopeOnRock, useRopeOnTree, enterFalls,
-		searchFallsCrate, useKeyOnFallsDoor, plantSeed, returnToIslwyn;
+		searchFallsCrate, useKeyOnFallsDoor, plantSeed, replaceBlessedSeed, returnToIslwyn;
 
 	//Zones
 	Zone glarialTomb, deadTreeIsland, ledge, hudonIsland, falls, throneRoom;
@@ -85,6 +86,7 @@ public class RovingElves extends BasicQuestHelper
 		steps.put(3, getTheSeed);
 
 		ConditionalStep plantingTheSeed = new ConditionalStep(this, boardRaft);
+		plantingTheSeed.addStep(new Conditions(LogicType.NOR, blessedSeed.alsoCheckBank()), replaceBlessedSeed);
 		plantingTheSeed.addStep(inThroneRoom, plantSeed);
 		plantingTheSeed.addStep(new Conditions(inFalls, key), useKeyOnFallsDoor);
 		plantingTheSeed.addStep(inFalls, searchFallsCrate);
@@ -179,6 +181,9 @@ public class RovingElves extends BasicQuestHelper
 		returnSeedToEluned = new NpcStep(this, NpcID.ROVING_FEMALE_WOODELF_1OP, new WorldPoint(2207, 3159, 0), "Return the seed to Eluned.",
 			Collections.singletonList(seed), Collections.singletonList(antipoison));
 		returnSeedToEluned.addTeleport(elvenForestTeleport);
+		replaceBlessedSeed = new NpcStep(this, NpcID.ROVING_FEMALE_WOODELF_1OP, new WorldPoint(2207, 3159, 0),
+			"Ask Eluned to replace the blessed seed.");
+		replaceBlessedSeed.addTeleport(elvenForestTeleport);
 		boardRaft = new ObjectStep(this, ObjectID.LOGRAFT_WATERFALL_QUEST, new WorldPoint(2509, 3494, 0), "Board the log raft on the top of Baxtorian Falls.", blessedSeed, rope, spade);
 		boardRaft.addTeleport(baxTeleport);
 		useRopeOnRock = new ObjectStep(this, ObjectID.CROSSING_ROCK_WATERFALL_QUEST, new WorldPoint(2512, 3468, 0), "Use a rope on the rock to the south.", highlightRope);
