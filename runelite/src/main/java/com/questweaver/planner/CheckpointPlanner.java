@@ -489,7 +489,7 @@ final class CheckpointPlanner
 		requirements.forEach((stop, required) -> prerequisites.put(stop, Set.copyOf(required)));
 		return new SearchInput(start, List.copyOf(routes), Map.copyOf(visits), Map.copyOf(prerequisites),
 			lockInterior ? interior : null, hasReadyAction ? Set.copyOf(passive) : Set.of(),
-			items != null && items.bank.isPresent(), observeTravel(houses, gnome, regional, false));
+			items != null && items.bankLive, observeTravel(houses, gnome, regional, false));
 	}
 
 	/** Inputs to route search after reading the current game state on the client thread. */

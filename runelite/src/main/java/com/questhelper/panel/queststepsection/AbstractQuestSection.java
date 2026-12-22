@@ -24,11 +24,12 @@
  */
 package com.questhelper.panel.queststepsection;
 
-import com.questhelper.panel.JGenerator;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.QuestStep;
+import com.questweaver.planner.JusticiarTheme;
 import net.runelite.api.Client;
+import java.awt.Font;
 import javax.swing.*;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +37,8 @@ import java.util.List;
 public abstract class AbstractQuestSection extends JPanel
 {
 	protected final JPanel headerPanel = new JPanel();
-	protected final JTextPane headerLabel = JGenerator.makeJTextPane();
+	protected final JTextArea headerLabel = JusticiarTheme.prose("", JusticiarTheme.TEXT,
+		new Font(Font.DIALOG, Font.BOLD, 12));
 	protected final JPanel bodyPanel = new JPanel();
 	protected final JCheckBox lockStep = new JCheckBox();
 

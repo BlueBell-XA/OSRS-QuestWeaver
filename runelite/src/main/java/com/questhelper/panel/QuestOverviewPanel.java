@@ -72,6 +72,7 @@ public class QuestOverviewPanel extends JPanel
 	private final QuestWeaverPlugin questHelperPlugin;
 	private final QuestManager questManager;
 	private final JButton hcwResetQuestProgressButton;
+	private Runnable closeView = () -> {};
 
 	public volatile QuestHelper currentQuest;
 
@@ -79,6 +80,7 @@ public class QuestOverviewPanel extends JPanel
 	private final QuestRequirementsPanel questGeneralRecommendedPanel;
 	private final QuestRequirementsPanel questItemRequirementsPanel;
 	private final QuestRequirementsPanel questItemRecommendedPanel;
+	private final JPanel questCombatRequirementsPanel;
 	private final JPanel questCombatRequirementsListPanel;
 	private final JPanel questNotesPanel;
 	private final JPanel questNotesList;
@@ -93,9 +95,11 @@ public class QuestOverviewPanel extends JPanel
 	private final JPanel configContainer = new JPanel();
 
 	private final JPanel introPanel = new JPanel();
+	private final JusticiarTheme.Disclosure requirements;
+	private final JusticiarTheme.Disclosure rewards;
 
 	private final JTextArea questNameLabel = JusticiarTheme.prose("", JusticiarTheme.TEXT,
-		new Font(Font.DIALOG, Font.BOLD, 12));
+		new Font(Font.DIALOG, Font.BOLD, 16));
 
 	private static final ImageIcon CLOSE_ICON = Icon.CLOSE.getIcon();
 	private static final ImageIcon HCW_RESET_ICON;
@@ -130,10 +134,10 @@ public class QuestOverviewPanel extends JPanel
 		JButton closeBtn = new JButton();
 		SwingUtil.removeButtonDecorations(closeBtn);
 		closeBtn.setIcon(CLOSE_ICON);
-		closeBtn.setToolTipText("Close helper");
+		closeBtn.getAccessibleContext().setAccessibleName("Close guide view");
 		closeBtn.setBackground(JusticiarTheme.SURFACE);
 		closeBtn.setUI(new BasicButtonUI());
-		closeBtn.addActionListener(ev -> closeHelper());
+		closeBtn.addActionListener(ev -> closeView.run());
 		viewControls.add(closeBtn);
 
 		actionsContainer.add(viewControls, BorderLayout.EAST);
@@ -190,12 +194,13 @@ public class QuestOverviewPanel extends JPanel
 		questItemRequirementsPanel = new QuestRequirementsPanel("Item requirements:", null, questManager, true);
 		overviewPanel.add(questItemRequirementsPanel);
 
-		questItemRecommendedPanel = new QuestRequirementsPanel("Recommended items:", null, questManager, true);
+		questItemRecommendedPanel = new QuestRequirementsPanel("Recommended items:", null, questManager, false);
 		overviewPanel.add(questItemRecommendedPanel);
 
 		var combatRequirements = QuestRequirementsPanel.createGenericGroup("Enemies to defeat:");
+		questCombatRequirementsPanel = combatRequirements.getLeft();
 		questCombatRequirementsListPanel = combatRequirements.getRight();
-		overviewPanel.add(combatRequirements.getLeft());
+		overviewPanel.add(questCombatRequirementsPanel);
 
 		var notes = QuestRequirementsPanel.createGenericGroup("Notes:");
 		questNotesPanel = notes.getLeft();
@@ -203,7 +208,6 @@ public class QuestOverviewPanel extends JPanel
 		overviewPanel.add(questNotesPanel);
 
 		questRewardsPanel = new QuestRewardsPanel();
-		overviewPanel.add(questRewardsPanel);
 
 		var externalResources = QuestRequirementsPanel.createGenericGroup("External Resources:");
 		questExternalResourcesList = externalResources.getRight();
@@ -232,7 +236,13 @@ public class QuestOverviewPanel extends JPanel
 		});
 		introPanel.add(hcwResetQuestProgressButton, BorderLayout.NORTH);
 
-		introPanel.add(overviewPanel, BorderLayout.SOUTH);
+		requirements = new JusticiarTheme.Disclosure("Requirements", overviewPanel);
+		rewards = new JusticiarTheme.Disclosure("Quest rewards", questRewardsPanel);
+		JPanel details = JusticiarTheme.column();
+		details.add(requirements);
+		details.add(Box.createVerticalStrut(JusticiarTheme.GAP));
+		details.add(rewards);
+		introPanel.add(details, BorderLayout.CENTER);
 
 		/* Container for quest steps */
 		questStepsContainer = createQuestStepsContainer();
@@ -364,6 +374,8 @@ public class QuestOverviewPanel extends JPanel
 
 	public void removeQuest()
 	{
+		requirements.setExpanded(false);
+		rewards.setExpanded(false);
 		actionsContainer.setVisible(false);
 		introPanel.setVisible(false);
 		configContainer.setVisible(false);
@@ -389,10 +401,9 @@ public class QuestOverviewPanel extends JPanel
 		return container;
 	}
 
-	/// The quest helper's X is clicked
-	private void closeHelper()
+	void onCloseView(Runnable action)
 	{
-		questManager.stopManualGuide();
+		closeView = action;
 	}
 
 	public boolean isAllCollapsed()
@@ -555,29 +566,13 @@ public class QuestOverviewPanel extends JPanel
 
 	private void updateCombatRequirementsPanels(List<String> combatRequirementList)
 	{
-		JTextArea combatLabel = JGenerator.makeJTextArea();
-		combatLabel.setForeground(JusticiarTheme.MUTED);
-		StringBuilder textCombat = new StringBuilder();
-		if (combatRequirementList == null)
+		questCombatRequirementsListPanel.removeAll();
+		boolean hasCombat = combatRequirementList != null && !combatRequirementList.isEmpty();
+		questCombatRequirementsPanel.setVisible(hasCombat);
+		if (hasCombat)
 		{
-			textCombat.append("None");
+			questCombatRequirementsListPanel.add(JusticiarTheme.prose(String.join("\n", combatRequirementList)));
 		}
-		else
-		{
-			var first = true;
-			for (var combatRequirement : combatRequirementList)
-			{
-				if (!first)
-				{
-					textCombat.append("\n");
-				}
-				textCombat.append(combatRequirement);
-				first = false;
-			}
-		}
-		combatLabel.setText(textCombat.toString());
-
-		questCombatRequirementsListPanel.add(combatLabel);
 	}
 
 	private void updateExternalResourcesPanel(QuestHelper quest)
@@ -603,6 +598,7 @@ public class QuestOverviewPanel extends JPanel
 		SwingUtil.removeButtonDecorations(wikiBtn);
 		wikiBtn.setHorizontalAlignment(SwingConstants.LEFT);
 		wikiBtn.setBackground(JusticiarTheme.BASE);
+		wikiBtn.setForeground(JusticiarTheme.BLUE);
 		wikiBtn.setToolTipText("Open the official wiki in your browser.");
 
 		//Button variable properties
@@ -612,13 +608,13 @@ public class QuestOverviewPanel extends JPanel
 		{
 			public void mouseEntered(java.awt.event.MouseEvent evt)
 			{
-				wikiBtn.setForeground(Color.cyan.darker());
+				wikiBtn.setForeground(JusticiarTheme.TEXT);
 				wikiBtn.setFont(Fonts.getUnderlinedFont());
 			}
 
 			public void mouseExited(java.awt.event.MouseEvent evt)
 			{
-				wikiBtn.setForeground(Color.white);
+				wikiBtn.setForeground(JusticiarTheme.BLUE);
 				wikiBtn.setFont(Fonts.getOriginalFont());
 			}
 		});
@@ -635,7 +631,8 @@ public class QuestOverviewPanel extends JPanel
 
 	private void updateQuestNotes(List<String> notes)
 	{
-		if (notes != null)
+		questNotesList.removeAll();
+		if (notes != null && !notes.isEmpty())
 		{
 			var textNote = new StringBuilder();
 			var first = true;

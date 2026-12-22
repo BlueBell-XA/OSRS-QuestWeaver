@@ -62,19 +62,20 @@ class ChoiceOverlayTest extends MockedTest
 	{
 		step.addDialogStep("Ask about the route.");
 		var firstFrame = render();
-		assertEquals(HINT_COLOUR.getRGB(), firstFrame.getRGB(FIRST.x, FIRST.y));
-		assertEquals(0, firstFrame.getRGB(SECOND.x, SECOND.y));
-		// The selected row stays unpainted inside the outline, leaving the stock text visible.
-		assertEquals(0, firstFrame.getRGB(FIRST.x + 12, FIRST.y + 5));
+		assertEquals(HINT_COLOUR.getRGB(), firstFrame.getRGB(FIRST.x + 1, FIRST.y + 6));
+		assertEquals(0, firstFrame.getRGB(SECOND.x + 1, SECOND.y + 6));
+		// The option receives a translucent tint, keeping stock dialogue text readable.
+		assertEquals(42, firstFrame.getRGB(FIRST.x + 12, FIRST.y + 5) >>> 24);
+		assertTrue(hasShortcutMarker(firstFrame, FIRST));
 
 		when(first.getText()).thenReturn("Leave.");
 		when(second.getText()).thenReturn("Ask about the route.");
 		var updatedFrame = render();
-		assertEquals(0, updatedFrame.getRGB(FIRST.x, FIRST.y));
-		assertEquals(HINT_COLOUR.getRGB(), updatedFrame.getRGB(SECOND.x, SECOND.y));
+		assertEquals(0, updatedFrame.getRGB(FIRST.x + 1, FIRST.y + 6));
+		assertEquals(HINT_COLOUR.getRGB(), updatedFrame.getRGB(SECOND.x + 1, SECOND.y + 6));
 
 		when(parent.isHidden()).thenReturn(true);
-		assertEquals(0, render().getRGB(SECOND.x, SECOND.y));
+		assertEquals(0, render().getRGB(SECOND.x + 1, SECOND.y + 6));
 		verify(first, never()).setText(anyString());
 		verify(second, never()).setTextColor(anyInt());
 		verify(second, never()).setOnMouseLeaveListener(any(Object[].class));
@@ -91,18 +92,18 @@ class ChoiceOverlayTest extends MockedTest
 		owner.startUp();
 		when(helper.getCurrentStep()).thenReturn(owner);
 		when(client.getVarbitValue(puzzleAnswer)).thenReturn(1);
-		assertEquals(0, render().getRGB(FIRST.x, FIRST.y));
+		assertEquals(0, render().getRGB(FIRST.x + 1, FIRST.y + 6));
 
 		var prompt = mock(ChatMessage.class);
 		when(prompt.getType()).thenReturn(ChatMessageType.DIALOG);
 		when(prompt.getMessage()).thenReturn("Tell me your answer, adventurer.");
 		step.onChatMessage(prompt);
-		assertEquals(HINT_COLOUR.getRGB(), render().getRGB(FIRST.x, FIRST.y));
+		assertEquals(HINT_COLOUR.getRGB(), render().getRGB(FIRST.x + 1, FIRST.y + 6));
 
 		when(client.getVarbitValue(puzzleAnswer)).thenReturn(2);
-		assertEquals(HINT_COLOUR.getRGB(), render().getRGB(SECOND.x, SECOND.y));
+		assertEquals(HINT_COLOUR.getRGB(), render().getRGB(SECOND.x + 1, SECOND.y + 6));
 		owner.shutDown();
-		assertEquals(0, render().getRGB(SECOND.x, SECOND.y));
+		assertEquals(0, render().getRGB(SECOND.x + 1, SECOND.y + 6));
 	}
 
 	@Test
@@ -110,12 +111,24 @@ class ChoiceOverlayTest extends MockedTest
 	{
 		step.addDialogStep(12, "Ask about the route.");
 		step.addDialogStepWithExclusion("Ask about the route.", "Leave.");
-		assertEquals(0, render().getRGB(FIRST.x, FIRST.y));
+		assertEquals(0, render().getRGB(FIRST.x + 1, FIRST.y + 6));
 		when(second.isHidden()).thenReturn(true);
-		assertEquals(HINT_COLOUR.getRGB(), render().getRGB(FIRST.x, FIRST.y));
+		assertEquals(HINT_COLOUR.getRGB(), render().getRGB(FIRST.x + 1, FIRST.y + 6));
 
 		when(questHelperConfig.showTextHighlight()).thenReturn(false);
-		assertEquals(0, render().getRGB(FIRST.x, FIRST.y));
+		assertEquals(0, render().getRGB(FIRST.x + 1, FIRST.y + 6));
+	}
+
+	private static boolean hasShortcutMarker(BufferedImage frame, Rectangle option)
+	{
+		for (int y = option.y; y < option.y + option.height; y++)
+		{
+			for (int x = 0; x < option.x - 2; x++)
+			{
+				if ((frame.getRGB(x, y) >>> 24) > 128) return true;
+			}
+		}
+		return false;
 	}
 
 	private static Widget option(String text, Rectangle bounds)

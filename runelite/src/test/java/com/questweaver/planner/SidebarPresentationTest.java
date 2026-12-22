@@ -115,7 +115,7 @@ class SidebarPresentationTest
 			mountExampleGuide(fixture);
 			fixture.layout(225, 700);
 			fixture.assertLayout();
-			fixture.capture("trip", 225, 960);
+			fixture.capture("trip", 225, 650);
 			fixture.trip.update(snapshot(Phase.GUIDING, true, false));
 			fixture.capture("bank", 225, 720);
 			fixture.trip.update(active);
@@ -127,11 +127,28 @@ class SidebarPresentationTest
 			fixture.trip.update(active);
 			assertSame(skip, findButton(fixture.sidebar, "Skip stop"));
 			assertEquals(position, scroll.getVerticalScrollBar().getValue());
+			fixture.trip.update(new TripPresentation("fixture", Phase.PLANNING, "Calculating", null,
+				List.of(), null, null, true, false, false, false, false, false));
+			fixture.layout(225, 700);
+			assertTrue(activeText(fixture.sidebar).contains("Pack for this trip"));
+			assertSame(skip, findButton(fixture.sidebar, "Skip stop"));
+			assertFalse(skip.isEnabled());
+			assertEquals(position, scroll.getVerticalScrollBar().getValue());
+			fixture.trip.update(active);
+			assertTrue(skip.isEnabled());
 
 			findButton(fixture.sidebar, "Quests").doClick(0);
 			fixture.capture("quests", 225, 650);
 			assertTrue(activeText(fixture.sidebar).contains("In progress"));
 			var search = descendants(fixture.sidebar, net.runelite.client.ui.components.IconTextField.class).get(0);
+			var filters = descendants(fixture.sidebar, JToggleButton.class).stream()
+				.filter(button -> "Quest filters and ordering".equals(button.getAccessibleContext().getAccessibleName()))
+				.findFirst().orElseThrow();
+			assertSame(search.getParent(), filters.getParent());
+			assertFalse(activeText(fixture.sidebar).contains("Ordering"));
+			filters.doClick(0);
+			assertTrue(activeText(fixture.sidebar).contains("Ordering"));
+			filters.doClick(0);
 			search.setText("darkness");
 			fixture.layout(190, 600);
 			assertTrue(activeText(fixture.sidebar).contains(THE_HEART_OF_DARKNESS.getName()));
@@ -142,7 +159,7 @@ class SidebarPresentationTest
 			assertTrue(activeText(fixture.sidebar).contains("2,380 XP left to train"));
 			assertFalse(activeText(fixture.sidebar).contains("TRIP PAUSED"));
 			fixture.assertLayout();
-			fixture.capture("rewards", 225, 960);
+			fixture.capture("rewards", 225, 390);
 
 			findButton(fixture.sidebar, "Trip").doClick(0);
 			fixture.sidebar.removeQuest();
@@ -157,9 +174,12 @@ class SidebarPresentationTest
 				new RouteStop(THE_HEART_OF_DARKNESS, "The Heart of Darkness · Return with the supplies", RouteState.UPCOMING)));
 			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "",
 				new CurrentAction(THE_PATH_OF_GLOUPHRIE, "Return to the highlighted target.", "Tree Gnome Stronghold"),
-				largeRoute, new Packing(null, BankState.STALE, false, 0, null), forecast(), true, false, false, false, false, false));
+				largeRoute, new Packing(null, BankState.REMEMBERED, false, 0, null), forecast(), true, false, false, false, false, false));
 			fixture.layout(190, 640);
 			fixture.assertLayout();
+			assertTrue(scroll.getVerticalScrollBar().getMaximum() < 1_000);
+			findButton(fixture.sidebar, "Trip route · 30 remaining  ›").doClick(0);
+			fixture.layout(190, 640);
 			assertTrue(scroll.getVerticalScrollBar().getMaximum() > 1_000);
 			assertTrue(activeText(fixture.sidebar).contains("Waiting for inventory data."));
 
@@ -205,12 +225,12 @@ class SidebarPresentationTest
 			}
 		}
 		var pack = TripSupplies.pack(new TripSupplies.Snapshot(inventory, List.of(),
-			bankOpen && !overfull ? Optional.of(bank) : Optional.empty(), false), 20, true, 0);
+			overfull ? Optional.empty() : Optional.of(bank), false, true, bankOpen && !overfull), 20, true, 0);
 		var remaining = List.of(HELP_FRED, FINISH_COOK);
 		return new TripPresentation("fixture", phase, "",
 			new CurrentAction(SHEEP_SHEARER, "Talk to Fred the Farmer to start Sheep Shearer.", "Lumbridge farm"),
 			TripPresentation.route(List.of(remaining), remaining, Set.of()),
-			new Packing(pack, overfull ? BankState.LOADING : bankOpen ? BankState.LIVE : BankState.STALE,
+			new Packing(pack, overfull ? BankState.LOADING : bankOpen ? BankState.LIVE : BankState.REMEMBERED,
 				bankOpen, inventory.size(), 0),
 			forecast(), phase == Phase.GUIDING, false, false, false, false, false, List.of(), new QuestPointProgress(18, 357), Set.of());
 	}
@@ -219,15 +239,45 @@ class SidebarPresentationTest
 	{
 		QuestHelper helper = guide(SHEEP_SHEARER);
 		var step = new DetailedQuestStep(helper, "Talk to Fred the Farmer at his house north of Lumbridge Castle.");
+		var next = new DetailedQuestStep(helper, "Shear the sheep.");
+		next.setOverlayText("Bring shears to the field.");
+		var last = new DetailedQuestStep(helper, "Return to Fred with the wool.");
 		when(helper.getCurrentStep()).thenReturn(step);
 		when(helper.getConfigs()).thenReturn(null);
-		when(helper.getPanels()).thenReturn(List.of(new PanelDetails("Starting out", step)));
+		when(helper.getPanels()).thenReturn(List.of(new PanelDetails("Starting out", List.of(step, next, last))));
 		fixture.sidebar.updateHardcoreWorldState(false);
 		fixture.sidebar.addQuest(helper, true);
-		findButton(fixture.sidebar, "Detailed quest guide  ▾").doClick(0);
 		assertFalse(activeText(fixture.sidebar).contains("Starting out"));
 		findButton(fixture.sidebar, "Detailed quest guide  ›").doClick(0);
 		assertTrue(activeText(fixture.sidebar).contains("Starting out"));
+		var close = descendants(fixture.sidebar, AbstractButton.class).stream()
+			.filter(button -> "Close guide view".equals(button.getAccessibleContext().getAccessibleName()))
+			.findFirst().orElseThrow();
+		close.doClick(0);
+		assertFalse(activeText(fixture.sidebar).contains("Starting out"));
+		findButton(fixture.sidebar, "Detailed quest guide  ›").doClick(0);
+		assertTrue(activeText(fixture.sidebar).contains("Starting out"));
+		fixture.sidebar.focusManualGuide();
+		Client client = mock(Client.class);
+		fixture.sidebar.updateHighlight(client, step);
+		fixture.sidebar.updateHighlight(client, next);
+		assertTrue(activeText(fixture.sidebar).contains("Starting out"));
+		assertTrue(activeText(fixture.sidebar).contains("✓ Done"));
+		assertTrue(activeText(fixture.sidebar).contains("NOW"));
+		assertTrue(activeText(fixture.sidebar).contains("NEXT"));
+		assertFalse(activeText(fixture.sidebar).contains("Bring shears to the field."));
+		findButton(fixture.sidebar, "Step tips  ›").doClick(0);
+		assertTrue(activeText(fixture.sidebar).contains("Bring shears to the field."));
+		assertFalse(activeText(fixture.sidebar).contains("Pack for this trip"));
+		assertFalse(activeText(fixture.sidebar).contains("Item requirements:"));
+		findButton(fixture.sidebar, "Requirements  ›").doClick(0);
+		assertTrue(activeText(fixture.sidebar).contains("Item requirements:"));
+		findButton(fixture.sidebar, "Requirements  ▾").doClick(0);
+		fixture.layout(225, 670);
+		fixture.assertLayout();
+		fixture.capture("guide", 225, 580);
+		fixture.sidebar.removeQuest();
+		findButton(fixture.sidebar, "Trip").doClick(0);
 	}
 
 	private static QuestHelper guide(com.questhelper.questinfo.QuestHelperQuest quest)

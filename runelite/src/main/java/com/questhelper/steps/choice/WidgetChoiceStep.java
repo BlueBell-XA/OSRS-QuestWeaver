@@ -30,9 +30,11 @@ import net.runelite.api.Client;
 import net.runelite.api.widgets.Widget;
 
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -273,6 +275,11 @@ public class WidgetChoiceStep
 		try
 		{
 			Color colour = config.textHighlightColor();
+			if (shouldNumber)
+			{
+				renderDialogueHint(hint, bounds, colour, hintText(option));
+				return true;
+			}
 			hint.setColor(colour);
 			hint.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
 			String label = hintText(option);
@@ -303,5 +310,33 @@ public class WidgetChoiceStep
 		{
 			hint.dispose();
 		}
+	}
+
+	/** Highlight the matched answer and show its native key without editing the chat widget. */
+	private static void renderDialogueHint(Graphics2D hint, Rectangle bounds, Color colour, String label)
+	{
+		hint.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		hint.setColor(new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), 42));
+		hint.fillRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 5, 5);
+		hint.setColor(colour);
+		hint.fillRoundRect(bounds.x, bounds.y + 1, 2, Math.max(1, bounds.height - 2), 2, 2);
+		if (label.isEmpty()) return;
+
+		hint.setFont(hint.getFont().deriveFont(Font.BOLD, 11f));
+		FontMetrics font = hint.getFontMetrics();
+		int width = font.stringWidth(label) + 6;
+		Rectangle clip = hint.getClipBounds();
+		int leftEdge = clip == null ? 0 : clip.x;
+		int x = bounds.x - width - 4;
+		if (x < leftEdge)
+		{
+			// The normal chat widget centres answers across the row. Use its left gutter if needed.
+			x = bounds.x + 5;
+		}
+		int y = bounds.y + (bounds.height - font.getHeight()) / 2;
+		hint.setColor(new Color(248, 246, 234));
+		hint.drawString(label, x + 4, y + font.getAscent() + 1);
+		hint.setColor(new Color(22, 39, 62));
+		hint.drawString(label, x + 3, y + font.getAscent());
 	}
 }

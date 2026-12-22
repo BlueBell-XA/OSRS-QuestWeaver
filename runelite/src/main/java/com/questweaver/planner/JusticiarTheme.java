@@ -179,6 +179,64 @@ public final class JusticiarTheme
 		return card;
 	}
 
+	/** A keyboard-accessible disclosure whose body stays mounted when closed. */
+	public static final class Disclosure extends JPanel
+	{
+		private final JToggleButton toggle = new JToggleButton();
+		private final JComponent body;
+		private String title;
+
+		public Disclosure(String title, JComponent body)
+		{
+			super(new BorderLayout());
+			this.body = body;
+			setBackground(SURFACE);
+			setAlignmentX(Component.LEFT_ALIGNMENT);
+			button(toggle);
+			toggle.setHorizontalAlignment(SwingConstants.LEFT);
+			toggle.setToolTipText("Show or hide " + title + ".");
+			toggle.addItemListener(event -> update());
+			add(toggle, BorderLayout.NORTH);
+			add(body, BorderLayout.CENTER);
+			setTitle(title);
+		}
+
+		public void setTitle(String title)
+		{
+			if (title.equals(this.title)) return;
+			this.title = title;
+			update();
+		}
+
+		public void describe(String text)
+		{
+			toggle.setToolTipText(text);
+		}
+
+		public void setExpanded(boolean expanded)
+		{
+			toggle.setSelected(expanded);
+		}
+
+		public boolean isExpanded()
+		{
+			return toggle.isSelected();
+		}
+
+		public void onToggle(Runnable action)
+		{
+			toggle.addItemListener(event -> action.run());
+		}
+
+		private void update()
+		{
+			body.setVisible(isExpanded());
+			toggle.setText(title + (isExpanded() ? "  ▾" : "  ›"));
+			revalidate();
+			repaint();
+		}
+	}
+
 	public static BufferedImage shieldImage()
 	{
 		return (BufferedImage) SHIELD.getImage();
@@ -255,6 +313,15 @@ public final class JusticiarTheme
 		};
 	}
 
+	public static Icon itemSprite(ItemManager items, int id, Runnable repaint)
+	{
+		if (items == null || id <= 0) return null;
+		var image = items.getImage(id);
+		if (image == null) return null;
+		image.onLoaded(() -> SwingUtilities.invokeLater(repaint));
+		return fit(image, 18);
+	}
+
 	static final class Sprites
 	{
 		private final Map<Integer, Icon> items = new HashMap<>();
@@ -300,47 +367,7 @@ public final class JusticiarTheme
 
 		Icon item(int id)
 		{
-			return items.computeIfAbsent(id, key -> {
-				var image = itemManager == null ? null : itemManager.getImage(key);
-				if (image == null)
-				{
-					return FALLBACK;
-				}
-				// Keep a fallback until RuneLite has produced a non-empty sprite. Paint and publish on Swing.
-				Icon loaded = fit(image, 18);
-				return new Icon()
-				{
-					private Icon current = FALLBACK;
-					{
-						image.onLoaded(() -> {
-							boolean visible = false;
-							for (int y = 0; y < image.getHeight() && !visible; y++)
-							{
-								for (int x = 0; x < image.getWidth() && !visible; x++)
-								{
-									visible = (image.getRGB(x, y) >>> 24) != 0;
-								}
-							}
-							if (visible)
-							{
-								SwingUtilities.invokeLater(() -> {
-									current = loaded;
-									repaint.run();
-								});
-							}
-						});
-					}
-
-					@Override public int getIconWidth() { return 18; }
-					@Override public int getIconHeight() { return 18; }
-
-					@Override
-					public void paintIcon(Component component, Graphics g, int x, int y)
-					{
-						current.paintIcon(component, g, x, y);
-					}
-				};
-			});
+			return items.computeIfAbsent(id, key -> itemSprite(itemManager, key, repaint));
 		}
 
 		Icon skill(Skill skill)

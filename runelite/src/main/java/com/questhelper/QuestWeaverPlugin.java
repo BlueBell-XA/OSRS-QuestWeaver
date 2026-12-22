@@ -329,6 +329,7 @@ public class QuestWeaverPlugin extends Plugin
 		if (event.getContainerId() == InventoryID.BANK)
 		{
 			questBankManager.observeBank(items);
+			trip.observeBankChange(items);
 		}
 
 		if (event.getContainerId() == InventoryID.INV)
