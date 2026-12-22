@@ -271,10 +271,11 @@ class SkillGapReplayTest
 		var lamp = new Item(ItemID.GRAVEYARD_REWARD_LAMP, 1);
 		game.bag = new Item[]{lamp, lamp};
 		var forecast = game.observe();
-		var first = account.isIronman() ? Skill.HITPOINTS : Skill.DEFENCE;
-		var second = account.isIronman() ? Skill.DEFENCE : Skill.HITPOINTS;
-		var firstQuest = account.isIronman() ? DRAGON_SLAYER_II : defenceQuest;
-		var secondQuest = account.isIronman() ? defenceQuest : DRAGON_SLAYER_II;
+		// Dragon Slayer II is 60,000 XP away and King's Ransom 72,000, so Hitpoints comes first with or without the star.
+		var first = Skill.HITPOINTS;
+		var second = Skill.DEFENCE;
+		var firstQuest = DRAGON_SLAYER_II;
+		var secondQuest = defenceQuest;
 		assertEquals(2, forecast.getLampRecommendations().size());
 		assertEquals(first, forecast.getLampRecommendations().get(0).getTarget().getSkill());
 		assertEquals(second, forecast.getLampRecommendations().get(1).getTarget().getSkill());

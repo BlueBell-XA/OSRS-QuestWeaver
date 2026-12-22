@@ -347,9 +347,12 @@ final class CapeJourney
 		attempts.forEach(attempt -> attempt.levels.forEach((skill, level) ->
 			attempt.needed += Experience.getXpForLevel(level) - xp(skill)));
 		attempts.sort(Comparator.<Attempt>comparingInt(attempt -> attempt.needed).thenComparing(attempt -> attempt.quest));
+		int available = pool.stream().mapToInt(reward -> reward.xp).sum();
 		Attempt next = null;
 		for (var attempt : attempts)
 		{
+			// The rest need more XP, so even every reward together could not beat this one.
+			if (next != null && attempt.needed - available >= next.training) break;
 			tryRewards(attempt);
 			if (next == null || attempt.training < next.training) next = attempt;
 			if (next.training == 0) break;
@@ -395,6 +398,25 @@ final class CapeJourney
 
 	/** Picks rewards that take a skill to {@code target} XP, or everything usable when that is not enough. */
 	private List<Reward> choose(Skill skill, int target, List<Reward> available)
+	{
+		var chosen = pick(skill, target, available);
+		if (chosen.stream().allMatch(reward -> reward.held != null)) return chosen;
+		// A reward in hand works now, so use it instead of one still to be earned when it costs no more.
+		var inHand = pick(skill, target, available.stream().filter(reward -> reward.held != null).collect(Collectors.toList()));
+		return reaches(skill, target, inHand) && total(inHand) <= total(chosen) && breadth(inHand) <= breadth(chosen) ? inHand : chosen;
+	}
+
+	private static int total(List<Reward> chosen)
+	{
+		return chosen.stream().mapToInt(reward -> reward.xp).sum();
+	}
+
+	private static int breadth(List<Reward> chosen)
+	{
+		return chosen.stream().mapToInt(reward -> reward.skills.size()).max().orElse(0);
+	}
+
+	private List<Reward> pick(Skill skill, int target, List<Reward> available)
 	{
 		var left = available.stream().filter(reward -> accepts(reward, skill)).collect(Collectors.toCollection(ArrayList::new));
 		var chosen = new ArrayList<Reward>();
