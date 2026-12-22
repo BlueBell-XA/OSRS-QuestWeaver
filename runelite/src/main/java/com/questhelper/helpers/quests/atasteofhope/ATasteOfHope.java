@@ -501,7 +501,7 @@ public class ATasteOfHope extends BasicQuestHelper
 		enterBaseAfterSerafina.addSubSteps(pressDecoratedWallAfterSerafina);
 
 		talkToSafalaanForAbominationFight = new NpcStep(this, NpcID.MYREQUE_PT3_SAFALAAN, new WorldPoint(3627, 9644, 0), "Talk to Safalaan, ready for a fight.");
-		killAbomination = new NpcStep(this, NpcID.MYQ4_ABOMINATION_CUTSCENE, new WorldPoint(3627, 9644, 0), "Kill the abomination. It can be safe spotted with a long-ranged weapon.");
+		killAbomination = new NpcStep(this, NpcID.MYQ4_ABOMINATION_CUTSCENE, new WorldPoint(3627, 9644, 0), "Kill the abomination. It can be safe spotted with a long-ranged weapon (9 or 10 attack range) from the hallway south of the room, along its northern wall. You can also hide and let Vertida kill it.");
 		((NpcStep) (killAbomination)).addAlternateNpcs(NpcID.MYQ4_ABOMINATION_CUTSCENE_WEAKENED, NpcID.MYQ4_ABOMINATION);
 		talkToSafalaanAfterAbominationFight = new NpcStep(this, NpcID.MYQ4_SAFALAAN_HURT_OP, new WorldPoint(3627, 9644, 0), "Talk to Safalaan.");
 

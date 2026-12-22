@@ -27,6 +27,7 @@ package com.questhelper.helpers.quests.theheartofdarkness;
 import com.google.common.collect.Lists;
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
+import com.questhelper.collections.TeleportCollections;
 import com.questhelper.domain.QuetzalDestination;
 import com.questhelper.helpers.quests.secretsofthenorth.ArrowChestPuzzleStep;
 import com.questhelper.panel.PanelDetails;
@@ -101,7 +102,7 @@ public class TheHeartOfDarkness extends BasicQuestHelper
             inSecondTrialRoom, southEastGateUnlocked, southWestChestOpened, hasReadPoem, knowAboutDirections, inArrowPuzzle, combatStarted,
             startedInvestigation, freeInvSlots4;
 
-    Requirement tenochGuilty, hasTalkedToTenoch, siliaGuilty, hasTalkedToSilia, hasTalkedToAdrius, eleuiaGuilty, hasTalkedToEleuia, inTempleCutscene,
+    Requirement tenochGuilty, hasTalkedToTenoch, siliaGuilty, hasTalkedToSilia, adriusGuilty, hasTalkedToAdrius, eleuiaGuilty, hasTalkedToEleuia, inTempleCutscene,
             inFirstIceRoom, inSecondIceAreaFirstRoom, inSecondIceAreaSecondRoom, inThirdIceArea, pulledFirstLever, pulledSecondLever, pulledThirdLever,
             unlockedShortcut, inBossRoom;
 
@@ -124,7 +125,7 @@ public class TheHeartOfDarkness extends BasicQuestHelper
     DetailedQuestStep talkToJanusAfterTrial;
 
     DetailedQuestStep talkToPrinceToStartThirdTrial;
-    PuzzleWrapperStep talkToTenoch, talkToSilia, talkToAdrius, talkToEleuia, accuseTenoch, accuseSilia, accuseEleuia;
+    PuzzleWrapperStep talkToTenoch, talkToSilia, talkToAdrius, talkToEleuia, accuseTenoch, accuseSilia, accuseAdrius, accuseEleuia;
     DetailedQuestStep accuseGuiltyIndividual;
 
     PuzzleWrapperStep accuseGuiltyIndividualPuzzleWrapped;
@@ -257,7 +258,7 @@ public class TheHeartOfDarkness extends BasicQuestHelper
         goDoThirdChallenge.addStep(and(inSecondTrialRoom, startedInvestigation, not(hasTalkedToEleuia)), talkToEleuia);
         goDoThirdChallenge.addStep(and(inSecondTrialRoom, startedInvestigation, tenochGuilty), accuseTenoch);
         goDoThirdChallenge.addStep(and(inSecondTrialRoom, startedInvestigation, siliaGuilty), accuseSilia);
-//        goDoThirdChallenge.addStep(and(inSecondTrialRoom, startedInvestigation, adriusGuilty), accuseAdrius);
+        goDoThirdChallenge.addStep(and(inSecondTrialRoom, startedInvestigation, adriusGuilty), accuseAdrius);
         goDoThirdChallenge.addStep(and(inSecondTrialRoom, startedInvestigation, eleuiaGuilty), accuseEleuia);
         goDoThirdChallenge.addStep(and(inSecondTrialRoom, startedInvestigation), talkToTenoch);
         goDoThirdChallenge.addStep(inSecondTrialRoom, talkToPrinceToStartThirdTrial);
@@ -384,7 +385,7 @@ public class TheHeartOfDarkness extends BasicQuestHelper
         softClay = new ItemRequirement("Soft clay", ItemID.SOFTCLAY);
         softClay.setTooltip("Optional for the Salvager Overlook landing site");
         pickaxe = new ItemRequirement("Any pickaxe", ItemCollections.PICKAXES);
-        civitasIllaFortisTeleport = new ItemRequirement("Civitas illa fortis teleport", ItemID.POH_TABLET_FORTISTELEPORT);
+        civitasIllaFortisTeleport = TeleportCollections.CIVITAS_ILLA_FORTIS_TELEPORT.getItemRequirement();
         civitasIllaFortisTeleport.addAlternates(ItemID.HG_QUETZALWHISTLE_PERFECTED, ItemID.HG_QUETZALWHISTLE_ENHANCED, ItemID.HG_QUETZALWHISTLE_BASIC);
         prayerPotions = new ItemRequirement("Prayer potions", ItemCollections.PRAYER_POTIONS);
         staminaPotions = new ItemRequirement("Stamina potions", ItemCollections.STAMINA_POTIONS);
@@ -448,31 +449,26 @@ public class TheHeartOfDarkness extends BasicQuestHelper
         DialogRequirement tenochInnocent = new DialogRequirement("Tenoch", false,
                 "To do my duty, of course. Ralos and Ranul wish us to bring about the end of this world. Only then will we see the birth of a new one.",
                 "The Final Dawn is our destiny. Ralos and Ranul will unite us all and end this world, but in doing so, we will all play a part in forming a new one.");
-        tenochGuilty = new DialogRequirement("Tenoch", false,
-                "To do my duty, of course. Ralos and Ranul wish us to bring about the end of this world. Only then will we will all unite in Mictl.",
-                "The Final Dawn is our destiny. Ralos and Ranul will unite us all and end this world, but after doing so, they will grant us eternal life in Mictl.");
+        // Only the traitor ever mentions Mictl, whichever question is asked.
+        tenochGuilty = new DialogRequirement("Tenoch", false, "Mictl");
         hasTalkedToTenoch = or(tenochGuilty, tenochInnocent);
 
         DialogRequirement siliaInnocent = new DialogRequirement("Silia", false,
                 "I always knew people were wrong about me. I knew I would serve a higher purpose. I never cared what it was. I only cared that in doing so, I would be serving the will of Ralos.",
                 "The Final Dawn is an end, but also a beginning. It is when Ralos will use his holy fire to destroy this world so that he and Ranul can build a new one.");
-        siliaGuilty = new DialogRequirement("Silia", false,
-                "I always knew people were wrong about me. I knew I would serve a higher purpose. I never cared what it was. I only cared that in doing so, I would be granted a place in Mictl.",
-                "The Final Dawn is an end, but also a beginning. It is when Ralos will use his holy fire to destroy this world. Then he and Ranul will guide us to Mictl.");
+        siliaGuilty = new DialogRequirement("Silia", false, "Mictl");
         hasTalkedToSilia = or(siliaInnocent, siliaGuilty);
 
         DialogRequirement adriusInnocent = new DialogRequirement("Adrius", false,
                 "To be honest, I wasn't too sure about joining at first. My friend convinced me though. Here we're part of something bigger than ourselves.",
-                "I've never been one for proper worship, but I believe in the teachings of Ralos and Ranul. I hope those teachings guide me through whatever is to come.",
                 "They say the Final Dawn is inevitable. It's the end that we can't escape from. It's a scary thought, but the Twilight Emissaries have embraced it, so I have as well.");
-        hasTalkedToAdrius = or(adriusInnocent);
+        adriusGuilty = new DialogRequirement("Adrius", false, "Mictl");
+        hasTalkedToAdrius = or(adriusInnocent, adriusGuilty);
 
         DialogRequirement eleuiaInnocent = new DialogRequirement("Eleuia", false,
                 "I wished to see my god in mortal form and serve his will. In return for my service, the Emissaries promised me they could grant that wish.",
                 "The Final Dawn is the will of Ranul. He will show us all that death is nothing to be feared as he and Ralos guide us into forming a new world.");
-        eleuiaGuilty = new DialogRequirement("Eleuia", false,
-                "I wished to see my god in mortal form and be granted eternity in Mictl. In return for my service, the Emissaries promised me they could grant that wish.",
-                "The Final Dawn is the will of Ranul. He will show us all that death is nothing to be feared. He and Ralos will lead us into forming a new world before then guiding us to Mictl.");
+        eleuiaGuilty = new DialogRequirement("Eleuia", false, "Mictl");
         hasTalkedToEleuia = or(eleuiaInnocent, eleuiaGuilty);
 
         freeInvSlots4 = new FreeInventorySlotRequirement(4);
@@ -744,16 +740,21 @@ public class TheHeartOfDarkness extends BasicQuestHelper
                 .puzzleWrapStep("Work out who the guilty emissary is.")
                 .withNoHelpHiddenInSidebar(true);
 
+        accuseAdrius = new NpcStep(this, NpcID.VMQ3_TOWER_TWILIGHT_SUSPECT_VARIANT_3, new WorldPoint(1645, 3220, 2), "Accuse Adrius.")
+                .addDialogSteps("Yes.", "Choose Adrius.")
+                .puzzleWrapStep("Work out who the guilty emissary is.")
+                .withNoHelpHiddenInSidebar(true);
+
         accuseEleuia = new NpcStep(this, NpcID.VMQ3_TOWER_TWILIGHT_SUSPECT_VARIANT_4, new WorldPoint(1643, 3218, 2), "Accuse Eleuia.")
                 .addDialogSteps("Yes.", "Choose Eleuia.")
                 .puzzleWrapStep("Work out who the guilty emissary is.")
                 .withNoHelpHiddenInSidebar(true);
 
         accuseGuiltyIndividual = new DetailedQuestStep(this, "Accuse the guilty individual.");
-        accuseGuiltyIndividual.addSubSteps(accuseTenoch, accuseSilia, accuseEleuia);
+        accuseGuiltyIndividual.addSubSteps(accuseTenoch, accuseSilia, accuseAdrius, accuseEleuia);
         accuseGuiltyIndividualPuzzleWrapped = accuseGuiltyIndividual
                 .puzzleWrapStep("Work out who the guilty emissary is.");
-        accuseGuiltyIndividualPuzzleWrapped.addSubSteps(talkToTenoch, talkToSilia, talkToAdrius, talkToEleuia, accuseTenoch, accuseSilia, accuseEleuia);
+        accuseGuiltyIndividualPuzzleWrapped.addSubSteps(talkToTenoch, talkToSilia, talkToAdrius, talkToEleuia, accuseTenoch, accuseSilia, accuseAdrius, accuseEleuia);
 
         goUpToFinalTrial = new NpcStep(this, NpcID.VMQ3_TOWER_TWILIGHT_FOREMAN_TRIALS, new WorldPoint(1640, 3226, 2), "Talk to Janus to go to the final trial, ready for " +
                 "a fight.");
@@ -1076,13 +1077,13 @@ public class TheHeartOfDarkness extends BasicQuestHelper
     @Override
     public List<ItemRequirement> getItemRequirements()
     {
-        return List.of(coins.quantity(30), combatGear, food, prayerPotions.quantity(2));
+        return List.of(coins.quantity(30));
     }
 
     @Override
     public List<ItemRequirement> getItemRecommended()
     {
-        return List.of(quetzalFeed.quantity(10), limestoneBrick.quantity(3), softClay.quantity(4), staminaPotions, civitasIllaFortisTeleport);
+        return List.of(combatGear, food, prayerPotions.quantity(2), quetzalFeed.quantity(10), limestoneBrick.quantity(3), softClay.quantity(4), staminaPotions, civitasIllaFortisTeleport);
     }
 
     @Override

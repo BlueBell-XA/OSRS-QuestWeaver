@@ -502,7 +502,7 @@ public class AgilityDungeonSteps extends DetailedOwnerStep
 		if (!shouldntUsePath5V3.check(client))
 		{
 			if (path5WestIsWrong.check(client)) shouldntUsePath5V3.setConfigValue("true");
-			if (shouldntUsePath5V1.check(client))
+			if (shouldntUsePath5V3.check(client))
 			{
 				updateSection2Route();
 			}

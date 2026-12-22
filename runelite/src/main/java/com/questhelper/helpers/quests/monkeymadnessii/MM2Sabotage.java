@@ -210,6 +210,20 @@ public class MM2Sabotage extends ConditionalStep
 			"Go back and fill up your satchels with gunpowder.");
 		goF0Reset.setHideMinimapLines(true);
 		goF0Reset.setLinePoints(pathToReset);
+		goF0Reset.addTileMarkers(
+			new WorldPoint(2068, 5395, 1),
+			new WorldPoint(2072, 5388, 1),
+			new WorldPoint(2080, 5385, 1),
+			new WorldPoint(2083, 5398, 1),
+			new WorldPoint(2084, 5405, 1),
+			new WorldPoint(2075, 5407, 1),
+			new WorldPoint(2069, 5415, 1),
+			new WorldPoint(2069, 5431, 1),
+			new WorldPoint(2085, 5418, 1),
+			new WorldPoint(2082, 5412, 1),
+			new WorldPoint(2090, 5410, 1),
+			new WorldPoint(2096, 5408, 1)
+		);
 
 		goDownToGunpowder = new ObjectStep(getQuestHelper(), ObjectID.MM2_SHIPYARD_LADDER_TOP, new WorldPoint(2098, 5421, 2), "Make your way east then south and go down the ladder there. Avoid the monkey on the way.");
 		goDownToGunpowder.addTileMarkers(new WorldPoint(2089, 5431, 2), new WorldPoint(2098, 5432, 2));
@@ -561,14 +575,14 @@ public class MM2Sabotage extends ConditionalStep
 			new WorldPoint(2067, 5398, 1),
 			new WorldPoint(2067, 5395, 1),
 			new WorldPoint(2068, 5395, 1),
-			new WorldPoint(2068, 5395, 0),
+			new WorldPoint(2068, 5395, 1),
 			new WorldPoint(2067, 5394, 1),
 			new WorldPoint(2067, 5391, 1),
 			new WorldPoint(2068, 5391, 1),
 			new WorldPoint(2068, 5386, 1),
 			new WorldPoint(2072, 5386, 1),
 			new WorldPoint(2072, 5388, 1),
-			new WorldPoint(2072, 5388, 0),
+			new WorldPoint(2072, 5388, 1),
 			new WorldPoint(2073, 5386, 1),
 			new WorldPoint(2075, 5386, 1),
 			new WorldPoint(2075, 5387, 1),
@@ -583,12 +597,12 @@ public class MM2Sabotage extends ConditionalStep
 			new WorldPoint(2083, 5396, 1),
 			new WorldPoint(2084, 5396, 1),
 			new WorldPoint(2084, 5398, 1),
-			new WorldPoint(2084, 5498, 1),
+			new WorldPoint(2084, 5398, 1),
 			null,
 			new WorldPoint(2082, 5399, 1),
 			new WorldPoint(2082, 5405, 1),
 			new WorldPoint(2084, 5405, 1),
-			new WorldPoint(2084, 5405, 0),
+			new WorldPoint(2084, 5405, 1),
 			new WorldPoint(2082, 5407, 1),
 			new WorldPoint(2081, 5407, 1),
 			new WorldPoint(2081, 5408, 1),

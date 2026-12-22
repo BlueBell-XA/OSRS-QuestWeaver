@@ -101,7 +101,7 @@ public class HerblorePuzzle extends ConditionalStep
 
 		for (int i : HERB_ORDER)
 		{
-			steps[i] = new ObjectStep(questHelper, 0, "Unknown state.");
+			steps[i] = new ObjectStep(questHelper, 0, "Work out which herb this statue needs.");
 			this.addStep(conditions[i], steps[i]);
 		}
 	}

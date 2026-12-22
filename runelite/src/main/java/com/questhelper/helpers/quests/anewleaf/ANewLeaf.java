@@ -192,6 +192,7 @@ public class ANewLeaf extends BasicQuestHelper
 		xericsTalisman = new TeleportItemRequirement("Xeric's talisman", ItemID.XERIC_TALISMAN);
 		farmingGuildTeleport = new TeleportItemRequirement("Skills necklace (Farming Guild [6]) or fairy ring CIR", ItemCollections.SKILLS_NECKLACES);
 		farmingGuildTeleport.addAlternates(ItemCollections.FAIRY_STAFF);
+		farmingGuildTeleport.addAlternates(ItemID.SKILLCAPE_FARMING, ItemID.SKILLCAPE_FARMING_TRIMMED);
 		karuulmTeleport = new TeleportItemRequirement("Rada's blessing 3 or 4 (Mount Karuulm)", ItemID.ZEAH_BLESSING_HARD);
 		karuulmTeleport.addAlternates(ItemID.ZEAH_BLESSING_ELITE);
 		faladorTeleport = TeleportCollections.FALADOR_TELEPORT.getItemRequirement();

@@ -636,7 +636,7 @@ public class Regicide extends BasicQuestHelper
 		enterTyrasCamp.setLinePoints(pathToTyrasCamp);
 
 		take2Barrels = new DetailedQuestStep(this, new WorldPoint(2190, 3144, 0),
-			"Take 2 barrels from the Tyras Camp.", barrel2);
+			"Take 2 barrels from the Tyras Camp. One is a spare for Mourning's End Part I.", barrel2);
 		take2Barrels.setLinePoints(pathToTyrasCamp);
 
 		goFromTyrasToTrap = new ObjectStep(this, ObjectID.REGICIDE_TRAP_TRIPWIRE, new WorldPoint(2220, 3154, 0),

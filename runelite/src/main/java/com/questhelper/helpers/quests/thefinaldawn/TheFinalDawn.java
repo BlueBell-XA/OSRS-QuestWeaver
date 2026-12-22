@@ -26,6 +26,7 @@ package com.questhelper.helpers.quests.thefinaldawn;
 
 import com.questhelper.bank.banktab.BankSlotIcons;
 import com.questhelper.collections.ItemCollections;
+import com.questhelper.collections.TeleportCollections;
 import com.questhelper.helpers.quests.deserttreasureii.ChestCodeStep;
 import com.questhelper.panel.PanelDetails;
 import com.questhelper.questhelpers.BasicQuestHelper;
@@ -622,7 +623,7 @@ public class TheFinalDawn extends BasicQuestHelper
 		whistle.addAlternates(ItemID.HG_QUETZALWHISTLE_ENHANCED, ItemID.HG_QUETZALWHISTLE_PERFECTED);
 		pendant = new ItemRequirement("Pendant of ates", ItemID.PENDANT_OF_ATES);
 		pendantToTwilight = new ItemRequirement("Pendant of ates ([2] Twilight Temple)", ItemID.PENDANT_OF_ATES);
-		civitasTeleport = new ItemRequirement("Civitas illa fortis teleport", ItemID.POH_TABLET_FORTISTELEPORT);
+		civitasTeleport = TeleportCollections.CIVITAS_ILLA_FORTIS_TELEPORT.getItemRequirement();
 		// Quest items
 		drawerKey = new ItemRequirement("Key", ItemID.VMQ4_DRAWER_KEY);
 		canvasPiece = new ItemRequirement("Canvas piece", ItemID.VMQ4_PAINTING_SIGIL);

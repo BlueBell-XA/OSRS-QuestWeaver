@@ -344,7 +344,7 @@ public class HolyGrail extends BasicQuestHelper
 		openSack = new ObjectStep(this, ObjectID.PERCY_SACKS, new WorldPoint(2962, 3506, 0), "Travel to the Goblin Village, north of Falador. Right click and open the sacks.", twoMagicWhistles);
 		openSack.addDialogStep("Come with me, I shall make you a king.");
 
-		goToTeleportLocation2 = new DetailedQuestStep(this, teleportLocationPoint, "Go to the tower on Karamja near gold mine west of Brimhaven.", oneMagicWhistle, goldFeather);
+		goToTeleportLocation2 = new DetailedQuestStep(this, teleportLocationPoint, "Return to the Fisher Realm. Use fairy ring code BJR, or go to the tower on Karamja near the gold mine west of Brimhaven.", oneMagicWhistle, goldFeather);
 		goToTeleportLocation2.addDialogStep("I'd like to go to Brimhaven.");
 		goToTeleportLocation2.addRecommended(thirtyCoins);
 		goToTeleportLocation2.addRecommended(antipoison);

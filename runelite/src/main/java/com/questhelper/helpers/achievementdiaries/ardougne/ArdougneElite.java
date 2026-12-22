@@ -163,8 +163,8 @@ public class ArdougneElite extends ComplexStateQuestHelper
 		yewLog = new ItemRequirement("Yew logs", ItemID.YEW_LOGS).showConditioned(notRuneCrossbow);
 		runeBar = new ItemRequirement("Runite bar", ItemID.RUNITE_BAR).showConditioned(notRuneCrossbow);
 		sinew = new ItemRequirement("Sinew", ItemID.XBOWS_SINEW).showConditioned(notRuneCrossbow);
-		root = new ItemRequirement("Root", ItemCollections.NON_MAGIC_TREE_ROOT).showConditioned(notRuneCrossbow);
-		sinewOrRoot = new ItemRequirements(LogicType.OR, "Sinew or non-magic tree root", root, sinew)
+		root = new ItemRequirement("Root", ItemCollections.TREE_ROOT).showConditioned(notRuneCrossbow);
+		sinewOrRoot = new ItemRequirements(LogicType.OR, "Sinew or any tree root", root, sinew)
 			.showConditioned(notRuneCrossbow);
 		hammer = new ItemRequirement("Hammer", ItemID.HAMMER).showConditioned(notRuneCrossbow).isNotConsumed();
 		knife = new ItemRequirement("Knife", ItemID.KNIFE).showConditioned(notRuneCrossbow).isNotConsumed();

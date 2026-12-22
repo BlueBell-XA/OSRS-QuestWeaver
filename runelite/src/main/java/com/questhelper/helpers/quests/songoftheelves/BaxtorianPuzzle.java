@@ -80,6 +80,7 @@ public class BaxtorianPuzzle extends DetailedOwnerStep
 	{
 		shutDownStep();
 		currentStep = null;
+		resetIfAllPlaced();
 	}
 
 	@Subscribe
@@ -108,6 +109,18 @@ public class BaxtorianPuzzle extends DetailedOwnerStep
 				return;
 			}
 		}
+	}
+
+	/**
+	 * A wrong answer throws the player out and shuffles the numbers, so the old solution has to be forgotten.
+	 */
+	private void resetIfAllPlaced()
+	{
+		if (pillars.stream().anyMatch(pillar -> pillar.getPlacedItem() == null)) return;
+		pillars.forEach(BaxtorianPillar::reset);
+		foundFinalItem = false;
+		unknownItems.clear();
+		unknownItems.addAll(items.keySet());
 	}
 
 	private void checkHint(String hintText)
@@ -204,7 +217,7 @@ public class BaxtorianPuzzle extends DetailedOwnerStep
 		}
 		else
 		{
-			return itemPlaced.contains(solutionItem.getName());
+			return StringUtils.containsIgnoreCase(itemPlaced, solutionItem.getName());
 		}
 
 		return false;
@@ -249,7 +262,7 @@ public class BaxtorianPuzzle extends DetailedOwnerStep
 		ItemRequirement zamorakBrew3 = new ItemRequirement("Zamorak brew(3)", ItemID._3DOSEPOTIONOFZAMORAK);
 		ItemRequirement zamorakBrew4 = new ItemRequirement("Zamorak brew(4)", ItemID._4DOSEPOTIONOFZAMORAK);
 
-		zamorakBrew = new ItemRequirements("Zamorak brew", zamorakBrew1, zamorakBrew2, zamorakBrew3, zamorakBrew4);
+		zamorakBrew = new ItemRequirements(LogicType.OR, "Zamorak brew", zamorakBrew1, zamorakBrew2, zamorakBrew3, zamorakBrew4);
 		zamorakBrew.setDisplayMatchedItemName(true);
 
 		wineOfZamorakOrZamorakBrew = new ItemRequirements(LogicType.OR, "Wine of Zamorak or Zamorak brew", wineOfZamorak, zamorakBrew);

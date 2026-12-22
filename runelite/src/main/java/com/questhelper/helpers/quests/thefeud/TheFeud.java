@@ -412,7 +412,7 @@ public class TheFeud extends BasicQuestHelper
 
 		talkToAliTheHag = new NpcStep(this, NpcID.FEUD_HAG, new WorldPoint(3345, 2986, 0), "Talk to Ali the Hag to ask her to make some poison for you.");
 
-		giveCoinToSnakeCharmer = new ObjectStep(this, ObjectID.FEUD_MONEY_BOWL, new WorldPoint(3355, 2953, 0), "Use coins on the snake charmer's money pot to get a snake charm and a snake basket.", highlightedCoins);
+		giveCoinToSnakeCharmer = new ObjectStep(this, ObjectID.FEUD_MONEY_BOWL, new WorldPoint(3355, 2953, 0), "Use coins on the snake charmer's money pot to get a snake charm and a snake basket. If you already have a snake charm in your bank, he only gives you a basket, so fetch the charm first.", highlightedCoins);
 		giveCoinToSnakeCharmer.addIcon(ItemID.COINS);
 
 		catchSnake = new NpcStep(this, NpcID.FEUD_DESERT_SNAKE, new WorldPoint(3332, 2958, 0), "Use the Snake Charm on a snake to capture it.", true, snakeCharmHighlighted, snakeBasket);
@@ -483,7 +483,7 @@ public class TheFeud extends BasicQuestHelper
 	@Override
 	public List<ItemRequirement> getItemRequirements()
 	{
-		return Arrays.asList(coins, gloves, combatGear);
+		return Arrays.asList(coins, gloves, headPiece, fakeBeard, combatGear);
 	}
 
 	@Override

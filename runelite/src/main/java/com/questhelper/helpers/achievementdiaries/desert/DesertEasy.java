@@ -265,7 +265,7 @@ public class DesertEasy extends ComplexStateQuestHelper
 	{
 		List<Requirement> reqs = new ArrayList<>();
 		reqs.add(new SkillRequirement(Skill.HUNTER, 5, true));
-		reqs.add(new SkillRequirement(Skill.THIEVING, 21, false));
+		reqs.add(new SkillRequirement(Skill.THIEVING, 21, true));
 
 		reqs.add(icthlarinsLittleHelper);
 
@@ -364,7 +364,7 @@ public class DesertEasy extends ComplexStateQuestHelper
 		allSteps.add(vultureSteps);
 
 		PanelDetails openSarcSteps = new PanelDetails("First Sarcophagus", Arrays.asList(moveToPyramidPlunder,
-			startPyramidPlunder, openSarc), new SkillRequirement(Skill.THIEVING, 21, false), icthlarinsLittleHelper);
+			startPyramidPlunder, openSarc), new SkillRequirement(Skill.THIEVING, 21, true), icthlarinsLittleHelper);
 		openSarcSteps.setDisplayCondition(notOpenSarc);
 		openSarcSteps.setLockingStep(openSarcTask);
 		allSteps.add(openSarcSteps);

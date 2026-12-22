@@ -199,7 +199,10 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 		nails4 = new ItemRequirement("Nails", ItemCollections.NAILS, 4);
 		pickaxe = new ItemRequirement("Any pickaxe", ItemCollections.PICKAXES).isNotConsumed();
 		pickaxe.setTooltip("You can get one from one of the miners in the mine");
-		knife = new ItemRequirement("Knife", ItemID.KNIFE).isNotConsumed();
+		knife = new ItemRequirement("Knife or sickle", ItemID.KNIFE).isNotConsumed();
+		knife.addAlternates(ItemID.IRON_SICKLE, ItemID.SILVER_SICKLE, ItemID.SILVER_SICKLE_BLESSED);
+		knife.canBeObtainedDuringQuest();
+		knife.setTooltip("You can take a knife upstairs in the house in sector 3 of the Meiyerditch route.");
 		rooftopBlade = new ItemRequirement("Knife or sickle", ItemID.KNIFE).isNotConsumed();
 		rooftopBlade.addAlternates(ItemID.SILVER_SICKLE, ItemID.SILVER_SICKLE_BLESSED);
 		airRune = new ItemRequirement("Air rune", ItemID.AIRRUNE);
@@ -445,7 +448,7 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 		));
 
 		travelToLadderPart = new ObjectStep(this, ObjectID.MYQ3_AGIL_32_LADDER_WALL_MULTI, new WorldPoint(3625, 3240, 2),
-			"Continue until you reach a wall with a ladder piece, and take it.");
+			"Continue until you reach the broken ladder. Climb the other ladder up, and take the ladder top from the wall to the west.");
 		travelToLadderPart.setLinePoints(pathToLadderPiece);
 
 		List<WorldPoint> pathToPlaceLadder = Arrays.asList(
@@ -461,7 +464,7 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 		);
 
 		travelToFixLadder = new ObjectStep(this, ObjectID.MYQ3_AGIL_33_LADDER_FLOOR_MULTI, new WorldPoint(3629, 3240, 1),
-			"Repair the ladder downstairs.");
+			"Climb back down, and repair the broken ladder with the ladder top.");
 		travelToFixLadder.setLinePoints(pathToPlaceLadder);
 
 		List<WorldPoint> pathToBase = new ArrayList<>();
@@ -494,7 +497,7 @@ public class DarknessOfHallowvale extends BasicQuestHelper
 			new WorldPoint(3640, 3253, 0)
 		));
 
-		travelToMyrequeBase = new ObjectStep(this, ObjectID.AREA_SANGUINE_MYREQUE_SECRET_WALL_CLOSED, new WorldPoint(3640, 3253, 0), "Use a knife on the wall you eventually reach.");
+		travelToMyrequeBase = new ObjectStep(this, ObjectID.AREA_SANGUINE_MYREQUE_SECRET_WALL_CLOSED, new WorldPoint(3640, 3253, 0), "Use a knife or sickle on the wall you eventually reach.");
 		travelToMyrequeBase.setLinePoints(pathToBase);
 		travelToMyrequeBase.addIcon(ItemID.KNIFE);
 		pressDecoratedWall = new ObjectStep(this, ObjectID.SANG_MYREQUE_HIDEOUT_SYMBOL_MULTI, new WorldPoint(3638, 3251, 0), "Press the decorated wall.");

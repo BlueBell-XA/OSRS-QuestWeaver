@@ -74,11 +74,13 @@ public class FairytaleII extends BasicQuestHelper
 
 	QuestStep talkToMartin, waitForMartin, talkToMartinAgain;
 
-	QuestStep enterZanaris, takeCertificate, studyCertificate, readSign, talkToGodfather;
+	QuestStep enterZanaris, takeCertificate, studyCertificate, readSign;
 
 	QuestStep goToHideout, goToHideoutSurface, talkToNuff, returnToZanarisFromBase, goToZanarisToPickpocket,
-		pickpocketGodfather, goToHideoutWithSec, goToHideoutSurfaceWithSec, giveSecateursToNuff,
+		goToHideoutWithSec, goToHideoutSurfaceWithSec, giveSecateursToNuff,
 		goToHideoutAfterSec, goToHideoutSurfaceAfterSec, talkToNuffAfterSec;
+
+	NpcStep talkToGodfather, pickpocketGodfather;
 
 	QuestStep goToCkp, waitForStarFlower, pickStarFlower;
 
@@ -260,6 +262,7 @@ public class FairytaleII extends BasicQuestHelper
 			"Read the sign near the Cosmic Temple in the south of Zanaris.");
 		talkToGodfather = new NpcStep(this, NpcID.FAIRY_GODFATHER2, new WorldPoint(2447, 4430, 0),
 			"Talk to the Fairy Godfather in the Throne Room.");
+		talkToGodfather.addAlternateNpcs(NpcID.FAIRY_GODFATHER);
 		talkToGodfather.addDialogSteps("Where is the Fairy Queen?", "Where could she have been taken to?", "Yes, okay.");
 
 		enterZanaris = new ObjectStep(this, ObjectID.ZANARISDOOR, new WorldPoint(3202, 3169, 0), "Travel to Zanaris.",
@@ -282,6 +285,7 @@ public class FairytaleII extends BasicQuestHelper
 			"Pickpocket the Fairy Godfather in the Zanaris Throne Room.", dramenOrLunarStaff.equipped());
 		pickpocketGodfather = new NpcStep(this, NpcID.FAIRY_GODFATHER2, new WorldPoint(2447, 4430, 0),
 			"Pickpocket the Fairy Godfather in the Zanaris Throne Room.", thievingReq);
+		pickpocketGodfather.addAlternateNpcs(NpcID.FAIRY_GODFATHER);
 		pickpocketGodfather.addSubSteps(returnToZanarisFromBase, goToZanarisToPickpocket);
 
 		goToHideoutWithSec = new ObjectStep(this, ObjectID.FAIRYRING_HOMEHUB, new WorldPoint(2412, 4434, 0),

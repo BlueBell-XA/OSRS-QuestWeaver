@@ -379,6 +379,12 @@ public class FairytaleI extends BasicQuestHelper
 	}
 
 	@Override
+	public List<String> getNotes()
+	{
+		return List.of("Malignius asks for 3 random items. If you're an ironman, some of them may need Jungle Potion started or finished, such as a proboscis or volencia moss.");
+	}
+
+	@Override
 	public ArrayList<PanelDetails> getPanels()
 	{
 		var sections = new ArrayList<PanelDetails>();

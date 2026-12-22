@@ -66,6 +66,13 @@ public class BaxtorianPillar
 		this.useStep = new ObjectStep(questHelper, ObjectID.STONEPILLAR_SMALL_WATERFALL_QUEST, wp, "Place the correct item on the " + name + " pillar.");
 	}
 
+	public void reset()
+	{
+		solution = null;
+		placedItem = null;
+		useStep.setRequirements(Collections.emptyList());
+	}
+
 	public void setSolution(ItemRequirement solution)
 	{
 		this.solution = solution;

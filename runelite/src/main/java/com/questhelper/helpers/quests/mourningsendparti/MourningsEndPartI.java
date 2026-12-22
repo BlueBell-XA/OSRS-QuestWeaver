@@ -159,7 +159,7 @@ public class MourningsEndPartI extends BasicQuestHelper
 		takeAppleToElena.addStep(new Conditions(receivedSieve, toxicPowder.alsoCheckBank()), usePowderOnFood1);
 		takeAppleToElena.addStep(new Conditions(receivedSieve, toxicNaphtha), cookNaphtha);
 		takeAppleToElena.addStep(new Conditions(receivedSieve, naphthaAppleMix), useSieveOnBarrel);
-		takeAppleToElena.addStep(new Conditions(receivedSieve, appleBarrel.alsoCheckBank(), naphtha), useNaphthaOnBarrel);
+		takeAppleToElena.addStep(new Conditions(receivedSieve, appleBarrel.alsoCheckBank(), naphtha.alsoCheckBank()), useNaphthaOnBarrel);
 		takeAppleToElena.addStep(new Conditions(receivedSieve, appleBarrel.alsoCheckBank()), getNaphtha);
 		takeAppleToElena.addStep(new Conditions(receivedSieve, barrelOfRottenApples), useApplesOnPress);
 		takeAppleToElena.addStep(new Conditions(receivedSieve, emptyBarrel), useBarrelOnPile);

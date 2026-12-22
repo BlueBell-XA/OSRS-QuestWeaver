@@ -195,7 +195,7 @@ public class TheTouristTrap extends BasicQuestHelper
 		hammer = new ItemRequirement("Hammer", ItemCollections.HAMMER).isNotConsumed();
 
 		metalKey = new KeyringRequirement("Metal key", KeyringCollection.METAL_KEY);
-		metalKey.setTooltip("You can get another by killing the Mercenary Guard outside the Desert Mining Camp");
+		metalKey.setTooltip("You can get another by killing the Mercenary Captain outside the Desert Mining Camp");
 		slaveTop = new ItemRequirement("Slave shirt", ItemID.SLAVE_SHIRT);
 		slaveTop.setTooltip("You can trade in a desert robe set for slave clothes with the Male Slave");
 		slaveTopWorn = new ItemRequirement("Slave shirt", ItemID.SLAVE_SHIRT, 1, true);

@@ -368,11 +368,11 @@ public class AKingdomDivided extends BasicQuestHelper
 
 		XericsLookoutStepper arceuusLookoutStepperFinish = new XericsLookoutStepper(this, talkToArceuusLookoutTaskFinish, 0, talkToAllMembersInXericsLookoutSidebarTaskFinish);
 		ConditionalStep talkToAllLeadersLookoutFinish = new ConditionalStep(this, arceuusLookoutStepperFinish);
-		talkToAllLeadersLookoutFinish.addStep(helpingArceuus10, arceuusLookoutStepperFinish);
 		talkToAllLeadersLookoutFinish.addStep(helpingHosidius8, new XericsLookoutStepper(this, talkToHosidiusLookoutTaskFinish, -1, talkToAllMembersInXericsLookoutSidebarTaskFinish));
 		talkToAllLeadersLookoutFinish.addStep(helpingShayzien6, new XericsLookoutStepper(this, talkToShayzienLookoutTaskFinish, 1, talkToAllMembersInXericsLookoutSidebarTaskFinish));
 		talkToAllLeadersLookoutFinish.addStep(helpingLova14, new XericsLookoutStepper(this, talkToLovaLookoutTaskFinish, 2, talkToAllMembersInXericsLookoutSidebarTaskFinish));
 		talkToAllLeadersLookoutFinish.addStep(helpingPisc10, new XericsLookoutStepper(this, talkToPiscLookoutTaskFinish, 3, talkToAllMembersInXericsLookoutSidebarTaskFinish));
+		// Lord Arceuus is the default, so he can never hold up the other four leaders.
 
 		megaStep.addStep(new Conditions(LogicType.OR, helpingLova14, helpingPisc10, helpingShayzien6, helpingHosidius8, helpingArceuus10), talkToAllLeadersLookoutFinish);
 

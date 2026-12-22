@@ -194,7 +194,7 @@ public class FishingContest extends BasicQuestHelper
 		speaktoVestri = new NpcStep(this, NpcID.TUNNEL_DWARF1, new WorldPoint(2821, 3486, 0),
 			"Bring Vestri just north of Catherby the trophy.", trophy);
 
-		goToHemensterStep = new ConditionalStep(this, goToHemenster, "Enter Hemenster with your fishing pass.", fishingPass);
+		goToHemensterStep = new ConditionalStep(this, goToHemenster, "Get garlic, a red vine worm and a fishing rod, then enter Hemenster with your fishing pass.", fishingPass);
 		goToHemensterStep.addDialogStep("Ranging Guild");
 
 		getWorms = new ConditionalStep(this, goToRedVine, "Gather 1 Red Vine Worm in McGrubor's Woods.");

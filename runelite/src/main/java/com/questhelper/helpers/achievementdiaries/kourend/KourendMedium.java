@@ -356,6 +356,7 @@ public class KourendMedium extends ComplexStateQuestHelper
 		ArrayList<Requirement> req = new ArrayList<>();
 
 		req.add(new SkillRequirement(Skill.AGILITY, 49, true));
+		req.add(new SkillRequirement(Skill.CONSTRUCTION, 30, true));
 		req.add(new SkillRequirement(Skill.CRAFTING, 30, true));
 		req.add(new SkillRequirement(Skill.FARMING, 45, true));
 		req.add(new SkillRequirement(Skill.FIREMAKING, 50, false));
@@ -442,7 +443,7 @@ public class KourendMedium extends ComplexStateQuestHelper
 		allSteps.add(catchChinStep);
 
 		PanelDetails repairCraneStep = new PanelDetails("Repair Crane", Collections.singletonList(repairCrane),
-			new SkillRequirement(Skill.CRAFTING, 30, true), hammer, nails, planks);
+			new SkillRequirement(Skill.CRAFTING, 30, true), new SkillRequirement(Skill.CONSTRUCTION, 30, true), hammer, nails, planks);
 		repairCraneStep.setDisplayCondition(notRepairCrane);
 		repairCraneStep.setLockingStep(repairCraneTask);
 		allSteps.add(repairCraneStep);

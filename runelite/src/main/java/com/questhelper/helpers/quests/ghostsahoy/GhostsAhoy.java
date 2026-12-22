@@ -401,7 +401,7 @@ public class GhostsAhoy extends BasicQuestHelper
 		useSlimeOnSheet = new DetailedQuestStep(this, "Use a bucket of slime on the bedsheets.", bucketOfSlime, bedsheet);
 		talkToGravingas = new NpcStep(this, NpcID.AHOY_GHOST_PROTESTOR, new WorldPoint(3660, 3499, 0), "Talk to Gravingas wearing the bedsheet.", ectoSheetsEquipped, ghostspeak);
 		talkToGravingas.addDialogStep("After hearing Velorina's story I will be happy to help out.");
-		talkToVillagers = new NpcStep(this, NpcID.AHOY_GHOST_VILLAGER, new WorldPoint(3662, 3497, 0), "Alternate talking with the ghost villagers until you have 10 signatures.", true, ghostspeak);
+		talkToVillagers = new NpcStep(this, NpcID.AHOY_GHOST_VILLAGER, new WorldPoint(3662, 3497, 0), "Alternate talking with the ghost villagers until you have 10 signatures.", true, ectoSheetsEquipped, ghostspeak);
 		showPetitionToNecro = new NpcStep(this, NpcID.AHOY_NECROVARUS, new WorldPoint(3660, 3516, 0), "Bring the petition to Necrovarus at the Ectofuntus to cause him to drop a bone key.", petition, ghostspeak);
 		talkToNecroForKey = new NpcStep(this, NpcID.AHOY_NECROVARUS, new WorldPoint(3660, 3516, 0), "Talk to Necrovarus at the Ectofuntus until he drops a bone key.", ghostspeak);
 		showPetitionToNecro.addSubSteps(talkToNecroForKey);

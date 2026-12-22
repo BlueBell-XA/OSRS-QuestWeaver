@@ -81,7 +81,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 
 	Requirement inHarmony, inWaterEntrance, inWater, inWaterExit, inPeepRoom, inFenkF2, inFenkF1, inHarmonyBasement,
 		onBoat, repairedStairs, hasReadPrayerBook, talkedToFenk, talkedToRufus, madeCrateWalls, madeCrateBottom,
-		addedCats, addedCatsOrHas10, fenkInCrate, placedKeg, addedFuse, litFuse, churchDoorGone, hasKeg, hasFuse,
+		addedCats, addedCatsOrHas10, needsPartsFromRufus, fenkInCrate, placedKeg, addedFuse, litFuse, churchDoorGone, hasKeg, hasFuse,
 		hasTinderbox, givenClamp, givenStaples, givenBells, givenTongs, hadClamp, hadStaples, hadBells, hadTongs,
 		givenHammer, barrelchestAppeared, inBoatToMos, inMos;
 
@@ -94,7 +94,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 	ConditionalStep returnToTranquility;
 	QuestStep recitePrayer, returnToHarmonyAfterPrayer, talkToTranquilityAfterPrayer;
 
-	QuestStep goToF1Fenk, goToF2Fenk, talkToFenk, talkToRufus, makeOrGetWoodenCats, goToF1FenkForCrate,
+	QuestStep goToF1Fenk, goToF2Fenk, talkToFenk, talkToRufus, getPartsFromRufus, makeOrGetWoodenCats, goToF1FenkForCrate,
 		goToF2FenkForCrate, buildCrate, addBottomToCrate, fillCrate, blowWhistle, goF1WithOrder, goF2WithOrder,
 		putOrderOnCrate;
 
@@ -148,13 +148,16 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 		goAfterPrayer.addStep(inHarmony, talkToTranquilityAfterPrayer);
 		steps.put(50, goAfterPrayer);
 
+		// The crate can be built before getting the cats, which helps players who are short on inventory space
 		ConditionalStep goSortCrate = new ConditionalStep(this, makeOrGetWoodenCats);
+		goSortCrate.addStep(needsPartsFromRufus, getPartsFromRufus);
 		goSortCrate.addStep(new Conditions(inFenkF2, addedCats), blowWhistle);
-		goSortCrate.addStep(new Conditions(addedCatsOrHas10, inFenkF2, madeCrateBottom), fillCrate);
-		goSortCrate.addStep(new Conditions(addedCatsOrHas10, inFenkF2, madeCrateWalls), addBottomToCrate);
-		goSortCrate.addStep(new Conditions(addedCatsOrHas10, inFenkF2), buildCrate);
+		goSortCrate.addStep(new Conditions(madeCrateBottom, new Conditions(LogicType.NOR, addedCatsOrHas10)), makeOrGetWoodenCats);
+		goSortCrate.addStep(new Conditions(inFenkF2, madeCrateBottom), fillCrate);
+		goSortCrate.addStep(new Conditions(inFenkF2, madeCrateWalls), addBottomToCrate);
+		goSortCrate.addStep(inFenkF2, buildCrate);
 		goSortCrate.addStep(new Conditions(addedCatsOrHas10, inFenkF1), goToF2FenkForCrate);
-		goSortCrate.addStep(new Conditions(addedCatsOrHas10), goToF1FenkForCrate);
+		goSortCrate.addStep(addedCatsOrHas10, goToF1FenkForCrate);
 
 		ConditionalStep goTalkFenk = new ConditionalStep(this, goToF1Fenk);
 		goTalkFenk.addStep(new Conditions(fenkInCrate, inFenkF2), putOrderOnCrate);
@@ -321,6 +324,10 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 
 		addedCatsOrHas10 = new Conditions(LogicType.OR, addedCats, woodenCats.quantity(10).alsoCheckBank());
 
+		needsPartsFromRufus = new Conditions(LogicType.OR,
+			new Conditions(LogicType.NOR, madeCrateWalls, cratePart.quantity(6).alsoCheckBank()),
+			new Conditions(LogicType.NOR, wolfWhistle.alsoCheckBank()));
+
 		// 3392 0->10, added wooden cats
 
 
@@ -452,10 +459,14 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 			"Go up to the second floor of Fenkenstrain's Castle and talk to Dr. Fenkenstrain.");
 		talkToFenk.addSubSteps(goToF1Fenk, goToF2Fenk);
 		talkToRufus = new NpcStep(this, NpcID.WEREWOLFSHOPKEEPER1, new WorldPoint(3507, 3494, 0),
-			"Talk to Rufus in Canifis' food store.", ringOfCharos.equipped().highlighted());
+			"Talk to Rufus in Canifis' food store. Have some free inventory space for the crate parts and wolf whistle he gives you.", ringOfCharos.equipped().highlighted());
 		talkToRufus.addDialogStep("Talk about the meat shipment");
+		getPartsFromRufus = new NpcStep(this, NpcID.WEREWOLFSHOPKEEPER1, new WorldPoint(3507, 3494, 0),
+			"Talk to Rufus in Canifis' food store with some free inventory space to get the crate parts and wolf whistle.", ringOfCharos.equipped().highlighted());
+		getPartsFromRufus.addDialogStep("Talk about the meat shipment");
+		talkToRufus.addSubSteps(getPartsFromRufus);
 		makeOrGetWoodenCats = new DetailedQuestStep(this,
-			"Either buy 10 wooden cats from the G.E., or make them on a clockmaker's bench in your POH.",
+			"Either buy 10 wooden cats from the G.E., or make them on a clockmaker's bench in your POH. If you're short on inventory space, build the crate and its bottom at Dr. Fenkenstrain first.",
 			catsOrResources);
 		makeOrGetWoodenCats.addDialogStep("Wooden cat");
 		goToF1FenkForCrate = new ObjectStep(this, ObjectID.FENK_STAIRS_LV1, new WorldPoint(3538, 3552, 0),
@@ -470,7 +481,7 @@ public class TheGreatBrainRobbery extends BasicQuestHelper
 			cratePart.quantity(6).hideConditioned(madeCrateWalls), wolfWhistle);
 		buildCrate = new ObjectStep(this, ObjectID.BRAIN_FENK_CRATE, new WorldPoint(3550, 3554, 2),
 			"Return to Dr. Fenkenstrain and build the crate next to him.", ringOfCharos.equipped(), plank.quantity(4), nails.quantity(100),
-			hammer, woodenCats.quantity(10), cratePart.quantity(6), wolfWhistle);
+			hammer, cratePart.quantity(6), wolfWhistle);
 		buildCrate.addSubSteps(goToF1FenkForCrate, goToF2FenkForCrate);
 
 		addBottomToCrate = new ObjectStep(this, ObjectID.BRAIN_FENK_CRATE, new WorldPoint(3550, 3554, 2),

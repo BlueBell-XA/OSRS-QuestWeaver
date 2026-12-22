@@ -179,8 +179,9 @@ public class KandarinHard extends ComplexStateQuestHelper
 		dustyKey.setTooltip("You can get this by killing the Jailer in the Black Knights Base in Taverley Dungeon and" +
 			" using the key he drops to enter the jail cell there to talk to Velrak for the dusty key");
 		mapleLogs = new ItemRequirement("Maple logs", ItemID.MAPLE_LOGS).showConditioned(notBurnMaple);
-		bow = new ItemRequirement("Any bow", ItemCollections.BOWS).showConditioned(notBurnMaple).isNotConsumed();
+		bow = new ItemRequirement("Any bow except a dark bow", ItemCollections.FIRELIGHTING_BOWS).showConditioned(notBurnMaple).isNotConsumed();
 		ringOfVis = new ItemRequirement("Ring of Visibility", ItemID.FD_RING_VISIBILITY).showConditioned(notShadowHound).isNotConsumed();
+		ringOfVis.addAlternates(ItemID.RING_OF_SHADOWS, ItemID.RING_OF_SHADOWS_UNCHARGED);
 		coins = new ItemRequirement("Coins", ItemCollections.COINS);
 		coinsAll = new ItemRequirement("Coins", ItemCollections.COINS, 95000+25000)
 			.showConditioned(new Conditions(LogicType.AND, notFancyStone, notBuyGranite));
@@ -262,7 +263,7 @@ public class KandarinHard extends ComplexStateQuestHelper
 			"Go to Seers' Village.", bow, mapleLogs);
 		burnMaple = new ItemStep(this, "Burn some maple logs with a bow.", bow.highlighted(), mapleLogs.highlighted());
 		fancyStone = new NpcStep(this, NpcID.POH_ESTATE_AGENT, new WorldPoint(2735, 3500, 0),
-			"TALK to the estate agent to redecorate your house to Fancy Stone. Must be done through dialog.",
+			"Have the estate agent redecorate your house to Fancy Stone. If your house is already Fancy Stone, change it to something else first.",
 			coins.quantity(25000));
 		fancyStone.addDialogStep("Can you redecorate my house please?");
 		moveToShadow = new ObjectStep(this, ObjectID.FD_SHADOWLADDER1, new WorldPoint(2547, 3421, 0),

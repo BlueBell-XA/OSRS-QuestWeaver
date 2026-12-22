@@ -278,7 +278,7 @@ public class SwanSong extends BasicQuestHelper
 		talkToFruscone = new NpcStep(this, NpcID.WIZARD_FRUMSCONE, new WorldPoint(2587, 9488, 0), "Talk to Wizard Frumscone in the Wizards' Guild basement.");
 		talkToFruscone.addDialogStep("I'll see what the necromancer needs me to do.");
 		talkToFruscone.addSubSteps(enterWizardsBasement);
-		talkToMalignius = new NpcStep(this, NpcID.ELEMENTAL_WIZARD_BOSS, new WorldPoint(2993, 3269, 0), "Talk to Malignius Mortifer near Port Sarim.", bones7);
+		talkToMalignius = new NpcStep(this, NpcID.ELEMENTAL_WIZARD_BOSS, new WorldPoint(2993, 3269, 0), "Talk to Malignius Mortifer near Port Sarim. Make sure he gives you a brown apron. If you lose it, ask him for another.", bones7);
 		talkToMalignius.addDialogStep("I need help with saving a fishing colony.");
 		talkToMalignius.addTeleport(craftingGuildTeleport);
 		talkToCrafter = new NpcStep(this, NpcID.MASTER_CRAFTER_3, new WorldPoint(2937, 3290, 0), "Talk to a Master Crafter with dreadlocks in the Crafting Guild.", brownApron);

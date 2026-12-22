@@ -153,7 +153,7 @@ public class RumSmugglingStep extends ConditionalStep
 
 		Requirement haveRumFromWidget = new Conditions(inPirateTreasureMenu, new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "I should take it to"));
 
-		Requirement agreedToGetRum = new DialogRequirement("Ok, I will bring you some rum.");
+		Requirement agreedToGetRum = new DialogRequirement("Ok, I will bring you some rum.", "Ok, I will bring you some Karamja Rum.");
 		Requirement atStartFromWidget = new Conditions(inPirateTreasureMenu, new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "I need to go to"));
 		Requirement haveRumOnKaramjaFromWidget = new Conditions(inPirateTreasureMenu, new WidgetTextRequirement(InterfaceID.Questjournal.TEXTLAYER, true, "now I need to find a way to get the rum off"));
 		atStart = new Conditions(true, LogicType.OR, agreedToGetRum, atStartFromWidget, lostRum, hadRumOffKaramja, haveRumFromWidget, haveRumOnKaramjaFromWidget);
