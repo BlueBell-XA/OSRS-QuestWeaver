@@ -117,10 +117,11 @@ public final class TripPanel extends JPanel
 		addRow(rewards, upcomingCard);
 
 		routeIntro.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
+		routeCard.setHelp(routeIntro, "About the woven quest steps");
 		JPanel routeRows = surface(new BorderLayout());
 		routeRows.setBorder(new EmptyBorder(GAP, GAP, GAP, GAP));
 		routeRows.add(routeList);
-		addRow(route, routeIntro);
+		gap(route);
 		addRow(route, topPager);
 		addRow(route, routeRows);
 		addRow(route, bottomPager);
@@ -380,6 +381,7 @@ public final class TripPanel extends JPanel
 			addRow(preview, prose(stop.getTitle()));
 			addRow(nextStop, section("Next", preview));
 		});
+		routeIntro.setText(routeIntro(stops));
 		refreshRoutePage();
 	}
 
@@ -402,7 +404,6 @@ public final class TripPanel extends JPanel
 		int end = Math.min(start + ROUTE_PAGE_SIZE, stops.size());
 		topPager.show(routePage, pages, start, end, stops.size());
 		bottomPager.show(routePage, pages, start, end, stops.size());
-		routeIntro.setText(routeIntro(stops));
 		routeList.setStops(stops.subList(start, end));
 	}
 
@@ -411,11 +412,12 @@ public final class TripPanel extends JPanel
 		long left = stops.stream().filter(stop -> stop.getState() != RouteState.SKIPPED).count();
 		long quests = stops.stream().map(RouteStop::getQuest).distinct().count();
 		String steps = String.format("%,d %s left", left, left == 1 ? "step" : "steps");
-		if (quests < 2) return steps + ".";
+		String scroll = stops.stream().anyMatch(RouteStop::isQuestEnd) ? "\n\nAn open scroll marks the last step of a quest." : "";
+		if (quests < 2) return steps + "." + scroll;
 		return "Your plan for the Quest point cape: " + steps + " across " + quests + " quests.\n\n"
 			+ "Steps from different quests are woven together, so jobs in the same area share a trip. "
 			+ "The aim is less walking and banking than doing one quest at a time.\n\n"
-			+ "Just follow NOW at the top. This list updates as you play.";
+			+ "Just follow NOW at the top. This list updates as you play." + scroll;
 	}
 
 	/** Page controls shown above and below the steps. */

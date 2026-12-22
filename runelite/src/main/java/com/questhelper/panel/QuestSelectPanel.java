@@ -99,16 +99,19 @@ public class QuestSelectPanel extends JPanel
 		title.add(prose(name, TEXT, new Font(Font.DIALOG, Font.BOLD, 12)), centred);
 		add(title);
 
-		JButton start = button("");
-		start.setIcon(PLAY);
-		start.setBorder(new EmptyBorder(5, 6, 5, 6));
-		start.setToolTipText((started ? "Continue " : finished ? "Open the guide for " : "Start ") + name);
-		start.getAccessibleContext().setAccessibleName("Guide me through " + name);
-		start.addActionListener(event -> sidebar.setSelectedQuest(questHelper));
-		JPanel controls = new JPanel(new GridBagLayout());
-		controls.setOpaque(false);
-		controls.add(start);
-		add(controls, BorderLayout.EAST);
+		if (!finished)
+		{
+			JButton start = button("");
+			start.setIcon(PLAY);
+			start.setBorder(new EmptyBorder(5, 6, 5, 6));
+			start.setToolTipText((started ? "Continue " : "Start ") + name);
+			start.getAccessibleContext().setAccessibleName("Guide me through " + name);
+			start.addActionListener(event -> sidebar.setSelectedQuest(questHelper));
+			JPanel controls = new JPanel(new GridBagLayout());
+			controls.setOpaque(false);
+			controls.add(start);
+			add(controls, BorderLayout.EAST);
+		}
 
 		JPanel footer = column();
 		JPanel summary = new JPanel(new BorderLayout(4, 0));

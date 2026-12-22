@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.AllArgsConstructor;
 import lombok.Value;
 import net.runelite.api.Skill;
@@ -70,11 +71,16 @@ class TripPresentation
 		chains.forEach(live::addAll);
 		var scheduled = new HashSet<>(remaining);
 		var route = new ArrayList<RouteStop>();
+		var last = new EnumMap<QuestHelperQuest, Stop>(QuestHelperQuest.class);
+		remaining.forEach(stop -> last.put(stop.quest, stop));
+		// A quest with skipped, waiting or locked steps does not end on this route.
+		Stream.concat(live.stream(), gated.keySet().stream()).filter(stop -> !scheduled.contains(stop))
+			.forEach(stop -> last.remove(stop.quest));
 		// Absent checkpoints may be branches or skipped by observed state. Show only the remaining route.
 		for (Stop stop : remaining)
 		{
 			route.add(new RouteStop(stop.quest, stop.title,
-				stop == remaining.get(0) ? RouteState.CURRENT : RouteState.UPCOMING));
+				stop == remaining.get(0) ? RouteState.CURRENT : RouteState.UPCOMING, last.get(stop.quest) == stop));
 		}
 		for (Stop stop : live)
 		{
@@ -134,6 +140,21 @@ class TripPresentation
 		QuestHelperQuest quest;
 		String title;
 		RouteState state;
+		/** Whether the quest is finished after this step. */
+		boolean questEnd;
+
+		RouteStop(QuestHelperQuest quest, String title, RouteState state)
+		{
+			this(quest, title, state, false);
+		}
+
+		RouteStop(QuestHelperQuest quest, String title, RouteState state, boolean questEnd)
+		{
+			this.quest = quest;
+			this.title = title;
+			this.state = state;
+			this.questEnd = questEnd;
+		}
 	}
 
 	@Value
