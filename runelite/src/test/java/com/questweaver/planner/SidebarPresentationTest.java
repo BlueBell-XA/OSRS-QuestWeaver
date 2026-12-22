@@ -170,18 +170,38 @@ class SidebarPresentationTest
 			assertTrue(text.contains("Free ") && text.contains("Bank data is loading"));
 			fixture.capture("paused-bank", 190, 835);
 
-			var largeRoute = new ArrayList<>(Collections.nCopies(30,
-				new RouteStop(THE_HEART_OF_DARKNESS, "The Heart of Darkness · Return with the supplies", RouteState.UPCOMING)));
+			var largeRoute = new ArrayList<RouteStop>();
+			for (int i = 1; i <= 1_200; i++)
+			{
+				largeRoute.add(new RouteStop(THE_HEART_OF_DARKNESS, "Checkpoint " + i,
+					i == 1 ? RouteState.CURRENT : RouteState.UPCOMING));
+			}
 			fixture.trip.update(new TripPresentation("fixture", Phase.GUIDING, "",
 				new CurrentAction(THE_PATH_OF_GLOUPHRIE, "Return to the highlighted target.", "Tree Gnome Stronghold"),
 				largeRoute, new Packing(null, BankState.REMEMBERED, false, 0, null), forecast(), true, false, false, false, false, false));
 			fixture.layout(190, 640);
 			fixture.assertLayout();
 			assertTrue(scroll.getVerticalScrollBar().getMaximum() < 1_000);
-			findButton(fixture.sidebar, "Trip route · 30 remaining  ›").doClick(0);
+			findButton(fixture.sidebar, "Trip route · 1200 left  ›").doClick(0);
 			fixture.layout(190, 640);
-			assertTrue(scroll.getVerticalScrollBar().getMaximum() > 1_000);
+			fixture.assertLayout();
+			assertTrue(activeText(fixture.sidebar).contains("Page 1 of 60"));
+			assertTrue(activeText(fixture.sidebar).contains("Checkpoint 20\n"));
+			assertFalse(activeText(fixture.sidebar).contains("Checkpoint 21\n"));
+			assertTrue(scroll.getVerticalScrollBar().getMaximum() < 2_000);
 			assertTrue(activeText(fixture.sidebar).contains("Waiting for inventory data."));
+			JSpinner page = descendants(fixture.sidebar, JSpinner.class).stream()
+				.filter(input -> "Route page".equals(input.getAccessibleContext().getAccessibleName())).findFirst().orElseThrow();
+			page.setValue(60);
+			fixture.layout(190, 640);
+			assertTrue(activeText(fixture.sidebar).contains("Checkpoint 1200\n"));
+			assertFalse(activeText(fixture.sidebar).contains("Checkpoint 20\n"));
+			findButton(fixture.sidebar, "Collapse route").doClick(0);
+			fixture.layout(190, 640);
+			assertTrue(scroll.getVerticalScrollBar().getMaximum() < 1_000);
+			assertFalse(isShowingInFixture(page));
+			findButton(fixture.sidebar, "Trip route · 1200 left  ›").doClick(0);
+			assertTrue(activeText(fixture.sidebar).contains("Page 60 of 60"));
 
 			fixture.trip.update(new TripPresentation("fixture", Phase.COMPLETE, "", null,
 				TripPresentation.route(List.of(), List.of(), Set.of()), null, null, true, false, false, false, false, false));
