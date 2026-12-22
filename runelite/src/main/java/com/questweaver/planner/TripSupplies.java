@@ -84,6 +84,7 @@ public final class TripSupplies
 		final Optional<List<Stack>> bank;
 		final boolean ironman;
 		final boolean bankAccess;
+		final boolean bankLive;
 
 		public Snapshot(List<Stack> inventory, List<Stack> equipment, Optional<List<Stack>> bank, boolean ironman)
 		{
@@ -92,11 +93,18 @@ public final class TripSupplies
 
 		Snapshot(List<Stack> inventory, List<Stack> equipment, Optional<List<Stack>> bank, boolean ironman, boolean bankAccess)
 		{
+			this(inventory, equipment, bank, ironman, bankAccess, bank.isPresent());
+		}
+
+		Snapshot(List<Stack> inventory, List<Stack> equipment, Optional<List<Stack>> bank, boolean ironman, boolean bankAccess,
+			boolean bankLive)
+		{
 			this.inventory = List.copyOf(inventory);
 			this.equipment = List.copyOf(equipment);
 			this.bank = bankAccess ? bank.map(List::copyOf) : Optional.empty();
 			this.ironman = ironman;
 			this.bankAccess = bankAccess;
+			this.bankLive = bankAccess && bankLive;
 		}
 
 		int carried(int id)

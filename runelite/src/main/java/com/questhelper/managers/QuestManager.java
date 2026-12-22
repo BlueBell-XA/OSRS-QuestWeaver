@@ -82,6 +82,7 @@ public class QuestManager
 	@Inject
 	QuestHelperConfig config;
 
+	@Getter
 	@Inject
 	QuestWeaverPlugin questHelperPlugin;
 

@@ -35,7 +35,9 @@ import static com.questhelper.requirements.util.LogicHelper.and;
 import static com.questhelper.requirements.util.LogicHelper.nor;
 import static com.questhelper.requirements.util.LogicHelper.or;
 import com.questhelper.requirements.npc.DialogRequirement;
+import com.questhelper.requirements.quest.QuestRequirement;
 import com.questhelper.requirements.var.VarbitRequirement;
+import com.questhelper.questinfo.QuestHelperQuest;
 import com.questhelper.requirements.zone.Zone;
 import com.questhelper.requirements.zone.ZoneRequirement;
 import com.questhelper.rewards.ExperienceReward;
@@ -196,6 +198,13 @@ public class CooksAssistant extends BasicQuestHelper
 		startQuest = new NpcStep(this, NpcID.COOK, new WorldPoint(3206, 3214, 0),
 			"Talk to the Cook in Lumbridge Castle's kitchen and agree to help.");
 		startQuest.addDialogSteps("What's wrong?", "Can I help?", "Yes.");
+
+		// Inventory and journal observations also support starting this guide partway through.
+		startQuest.conditionToFadeInSidebar(new QuestRequirement(QuestHelperQuest.COOKS_ASSISTANT, 1,
+			"Started Cook’s Assistant"));
+		getEgg.conditionToFadeInSidebar(or(egg, eggDelivered));
+		collectFlour.conditionToFadeInSidebar(or(flour, flourDelivered));
+		milkCow.conditionToFadeInSidebar(or(milk, milkDelivered));
 	}
 
 	@Override

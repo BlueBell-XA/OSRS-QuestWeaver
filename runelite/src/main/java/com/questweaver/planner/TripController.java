@@ -103,7 +103,7 @@ public final class TripController
 	private Stop ownedStop;
 	private Stop tutorialStop;
 	private List<Stop> stops = List.of();
-	private boolean bankSeen;
+	private List<TripSupplies.Stack> observedBank;
 	private boolean capeBankChecked;
 	private boolean capeOwned;
 	private boolean capePending;
@@ -153,7 +153,7 @@ public final class TripController
 		releaseGuide();
 		profile = null;
 		preferences = null;
-		bankSeen = false;
+		observedBank = null;
 		capeBankChecked = false;
 		capeOwned = false;
 		capePending = false;
@@ -236,16 +236,17 @@ public final class TripController
 			}
 		}
 		cook().setConfirmedDeliveries(preferences.cookDeliveries);
-		var bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS);
-		boolean bankOpen = client.getAccountType() != AccountType.ULTIMATE_IRONMAN
-			&& bankWidget != null && !bankWidget.isHidden();
-		Optional<List<TripSupplies.Stack>> bank = bankOpen ? Optional.ofNullable(read(InventoryID.BANK)) : Optional.empty();
-		bankSeen |= bank.isPresent();
+		boolean bankAccess = client.getAccountType() != AccountType.ULTIMATE_IRONMAN;
+		boolean bankOpen = bankAccess && bankOpen();
+		var liveBank = bankOpen ? read(InventoryID.BANK) : null;
+		if (!bankAccess) observedBank = null;
+		else if (liveBank != null) observedBank = liveBank;
+		BankState bankState = bankState(bankAccess, bankOpen, liveBank != null);
 		int wool = LumbridgeTrip.remainingWool(sheepState, client.getVarpValue(VarPlayerID.SHEEP));
 		// Container availability is independent of login and quest state.
 		var supplies = inventory == null ? null : new TripSupplies.Snapshot(inventory,
-			equipment == null ? List.of() : equipment, bank, client.getAccountType().isIronman(),
-			client.getAccountType() != AccountType.ULTIMATE_IRONMAN);
+			equipment == null ? List.of() : equipment, Optional.ofNullable(observedBank), client.getAccountType().isIronman(),
+			bankAccess, liveBank != null);
 		int runeProgress = runeState == QuestState.IN_PROGRESS ? rune.getVar(client) : 0;
 		boolean packageClaimed = client.getVarbitValue(VarbitID.RUNEMYSTERIES_PACKAGE) != 0;
 		boolean notesClaimed = client.getVarbitValue(VarbitID.RUNEMYSTERIES_NOTES) != 0;
@@ -371,7 +372,7 @@ public final class TripController
 		if (runecraft != null && CapeCompletion.eligible(client))
 		{
 			if (routeSearch != null) routeSearch.clear();
-			publishCape(stockHelperEnabled, supplies, equipment, bankOpen, player, houses, gnome, regional, instanced);
+			publishCape(stockHelperEnabled, supplies, equipment, bankOpen, bankState, player, houses, gnome, regional, instanced);
 			return;
 		}
 		capePending = false;
@@ -765,7 +766,8 @@ public final class TripController
 		{
 			transport = leaveFoundry(player);
 		}
-		bankAdvice = bankOpen && current != null && !stockHelperEnabled ? prepareBankAdvice(pack) : List.of();
+		bankAdvice = bankOpen && current != null && !stockHelperEnabled
+			? prepareBankAdvice(liveBank == null ? null : pack) : List.of();
 
 		boolean checkCook = preferences.active && current == Stop.FINISH_COOK && enteredWithCookInProgress
 			&& !checkedCookThisSession;
@@ -792,7 +794,7 @@ public final class TripController
 			guide(current, current == Stop.EJ_GRAND_TREE ? QuestHelperQuest.BALLOON_TRANSPORT_GRAND_TREE
 				: current.quest == ArravProgress.QUEST && regional.arrav != null ? regional.arrav.guide() : current.quest);
 		}
-		publish(current, stockHelperEnabled, chains, pack, bankOpen, bank.isPresent(), inventory == null ? 0 : inventory.size(),
+		publish(current, stockHelperEnabled, chains, pack, bankOpen, bankState, inventory == null ? 0 : inventory.size(),
 			equipment == null ? null : equipment.size(),
 			treasureState == QuestState.FINISHED && supplies != null && supplies.carried(ItemID.CLUEQUEST_LAMP) > 0,
 			gated, runecraft, runeState, transport, wrongSpellbook, supplies == null ? 0 : supplies.carried(ItemID.VEOS_LAMP),
@@ -1168,8 +1170,29 @@ public final class TripController
 		{
 			return List.of();
 		}
+		return bankOpen() ? bankAdvice : List.of();
+	}
+
+	private boolean bankOpen()
+	{
 		var bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS);
-		return bankWidget != null && !bankWidget.isHidden() ? bankAdvice : List.of();
+		return bankWidget != null && !bankWidget.isHidden();
+	}
+
+	/** Accept confirmed server updates to a bank already read during this character's session. */
+	public void observeBankChange(Item[] items)
+	{
+		if (profile != null && profile.equals(config.getRSProfileKey()) && client.getGameState() == GameState.LOGGED_IN
+			&& client.getAccountType() != AccountType.ULTIMATE_IRONMAN && (observedBank != null || bankOpen()))
+		{
+			observedBank = readStacks(items);
+		}
+	}
+
+	private BankState bankState(boolean access, boolean open, boolean live)
+	{
+		return !access ? BankState.UNAVAILABLE : live ? BankState.LIVE : open ? BankState.LOADING
+			: observedBank != null ? BankState.REMEMBERED : BankState.UNCHECKED;
 	}
 
 	public boolean hasRemainingStops()
@@ -1265,8 +1288,13 @@ public final class TripController
 		{
 			return null;
 		}
+		return readStacks(container.getItems());
+	}
+
+	private List<TripSupplies.Stack> readStacks(Item[] contents)
+	{
 		List<TripSupplies.Stack> items = new ArrayList<>();
-		for (Item item : container.getItems())
+		for (Item item : contents)
 		{
 			if (item.getId() > 0 && item.getQuantity() > 0)
 			{
@@ -1291,7 +1319,7 @@ public final class TripController
 	}
 
 	private void publishCape(boolean conflict, TripSupplies.Snapshot supplies, List<TripSupplies.Stack> equipment,
-		boolean bankOpen, WorldPoint player, HouseRoute houses, GnomeRoute gnome, RegionalRoute regional, boolean instanced)
+		boolean bankOpen, BankState bankState, WorldPoint player, HouseRoute houses, GnomeRoute gnome, RegionalRoute regional, boolean instanced)
 	{
 		releaseGuide();
 		stops = List.of();
@@ -1314,7 +1342,8 @@ public final class TripController
 		capeBankChecked |= bankAvailable;
 		boolean containersReady = supplies != null && equipment != null;
 		boolean checkBank = containersReady && supplies.bankAccess && !capeBankChecked;
-		boolean bankCoins = containersReady && supplies.bankAccess && !bankAvailable && supplies.carried(ItemID.COINS) < CapeCompletion.PRICE;
+		boolean bankCoins = containersReady && supplies.bankAccess && bankState != BankState.LIVE
+			&& supplies.carried(ItemID.COINS) < CapeCompletion.PRICE;
 		boolean goingToBank = checkBank || bankCoins;
 		var pack = !containersReady || checkBank ? null : TripSupplies.capePack(supplies);
 		String location = goingToBank && CorsairProgress.cove(player) ? "Corsair Cove bank"
@@ -1335,15 +1364,13 @@ public final class TripController
 		Phase phase = conflict ? Phase.BLOCKED : preferences.active ? Phase.GUIDING : Phase.PAUSED;
 		if (phase == Phase.GUIDING)
 		{
-			if (bankOpen) bankAdvice = prepareBankAdvice(pack);
+			if (bankOpen) bankAdvice = prepareBankAdvice(bankState == BankState.LIVE ? pack : null);
 			var advice = new ArrayList<String>();
 			if (transport != null) advice.addAll(transport.overlay);
 			else advice.addAll(List.of(location, instruction));
 			appendPackingAdvice(advice, pack);
 			inGameAdvice = List.copyOf(advice);
 		}
-		var bankState = client.getAccountType() == AccountType.ULTIMATE_IRONMAN ? BankState.UNAVAILABLE
-			: bankAvailable ? BankState.LIVE : bankOpen ? BankState.LOADING : bankSeen ? BankState.STALE : BankState.UNCHECKED;
 		var packing = new Packing(pack, bankState, bankOpen, supplies == null ? 0 : supplies.inventory.size(),
 			equipment == null ? null : equipment.size());
 		var snapshot = new TripPresentation(profile, phase, conflict ? "Turn off stock Quest Helper to use QuestWeaver guidance." : "",
@@ -1358,7 +1385,7 @@ public final class TripController
 	}
 
 	private void publish(Stop current, boolean conflict, List<List<Stop>> chains,
-		TripSupplies.Pack pack, boolean bankOpen, boolean bankAvailable, int slots, Integer equipped, boolean heldLamp,
+		TripSupplies.Pack pack, boolean bankOpen, BankState bankState, int slots, Integer equipped, boolean heldLamp,
 		Map<Stop, String> gated, RunecraftRoute runecraft, QuestState runeState, TravelLeg transport,
 		boolean wrongSpellbook, int heldKourendLamps, boolean miningRewardUnlocksTale, List<SkillGap> skillGaps,
 		TripSupplies.Snapshot supplies, RegionalRoute regional)
@@ -1419,8 +1446,6 @@ public final class TripController
 			? new CurrentAction(current.quest, transport.instruction, transport.location) : currentLamp != null
 				? new CurrentAction(current.quest, currentLamp.instruction(), current.location) : currentAction(current);
 		var route = TripPresentation.route(chains, stops, preferences.skipped, gated);
-		BankState bankState = client.getAccountType() == AccountType.ULTIMATE_IRONMAN ? BankState.UNAVAILABLE
-			: bankAvailable ? BankState.LIVE : bankOpen ? BankState.LOADING : bankSeen ? BankState.STALE : BankState.UNCHECKED;
 		Packing packing = current == null ? null : new Packing(pack, bankState, bankOpen, slots, equipped);
 		var snapshot = new TripPresentation(profile, phase, notice, action, route, packing, forecast,
 			preferences.active, canRestore, needsCookConfirmation && !conflict, preferences.useSlayerLamp,
@@ -1582,7 +1607,24 @@ public final class TripController
 
 	void toggle(String expected)
 	{
-		change(expected, prefs -> prefs.active = !prefs.active);
+		change(expected, prefs -> {
+			if (prefs.active) prefs.active = false;
+			else resumeFromManualGuide(prefs);
+		});
+	}
+
+	void resume(String expected)
+	{
+		change(expected, this::resumeFromManualGuide);
+	}
+
+	private void resumeFromManualGuide(TripPreferences prefs)
+	{
+		if (!prefs.active && ownedGuide == null && guides.getSelectedQuest() != null)
+		{
+			guides.stopGuidance();
+		}
+		prefs.active = true;
 	}
 
 	void skip(String expected)

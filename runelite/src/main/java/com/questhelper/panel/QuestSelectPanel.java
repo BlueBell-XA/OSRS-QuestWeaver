@@ -87,6 +87,7 @@ public class QuestSelectPanel extends JPanel
 
 		// Initialise and read only on demand. Browsing leaves the active in-game guide alone.
 		JButton requirements = button("Requirements  ›");
+		requirements.setToolTipText("Check this quest's skill, item and combat requirements.");
 		info.add(requirements);
 		requirements.addActionListener(event -> {
 			boolean open = !details.isVisible();

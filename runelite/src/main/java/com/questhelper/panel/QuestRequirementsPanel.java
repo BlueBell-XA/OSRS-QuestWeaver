@@ -127,6 +127,7 @@ public class QuestRequirementsPanel extends JPanel
 	public void setRequirements(@Nullable Collection<? extends Requirement> requirements)
 	{
 		List<InlineRequirement> rows = new ArrayList<>();
+		QuestWeaverPlugin questWeaver = questManager.getQuestHelperPlugin();
 		requirementsPanel.removeAll();
 
 		if (requirements != null && !requirements.isEmpty())
@@ -145,6 +146,18 @@ public class QuestRequirementsPanel extends JPanel
 				JButton tooltipButton = null;
 
 				panel.add(label, BorderLayout.CENTER);
+				if (questWeaver != null && requirement instanceof ItemRequirement && !(requirement instanceof NoItemRequirement))
+				{
+					var sprite = JusticiarTheme.itemSprite(questWeaver.getItemManager(),
+						((ItemRequirement) requirement).getId(), panel::repaint);
+					if (sprite != null)
+					{
+						JLabel itemIcon = new JLabel(sprite);
+						itemIcon.setVerticalAlignment(SwingConstants.TOP);
+						itemIcon.setBorder(new EmptyBorder(0, 0, 0, 4));
+						panel.add(itemIcon, BorderLayout.WEST);
+					}
+				}
 
 				tooltipButton = addButtonToPanel(panel, requirement.getTooltip());
 
@@ -242,7 +255,7 @@ public class QuestRequirementsPanel extends JPanel
 				}
 
 				requirementsPanel.add(panel);
-				rows.add(new InlineRequirement(requirement, label, tooltipButton));
+				rows.add(new InlineRequirement(requirement, panel, label, tooltipButton));
 			}
 		}
 		else if (showEvenIfEmpty)
@@ -253,6 +266,7 @@ public class QuestRequirementsPanel extends JPanel
 		}
 
 		requirementList = List.copyOf(rows);
+		setVisible(!rows.isEmpty() || showEvenIfEmpty);
 		revalidate();
 	}
 
@@ -280,7 +294,7 @@ public class QuestRequirementsPanel extends JPanel
 			}
 		}
 
-		boolean visible = numActive > 0;
+		boolean visible = numActive > 0 || (showEvenIfEmpty && rows.isEmpty());
 		JusticiarTheme.onEdt(() -> {
 			if (rows == requirementList)
 			{
@@ -323,13 +337,14 @@ public class QuestRequirementsPanel extends JPanel
 	private static class InlineRequirement
 	{
 		private final Requirement requirement;
+		private final JPanel panel;
 		private final JTextArea textArea;
 		private final @Nullable JButton tooltipButton;
 		private RequirementState last;
 
 		void apply(RequirementState state)
 		{
-			textArea.setVisible(state.visible);
+			panel.setVisible(state.visible);
 			if (state.visible)
 			{
 				if (!textArea.getText().equals(state.text))

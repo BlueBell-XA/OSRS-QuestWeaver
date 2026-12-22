@@ -102,9 +102,18 @@ class ReplayTest
 		assertTrue(controller.bankAdvice().isEmpty());
 		controller.tick(false);
 		var closed = sidebarModel(controller).getPacking();
-		assertEquals(TripPresentation.BankState.STALE, closed.getBank());
-		assertTrue(closed.getPack().withdrawals.isEmpty());
-		assertTrue(controller.inGameAdvice().contains("Need 1 × egg (bank stock unconfirmed)"));
+		assertEquals(TripPresentation.BankState.REMEMBERED, closed.getBank());
+		assertTrue(closed.getPack().withdrawals.contains("Withdraw 1 × pot of flour (unnoted)"));
+		assertTrue(controller.bankAdvice().isEmpty());
+
+		controller.observeBankChange(new Item[0]);
+		controller.tick(false);
+		assertTrue(sidebarModel(controller).getPacking().getPack().withdrawals.isEmpty());
+		assertEquals(TripPresentation.BankState.REMEMBERED, sidebarModel(controller).getPacking().getBank());
+
+		when(config.getRSProfileKey()).thenReturn("other-character");
+		controller.tick(false);
+		assertEquals(TripPresentation.BankState.UNCHECKED, sidebarModel(controller).getPacking().getBank());
 
 		when(client.getAccountType()).thenReturn(AccountType.ULTIMATE_IRONMAN);
 		when(bankWidget.isHidden()).thenReturn(false);

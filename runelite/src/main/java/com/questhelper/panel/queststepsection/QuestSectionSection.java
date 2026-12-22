@@ -33,7 +33,6 @@ import com.questhelper.questhelpers.QuestHelper;
 import com.questhelper.steps.QuestStep;
 import net.runelite.api.Client;
 import com.questweaver.planner.JusticiarTheme;
-import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.SwingUtil;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -85,7 +84,6 @@ public class QuestSectionSection extends AbstractQuestSection implements MouseLi
 		addMouseListener(this);
 
 		headerLabel.setText(panelDetails.getHeader());
-		headerLabel.setFont(FontManager.getRunescapeBoldFont());
 
 		headerLabel.setMinimumSize(new Dimension(1, headerLabel.getPreferredSize().height));
 
