@@ -15,7 +15,7 @@ Work towards your **Quest point cape** without having to work out the next trip 
 QuestWeaver is in local testing. Use the [RuneLite development setup](runelite/README.md#run-the-development-client) to try the current build.
 
 1. Sign in to your character and click the **QuestWeaver shield** in the RuneLite sidebar.
-2. Open **Trip** to see what to do now and what comes next. Open **Trip route** if you want to see the whole itinerary.
+2. Open **Trip** to see what to do now and what comes next. Expand **Trip route** to browse the itinerary. Long routes have a page selector.
 3. Open your bank once so QuestWeaver can check what you already own. Your packing list shows what to carry, withdraw or obtain. QuestWeaver remembers the bank stock it has seen for the session.
 
 If you have stock Quest Helper enabled, switch it off while using QuestWeaver so you get one set of in-game guidance.

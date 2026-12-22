@@ -22,12 +22,17 @@ import net.runelite.client.game.SpriteManager;
 /** Trip, reward and catalogue summary components share the same client-thread snapshot. */
 public final class TripPanel extends JPanel
 {
+	private static final int ROUTE_PAGE_SIZE = 20;
 	private final Sprites sprites = new Sprites();
 	private final JPanel ribbon = column();
 	private final JPanel hero = column();
 	private final JLabel heroHeading = label("", GOLD, true);
 	private final JPanel nextStop = column();
 	private final JPanel route = column();
+	private final JPanel routeRows = paddedColumn();
+	private final JPanel routeNavigation = surface(new BorderLayout(GAP, 0));
+	private final JLabel routePageCount = label("", MUTED, false);
+	private final SpinnerNumberModel routePage = new SpinnerNumberModel(1, 1, 1, 1);
 	private final JPanel pack = column();
 	private final JPanel forecast = column();
 	private final JPanel priority = column();
@@ -57,6 +62,7 @@ public final class TripPanel extends JPanel
 	private final TripController controller;
 	private TripPresentation model;
 	private TripPresentation displayed;
+	private boolean settingRoutePage;
 
 	public TripPanel(TripController controller)
 	{
@@ -80,7 +86,7 @@ public final class TripPanel extends JPanel
 		confirm.setToolTipText("Record the ingredients the Cook says you already delivered.");
 		rewardLink.setToolTipText("See which quest rewards contribute to your skill targets.");
 		guide.describe("Show or hide the current quest's requirements, rewards and steps.");
-		routeCard.describe("Show or hide the full itinerary.");
+		routeCard.describe("Show or hide the itinerary. Long routes are shown in pages.");
 		toggle.addActionListener(e -> controller.toggle(model.getProfile()));
 		skip.addActionListener(e -> controller.skip(model.getProfile()));
 		reset.addActionListener(e -> controller.resetSkipped(model.getProfile()));
@@ -110,10 +116,22 @@ public final class TripPanel extends JPanel
 		gap(rewards);
 		addRow(rewards, otherSkillsCard);
 
-		routeCard.onToggle(() -> {
-			if (routeCard.isExpanded()) populateRoute(displayed.getRoute());
-			else route.removeAll();
-		});
+		JSpinner routePageField = new JSpinner(routePage);
+		JSpinner.NumberEditor pageEditor = new JSpinner.NumberEditor(routePageField, "0");
+		pageEditor.getTextField().setColumns(3);
+		routePageField.setEditor(pageEditor);
+		routePageField.getAccessibleContext().setAccessibleName("Route page");
+		routePageField.setToolTipText("Choose a route page, or type its number and press Enter.");
+		routePage.addChangeListener(event -> refreshRoutePage());
+		routeNavigation.setBorder(new EmptyBorder(GAP, GAP, 0, GAP));
+		routeNavigation.add(routePageCount, BorderLayout.CENTER);
+		routeNavigation.add(routePageField, BorderLayout.EAST);
+		addRow(route, routeNavigation);
+		addRow(route, routeRows);
+		JButton collapseRoute = button("Collapse route");
+		collapseRoute.addActionListener(event -> routeCard.setExpanded(false));
+		addRow(route, collapseRoute);
+		routeCard.onToggle(this::refreshRoutePage);
 		guide.setVisible(false);
 		add(story, BorderLayout.NORTH);
 		update(TripPresentation.disconnected("Sign in to plan your trip."));
@@ -190,6 +208,7 @@ public final class TripPanel extends JPanel
 		if (!first && !Objects.equals(previous.getProfile(), next.getProfile()))
 		{
 			routeCard.setExpanded(false);
+			routePage.setValue(1);
 			lampCard.setExpanded(false);
 			otherSkillsCard.setExpanded(false);
 			prerequisitesCard.setExpanded(false);
@@ -212,7 +231,7 @@ public final class TripPanel extends JPanel
 			updateRoute(next);
 		}
 		long remaining = next.getRoute().stream().filter(stop -> stop.getState() != RouteState.SKIPPED).count();
-		routeCard.setTitle("Trip route · " + remaining + " remaining");
+		routeCard.setTitle("Trip route · " + remaining + " left");
 		if (first || !Objects.equals(previous.getPacking(), next.getPacking()))
 		{
 			updatePacking(next.getPacking());
@@ -370,14 +389,35 @@ public final class TripPanel extends JPanel
 			addRow(preview, prose(stop.getTitle()));
 			addRow(nextStop, section("Next", preview));
 		});
-		if (routeCard.isExpanded()) populateRoute(stops);
+		refreshRoutePage();
 	}
 
-	private void populateRoute(List<RouteStop> stops)
+	private void refreshRoutePage()
 	{
-		route.removeAll();
-		JPanel rows = paddedColumn();
-		for (int i = 0; i < stops.size(); i++)
+		if (!routeCard.isExpanded() || settingRoutePage) return;
+
+		List<RouteStop> stops = displayed.getRoute();
+		int pages = Math.max(1, (stops.size() + ROUTE_PAGE_SIZE - 1) / ROUTE_PAGE_SIZE);
+		int page = Math.min(routePage.getNumber().intValue(), pages);
+		settingRoutePage = true;
+		try
+		{
+			routePage.setMaximum(pages);
+			routePage.setValue(page);
+		}
+		finally
+		{
+			settingRoutePage = false;
+		}
+		routeNavigation.setVisible(pages > 1);
+		routePageCount.setText("Page " + page + " of " + pages);
+
+		// Each row contains a wrapping text component. Keep the number Swing lays out
+		// bounded even when a full Cape itinerary contains thousands of checkpoints.
+		routeRows.removeAll();
+		int start = (page - 1) * ROUTE_PAGE_SIZE;
+		int end = Math.min(start + ROUTE_PAGE_SIZE, stops.size());
+		for (int i = start; i < end; i++)
 		{
 			var stop = stops.get(i);
 			var row = new JPanel(new BorderLayout(4, 0));
@@ -394,9 +434,10 @@ public final class TripPanel extends JPanel
 			content.add(prose(text, stop.getState() == RouteState.SKIPPED ? MUTED : TEXT, label("", TEXT, false).getFont()));
 			row.getAccessibleContext().setAccessibleName(text + ", " + stop.getState().name().toLowerCase(java.util.Locale.ROOT));
 			row.add(content);
-			addRow(rows, row);
+			addRow(routeRows, row);
 		}
-		addRow(route, rows);
+		routeRows.revalidate();
+		routeRows.repaint();
 	}
 
 	private void updatePacking(Packing packing)
