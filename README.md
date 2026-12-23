@@ -1,53 +1,68 @@
-# QuestWeaver for RuneLite
+# QuestWeaver
 
-Work towards your **Quest point cape** without having to work out the next trip yourself. QuestWeaver reads your progress in RuneLite and does two things:
+Work towards your **Quest point cape** without planning every trip yourself. QuestWeaver reads your quest progress in RuneLite and gives you two things:
 
-- **Route** weaves the steps you have left in every quest into one order, so jobs in the same area share a trip.
-- **Rewards** shows where to use quest XP, and which skills you still need to train.
+- **Route:** every step you have left, across all your quests, woven into one order. Jobs in the same area share a trip, so you walk and bank less than you would doing one quest at a time.
+- **Rewards:** which skills still hold back your quest cape, and where to put lamps and other choose-a-skill XP so they open your next quests.
 
-Each step comes with the matching steps from its quest’s Quest Helper guide, so you can see exactly what to do next. QuestWeaver doesn’t mark things in the game world, so keep Quest Helper running for that. When the route moves to another quest, QuestWeaver asks Quest Helper to open that quest’s guide. Quest Helper ignores the request until it accepts messages from other plugins ([Quest Helper pull request 2756](https://github.com/Zoinkwiz/quest-helper/pull/2756)). You can turn this off in QuestWeaver’s settings.
+<img src="docs/sidebar.png" alt="The QuestWeaver sidebar: the Route tab on Sheep Shearer with its guide steps and bring list, the Route tab on Cook's Assistant with a bring list, and the Rewards tab with skill cards">
 
-<img src="docs/sidebar.png" alt="QuestWeaver’s Route tab with Sheep Shearer’s guide steps, a Bring list, a free account’s goal, and the Rewards tab, with example characters">
+*QuestWeaver's sidebar with example characters.*
 
-## How it works
+## Get started
 
-The sidebar shows the step to do now, the next one, and the whole route under **Woven quest steps**. Steps you can’t reach yet are at the end of the list, with what they need.
+1. Install **QuestWeaver** from the Plugin Hub.
+2. Sign in and click the **QuestWeaver shield** in the RuneLite sidebar. Your route appears once you've left Tutorial Island.
+3. Open your bank once per session, so QuestWeaver knows which items you already have.
 
-The route moves on as you play. Each step is ticked off from what the game shows: the quest’s progress, other game values, the items you carry, wear or had in the bank on your last visit, where you’re standing, nearby NPCs and objects, and messages and dialogue. **Guide steps** follows the quest’s Quest Helper guide the same way and shows the step you’re on. For the rare step with no sign at all, press **Mark done** to move past it, and **Undo** to bring it back. **Plan from here** works out the route again from where you’re standing.
+QuestWeaver works best next to **Quest Helper**, which marks NPCs, objects and paths in the game world.
 
-When a step needs items, **Bring** lists them with where to get each one, and marks the ones you already carry or had in your bank.
+## Route
 
-On a free world, members’ quests are hidden. A free account is recognised from its membership days, and then the goal becomes every free quest instead of the Quest point cape.
+- **NOW** is the step to do next, with where to go. When the quest's Quest Helper guide has a more precise step, NOW shows that instead.
+- **Guide steps** lists the quest's Quest Helper steps for this part of the quest. It shows how many are done, the one you're on, and what comes next.
+- **Bring** lists the items the step needs and where to get each one. Items you carry are marked **Have**, and items that were in your bank are marked **In bank**.
+- **Next** shows the step after this one.
+- **Woven quest steps** lists every step left, grouped under its quest. An open scroll marks a quest's last step. Steps you can't reach yet come last, with what they need, such as a skill level or another quest. Press **?** to see how far your current levels and rewards can take you, and what stops you next.
 
-**Rewards** plays your remaining quests forward from the XP you have now. It counts each quest’s set XP, then puts lamps and other choose-a-skill rewards where they open the next quest, and repeats until you reach the cape or run out of rewards. Each skill card shows the level you need, the level your quest rewards would bring you to, and what’s left to train. Star the skills you’d rather not train by hand, and they get choose-a-skill rewards first. Lamps in your inventory and reward choices waiting in a quest dialogue appear under **XP to assign now**.
+Steps tick off by themselves as you play. QuestWeaver watches your quest progress, other game values, the items you carry, wear or had in your bank, where you're standing, nearby NPCs and objects, and game messages and dialogue.
 
-## Build and run
+- **Mark done** moves past a step the game gives no sign of. **Undo** brings it back.
+- **Plan from here** works out the route again from where you're standing.
 
-You need Java 11 or newer.
+## Rewards
 
-```
-gradle test
-gradle run
-```
+Rewards plays your remaining quests forward from the XP you have now. It counts each quest's set XP rewards, then places choose-a-skill rewards where they open the next quest, and repeats until you reach the cape or run out of rewards.
 
-`gradle run` starts a RuneLite development client with the plugin switched on.
+- **XP to assign now** shows lamps in your inventory, and reward choices waiting in a quest's dialogue, with the skill to choose. The **Rewards** tab turns gold when a new one arrives.
+- Each **skill card** shows your level and the level you need, which quest needs it, the level your quest rewards would bring you to, and the XP left to train. **Reward XP** lists the quests that add to the skill.
+- **Star** a skill you'd rather not train by hand, and choose-a-skill rewards go there first.
+- **Rewards to come** suggests skills for the choose-a-skill rewards of quests you haven't finished.
 
-| Where | What |
-| --- | --- |
-| `src/main/resources/com/questweaver/route.json` | Quests, steps, what comes before what, transport, and each quest’s Quest Helper guide steps |
-| `src/main/resources/com/questweaver/rewards.json` | Lamps and choose-a-skill rewards |
-| `Itinerary.java` | Which steps are open, and what holds up the rest |
-| `RouteSearch.java`, `Travel.java` | The order that needs the least travel |
-| `CapeJourney.java` | Where reward XP goes |
-| `Checker.java`, `Memory.java` | Test the done-when checks and guide conditions against the game |
+## Free-to-play
 
-The data files were generated from the full version of QuestWeaver by the exporter in `tools/export`, which also finds each step’s done-when checks and copies the Quest Helper guides.
+On a free world, members' quests are hidden from the route. If your account has no membership, QuestWeaver aims for every free quest instead of the Quest point cape, and only suggests free skills for rewards.
 
-## Help and credits
+## Quest Helper
 
-- The GitHub button at the top of the sidebar opens this page. [Report a bug or suggest an improvement](https://github.com/BlueBell-XA/OSRS-QuestWeaver/issues).
-- The cup button opens [QuestWeaver on Ko-fi](https://ko-fi.com/bluebell_downunder).
+When your route moves on to a different quest, QuestWeaver asks Quest Helper to open that quest's guide. Quest Helper doesn't accept these requests from other plugins yet ([Quest Helper pull request 2756](https://github.com/Zoinkwiz/quest-helper/pull/2756)), so for now, open the guide in Quest Helper yourself. To stop QuestWeaver sending the request, turn off **Open quests in Quest Helper** in QuestWeaver's settings.
 
-### Credits
+## Good to know
 
-The step data, including each quest’s guide steps and their conditions, was built from [Quest Helper](https://github.com/Zoinkwiz/quest-helper) by Zoinkwiz and contributors, under the BSD 2-Clause licence. See `LICENSE` and `COPYRIGHT-NOTICES`.
+- A few steps leave no sign in the game, such as some conversations. Use **Mark done** for those.
+- QuestWeaver sees your bank only after you open it, and only until you log out.
+- Travel times are estimates. They count boats, fairy rings, spirit trees and other transport you've unlocked, but not teleport spells or jewellery.
+- Guide steps come from Quest Helper's guides. A guide step that depends on something QuestWeaver can't see, such as a choice you made in Quest Helper, uses Quest Helper's default.
+- QuestWeaver doesn't mark anything in the game world.
+
+## Help and support
+
+- Found a problem or have an idea? [Open an issue](https://github.com/BlueBell-XA/OSRS-QuestWeaver/issues). Say which quest and step you were on, and what you expected to happen.
+- The GitHub button at the top of the sidebar opens this page.
+- Enjoying QuestWeaver? You can support it on [Ko-fi](https://ko-fi.com/bluebell_downunder), or with the cup button at the top of the sidebar.
+
+## Credits and licence
+
+QuestWeaver's quest steps, guide steps and their conditions were built from [Quest Helper](https://github.com/Zoinkwiz/quest-helper) by Zoinkwiz and contributors. QuestWeaver is released under the BSD 2-Clause licence. See [LICENSE](LICENSE) and [COPYRIGHT-NOTICES](COPYRIGHT-NOTICES).
+
+Developers: see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how to build and test QuestWeaver, and how its data is made.

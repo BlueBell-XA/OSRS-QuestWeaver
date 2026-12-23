@@ -40,8 +40,8 @@ import net.runelite.client.util.Text;
 
 @PluginDescriptor(
 	name = "QuestWeaver",
-	description = "Weaves your remaining quests into one route and shows where to use quest XP",
-	tags = {"quest", "route", "planner", "cape", "lamp", "xp"}
+	description = "Weaves every quest you have left into one route, and shows where to use quest XP rewards",
+	tags = {"quest", "quests", "route", "planner", "cape", "lamp", "xp", "rewards", "quest helper"}
 )
 @Slf4j
 public class QuestWeaverPlugin extends Plugin implements Actions
