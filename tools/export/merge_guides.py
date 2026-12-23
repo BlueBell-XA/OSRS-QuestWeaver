@@ -23,8 +23,9 @@ for lane in d['lanes']:
             for k,p in enumerate(block['parts']):
                 at=point(p.get('at'))
                 if at is None or dist(at,here)>12: continue
-                # Prefer the latest guide stage within the step's own stages; otherwise the earliest after them. Then the last part there.
-                key=(0, -max(block['stages']), -k) if overlap else (1, min(block['stages']), -k)
+                # Only a guide stage within the step's own stages, the latest first, then the last part at the place.
+                if not overlap: continue
+                key=(-max(block['stages']), -k)
                 if best is None or key<best[0]: best=(key,b,k)
         if best:
             s['guide']=[best[1],best[2]]; stats['linked']+=1

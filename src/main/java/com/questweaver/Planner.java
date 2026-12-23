@@ -62,6 +62,8 @@ final class Planner
 	private List<List<Step>> lanes;
 	private Map<Step, Set<Step>> requires;
 	private BitSet open;
+	private List<Object> rewardInputs;
+	private CapeRewards.Plan rewardPlan;
 
 	Planner(Catalogue catalogue)
 	{
@@ -116,8 +118,15 @@ final class Planner
 		// A free account works towards every free quest instead of the cape.
 		if (progress.isFreeAccount()) unfinished.removeIf(quest -> !quest.free);
 		var usable = progress.isMembers() ? EnumSet.allOf(Skill.class) : FREE_SKILLS;
-		var rewards = CapeRewards.plan(catalogue, progress.getExperience(), unfinished, progress.getQuestPoints(),
-			progress.getHeld(), usable, starred);
+		// The reward plan takes the longest and depends on few inputs, so most plans can reuse the last one.
+		var inputs = List.of(progress.getExperience(), unfinished, progress.getQuestPoints(), progress.getHeld(), usable, starred);
+		if (!inputs.equals(rewardInputs))
+		{
+			rewardPlan = CapeRewards.plan(catalogue, progress.getExperience(), unfinished, progress.getQuestPoints(),
+				progress.getHeld(), usable, starred);
+			rewardInputs = inputs;
+		}
+		var rewards = rewardPlan;
 		int goal = progress.isFreeAccount() ? catalogue.quests.stream().filter(quest -> quest.free).mapToInt(quest -> quest.points).sum()
 			: progress.getMaximumPoints();
 		int points = progress.isFreeAccount() ? progress.getFinished().stream().filter(quest -> quest.free).mapToInt(quest -> quest.points).sum()

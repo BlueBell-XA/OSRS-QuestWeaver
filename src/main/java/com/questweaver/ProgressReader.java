@@ -1,6 +1,5 @@
 package com.questweaver;
 
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,11 +10,9 @@ import java.util.TreeMap;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
-import net.runelite.api.Player;
 import net.runelite.api.ScriptID;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
@@ -25,15 +22,25 @@ final class ProgressReader
 {
 	private final Client client;
 	private final Catalogue catalogue;
+	private final Memory memory;
 
-	ProgressReader(Client client, Catalogue catalogue)
+	ProgressReader(Client client, Catalogue catalogue, Memory memory)
 	{
 		this.client = client;
 		this.catalogue = catalogue;
+		this.memory = memory;
 	}
 
-	/** @param bank item counts from the last time the bank was open, or empty when unknown */
 	Progress read(Map<Integer, Integer> bank)
+	{
+		return read(bank, null);
+	}
+
+	/**
+	 * @param bank item counts from the last time the bank was open, or empty when unknown
+	 * @param focus a quest not yet started whose guide should be followed too, such as the one the route starts with
+	 */
+	Progress read(Map<Integer, Integer> bank, Quest focus)
 	{
 		var started = new HashMap<Quest, Integer>();
 		var finished = new HashSet<Quest>();
@@ -59,22 +66,23 @@ final class ProgressReader
 		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
 		// The game keeps the membership days left, which shows a free account even on a free world.
 		boolean freeAccount = !members && client.getVarpValue(VarPlayerID.ACCOUNT_CREDIT) == 0;
-		var guides = guides(started, finished, bank);
+		var checker = new Checker(client, bank, memory);
+		var guides = guides(started, focus, checker);
 		return new Progress(started, finished, experience, client.getVarpValue(VarPlayerID.QP),
-			client.getVarbitValue(VarbitID.QP_MAX), members, freeAccount, held(started, finished, members), checked(started, bank), guides,
+			client.getVarbitValue(VarbitID.QP_MAX), members, freeAccount, held(started, finished, members), checked(started, checker), guides,
 			carried(), Map.copyOf(bank));
 	}
 
 	/** Where each unfinished quest's guide is, as its block and part. */
-	private Map<Quest, List<Integer>> guides(Map<Quest, Integer> started, Set<Quest> finished, Map<Integer, Integer> bank)
+	/** Where the guide is for each quest under way, and for the focus quest. Other quests' guides are not needed yet. */
+	private Map<Quest, List<Integer>> guides(Map<Quest, Integer> started, Quest focus, Checker checker)
 	{
 		var guides = new HashMap<Quest, List<Integer>>();
-		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		WorldPoint at = location();
-		for (Quest quest : catalogue.quests)
+		var followed = new HashSet<>(started.keySet());
+		if (focus != null && focus.guide != null) followed.add(focus);
+		for (Quest quest : followed)
 		{
-			if (quest.guide == null || finished.contains(quest)) continue;
+			if (quest.guide == null) continue;
 			int value = started.getOrDefault(quest, 0);
 			for (int b = 0; b < quest.guide.size(); b++)
 			{
@@ -88,7 +96,7 @@ final class ProgressReader
 					var candidate = block.parts.get(p);
 					if (candidate.unknown) continue;
 					if (candidate.when == null) fallback = fallback < 0 ? p : fallback;
-					else if (candidate.rank < rank && holds(candidate.when, inventory, worn, bank, at))
+					else if (candidate.rank < rank && checker.holds(candidate.when))
 					{
 						rank = candidate.rank;
 						part = p;
@@ -102,25 +110,16 @@ final class ProgressReader
 		return guides;
 	}
 
-	private WorldPoint location()
-	{
-		Player player = client.getLocalPlayer();
-		return player == null ? null : WorldPoint.fromLocalInstance(client, player.getLocalLocation());
-	}
-
-	private Set<Step> checked(Map<Quest, Integer> started, Map<Integer, Integer> bank)
+	private Set<Step> checked(Map<Quest, Integer> started, Checker checker)
 	{
 		var checked = new HashSet<Step>();
-		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-		WorldPoint at = location();
 		started.forEach((quest, value) -> {
 			for (Step step : catalogue.steps(quest))
 			{
 				if (value > step.last) continue;
 				for (Step.Check check : step.done)
 				{
-					if (value >= check.from && holds(check, inventory, worn, bank, at))
+					if (value >= check.from && checker.holds(check))
 					{
 						checked.add(step);
 						break;
@@ -129,39 +128,6 @@ final class ProgressReader
 			}
 		});
 		return checked;
-	}
-
-	private boolean holds(Step.Check check, ItemContainer inventory, ItemContainer worn, Map<Integer, Integer> bank, WorldPoint at)
-	{
-		if (check.all != null) return check.all.stream().allMatch(part -> holds(part, inventory, worn, bank, at));
-		if (check.any != null) return check.any.stream().anyMatch(part -> holds(part, inventory, worn, bank, at));
-		if (check.not != null) return !holds(check.not, inventory, worn, bank, at);
-		if (check.area != null)
-		{
-			int[] a = check.area;
-			return at != null && at.getPlane() == a[4] && at.getX() >= a[0] && at.getY() >= a[1] && at.getX() <= a[2] && at.getY() <= a[3];
-		}
-		if (check.item != null)
-		{
-			String where = check.where == null ? "inv,worn,bank" : check.where;
-			int count = 0;
-			for (int item : check.items == null ? new int[]{check.item} : java.util.stream.IntStream.concat(
-				java.util.stream.IntStream.of(check.item), Arrays.stream(check.items)).toArray())
-			{
-				count += (where.contains("inv") ? count(inventory, item) : 0) + (where.contains("worn") ? count(worn, item) : 0)
-					+ (where.contains("bank") ? bank.getOrDefault(item, 0) : 0);
-			}
-			return count >= check.min;
-		}
-		int value = check.varbit != null ? client.getVarbitValue(check.varbit) : client.getVarpValue(check.varp);
-		if (check.ge != null) return value >= check.ge;
-		if (check.eq != null) return value == check.eq;
-		if (check.bit != null) return (value & check.bit) != 0;
-		if (check.gt != null) return value > check.gt;
-		if (check.lt != null) return value < check.lt;
-		if (check.le != null) return value <= check.le;
-		if (check.ne != null) return value != check.ne;
-		return check.in != null && Arrays.stream(check.in).anyMatch(x -> x == value);
 	}
 
 	private Map<Integer, Integer> carried()
@@ -175,11 +141,6 @@ final class ProgressReader
 				if (item.getId() >= 0 && item.getQuantity() > 0) carried.merge(item.getId(), item.getQuantity(), Integer::sum);
 		}
 		return carried;
-	}
-
-	private static int count(ItemContainer container, int item)
-	{
-		return container == null ? 0 : container.count(item);
 	}
 
 	private Map<Lamp, Integer> held(Map<Quest, Integer> started, Set<Quest> finished, boolean members)

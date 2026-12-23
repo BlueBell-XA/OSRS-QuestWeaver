@@ -1,7 +1,8 @@
 Quest Helper and other inherited source notices
 
-The quest data in this plugin was generated from a version of QuestWeaver that
-incorporates Quest Helper by Zoinkwiz and contributors.
+The quest data in this plugin, including the guide step text and conditions in
+route.json, was generated from Quest Helper by Zoinkwiz and contributors, through
+a version of QuestWeaver that incorporates it.
 The BSD 2-Clause redistribution terms and disclaimer are in LICENSE.
 The following notices are transcribed from the Java sources of that version.
 

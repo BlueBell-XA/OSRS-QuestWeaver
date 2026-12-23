@@ -33,18 +33,19 @@ class Progress
 
 	boolean done(Step step)
 	{
-		return passed(step) || checked.contains(step);
+		return passed(step) || checked.contains(step) || guided(step);
+	}
+
+	/** Whether the quest's guide, at this progress value, has moved past the guide step at this step's place. */
+	boolean guided(Step step)
+	{
+		var position = step.guide == null ? null : guides.get(step.quest);
+		return position != null && position.get(0) == step.guide[0] && position.get(1) > step.guide[1];
 	}
 
 	/** Whether the quest has moved past this step for good. */
 	boolean passed(Step step)
 	{
-		if (finished.contains(step.quest)) return true;
-		int value = started.getOrDefault(step.quest, Integer.MIN_VALUE);
-		if (step.guide == null || step.quest.guide == null) return value > step.last;
-		// The guide knows the quest's steps better than the progress value alone.
-		var position = guides.get(step.quest);
-		return value > step.quest.guide.get(step.guide[0]).last()
-			|| position != null && position.get(0) == step.guide[0] && position.get(1) > step.guide[1];
+		return finished.contains(step.quest) || started.getOrDefault(step.quest, Integer.MIN_VALUE) > step.last;
 	}
 }

@@ -10,8 +10,10 @@ To run them, compile them into the `com.questweaver.planner` package together wi
 
 `Agree` then sets two of the found signals at once and compares the full version's open steps with what the checks say.
 
-## Quest Helper guides (pilot)
+## Quest Helper guides
 
-`QhWalk` loads Quest Helper's guides from `main` the way Quest Helper's own tests do (compile it with `main`'s `MockedTest` and `MockedTestBase` from `runelite/src/test`). For each quest it writes the guide's steps per progress value, in the guide's sidebar order, with the condition Quest Helper uses to pick each step and the order it tests them in. Conditions it cannot express as data (dialogue, chat, widgets, and the guide's own choices) are marked `unknown`. Run `com.questhelper.QhWalk <guides.json> <QUEST,QUEST,...>`.
+`QhWalk` loads Quest Helper's guides from `main` the way Quest Helper's own tests do (compile it with `main`'s `MockedTest` and `MockedTestBase` from `runelite/src/test`). For each quest it writes the guide's steps per progress value, in the guide's sidebar order, with the condition Quest Helper uses to pick each step and the order it tests them in. Conditions on nearby NPCs, objects, ground items, widgets, messages and dialogue become watcher checks. The guide's own settings and choices, which never ask the game, become their default answer. The few it still cannot express are marked `unknown`. Run `com.questhelper.QhWalk <guides.json> <QUEST,QUEST,...>`.
 
 `merge_guides.py <route.json> <guides.json> <out.json>` adds those guides to `route.json` and links each step to the guide step at its place, so the step counts as done once the guide moves past it.
+
+`QhAgree` sets random game values and items, then compares each converted condition with Quest Helper's own answer (99.82% agree on 44,652 states; the rest are in Heroes' Quest and Murder Mystery).

@@ -10,13 +10,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.concurrent.CompletableFuture;
 import javax.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -40,6 +43,7 @@ import net.runelite.client.util.Text;
 	description = "Weaves your remaining quests into one route and shows where to use quest XP",
 	tags = {"quest", "route", "planner", "cape", "lamp", "xp"}
 )
+@Slf4j
 public class QuestWeaverPlugin extends Plugin implements Actions
 {
 	private static final String GROUP = QuestWeaverConfig.GROUP;
@@ -71,6 +75,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	@Inject
 	private SpriteManager sprites;
 
+	private CompletableFuture<Catalogue> loading;
 	private Catalogue catalogue;
 	private ProgressReader reader;
 	private Planner planner;
@@ -83,6 +88,8 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	private final Set<Skill> starred = EnumSet.noneOf(Skill.class);
 	/** Item counts from the last time the bank was open. */
 	private final Map<Integer, Integer> bank = new HashMap<>();
+	/** Messages and dialogue some guide steps watch for. */
+	private final Memory memory = new Memory();
 	private String profile;
 	private Progress planned;
 	private boolean planning;
@@ -90,13 +97,14 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	private boolean restart;
 	private int ticks;
 	private QuestHelperLink questHelper;
+	/** The quest the route starts with, whose guide is followed even before it starts. */
+	private Quest focus;
 
 	@Override
 	protected void startUp()
 	{
-		catalogue = new Catalogue(gson);
-		reader = new ProgressReader(client, catalogue);
-		planner = new Planner(catalogue);
+		// The data takes a moment to read, so it loads in the background while the client starts.
+		loading = CompletableFuture.supplyAsync(() -> new Catalogue(gson));
 		questHelper = new QuestHelperLink(eventBus::post, settings::openInQuestHelper);
 		panel = new QuestWeaverPanel(this, items, skills, sprites);
 		button = NavigationButton.builder().tooltip("QuestWeaver").icon(Theme.shieldImage()).priority(5).panel(panel).build();
@@ -108,18 +116,23 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 	protected void shutDown()
 	{
 		toolbar.removeNavigation(button);
-		planner.stop();
+		loading.cancel(false);
+		if (planner != null) planner.stop();
+		planner = null;
+		reader = null;
+		catalogue = null;
 	}
 
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		if (!loaded()) return;
 		String key = config.getRSProfileKey();
 		if (key == null || client.getLocalPlayer() == null) return;
 		if (!key.equals(profile)) signIn(key);
 		if (planning || ++ticks < TICKS_BETWEEN_READS && !changed) return;
 		ticks = 0;
-		Progress progress = reader.read(bank);
+		Progress progress = reader.read(bank, focus);
 		if (!changed && progress.equals(planned)) return;
 		planned = progress;
 		if (!progress.getFinished().contains(catalogue.quest(TUTORIAL)))
@@ -138,12 +151,39 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		restart = false;
 	}
 
+	/** Sets up the reader and planner once the data has loaded. */
+	private boolean loaded()
+	{
+		if (catalogue != null) return true;
+		if (!loading.isDone()) return false;
+		try
+		{
+			catalogue = loading.join();
+		}
+		catch (RuntimeException e)
+		{
+			log.error("QuestWeaver could not read its quest data", e);
+			loading = CompletableFuture.supplyAsync(() -> new Catalogue(gson));
+			return false;
+		}
+		reader = new ProgressReader(client, catalogue, memory);
+		planner = new Planner(catalogue);
+		return true;
+	}
+
 	private void finish(String key, Planner.Result result)
 	{
 		if (!key.equals(profile)) return;
 		planning = false;
 		if (result != null)
 		{
+			Quest next = result.getRoute().isEmpty() ? null : result.getRoute().get(0).quest;
+			if (next != focus)
+			{
+				// Follow the new quest's guide from the next read, before the quest has started.
+				focus = next;
+				changed = true;
+			}
 			questHelper.follow(result.getRoute().isEmpty() ? null : result.getRoute().get(0).quest);
 			SwingUtilities.invokeLater(() -> panel.update(result));
 		}
@@ -168,6 +208,25 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		for (Item item : event.getItemContainer().getItems())
 			if (item.getId() >= 0) bank.merge(item.getId(), item.getQuantity(), Integer::sum);
 		changed = true;
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		switch (event.getType())
+		{
+			case GAMEMESSAGE:
+			case ENGINE:
+			case SPAM:
+				memory.add(false, event.getMessage());
+				break;
+			case DIALOG:
+			case MESBOX:
+				memory.add(true, Text.sanitize(event.getMessage()));
+				break;
+			default:
+				break;
+		}
 	}
 
 	@Subscribe
@@ -196,7 +255,7 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 
 	private void signOut()
 	{
-		planner.cancel();
+		if (planner != null) planner.cancel();
 		profile = null;
 		planned = null;
 		planning = false;
@@ -204,6 +263,8 @@ public class QuestWeaverPlugin extends Plugin implements Actions
 		ticked.clear();
 		starred.clear();
 		bank.clear();
+		memory.clear();
+		focus = null;
 		questHelper.forget();
 		SwingUtilities.invokeLater(() -> panel.reset());
 	}

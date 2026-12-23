@@ -48,7 +48,7 @@ class ProgressReaderTest
 				default: return null;
 			}
 		});
-		return new ProgressReader(client, catalogue).read(bank);
+		return new ProgressReader(client, catalogue, new Memory()).read(bank);
 	}
 
 	private Lamp lamp(String name)
@@ -178,7 +178,7 @@ class ProgressReaderTest
 		assertTrue(now.get().startsWith("Bring Fred"), now.get());
 		var fred = catalogue.step("HELP_FRED");
 		assertNotNull(fred.guide, "our step is linked to the guide's hand-in");
-		assertFalse(read().passed(fred));
+		assertFalse(read().done(fred));
 	}
 
 	@Test

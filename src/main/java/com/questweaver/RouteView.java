@@ -121,7 +121,9 @@ final class RouteView extends JPanel
 			addRow(hero, prose(current.title, TEXT, new Font(Font.DIALOG, Font.BOLD, 15)));
 			addRow(hero, prose("◆ " + current.place, MUTED, new Font(Font.DIALOG, Font.ITALIC, 11)));
 			gap(hero);
-			addRow(hero, prose(current.text));
+			// The guide's own step is more precise than the route's, when the plugin knows which one the player is on.
+			var part = guidePart(current, result.getProgress());
+			addRow(hero, prose(part != null ? part : current.text));
 		}
 		// The game always reports a finished quest, and later quests depend on it.
 		boolean last = current != null && current.id.equals(current.quest.finish);
@@ -152,6 +154,14 @@ final class RouteView extends JPanel
 		refreshPage();
 		revalidate();
 		repaint();
+	}
+
+	private static String guidePart(Step step, Progress progress)
+	{
+		var position = step.quest.guide == null ? null : progress.getGuides().get(step.quest);
+		if (position == null || position.get(1) < 0) return null;
+		String text = step.quest.guide.get(position.get(0)).parts.get(position.get(1)).text;
+		return text.isEmpty() ? null : text;
 	}
 
 	/** The finer steps of the current quest stage, from the quest's Quest Helper guide. */

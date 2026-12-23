@@ -74,14 +74,16 @@ class RouteTest
 	/** Exactly one kind of check, with one test for a game value, and areas the right way round. */
 	private static void checkShape(Step.Check check, String where)
 	{
-		int kinds = (check.varbit != null ? 1 : 0) + (check.varp != null ? 1 : 0) + (check.item != null ? 1 : 0) + (check.area != null ? 1 : 0)
-			+ (check.all != null ? 1 : 0) + (check.any != null ? 1 : 0) + (check.not != null ? 1 : 0);
-		assertEquals(1, kinds, where);
-		int tests = (check.ge != null ? 1 : 0) + (check.eq != null ? 1 : 0) + (check.bit != null ? 1 : 0) + (check.in != null ? 1 : 0)
-			+ (check.gt != null ? 1 : 0) + (check.lt != null ? 1 : 0) + (check.le != null ? 1 : 0) + (check.ne != null ? 1 : 0);
-		assertEquals(check.varbit != null || check.varp != null ? 1 : 0, tests, where);
-		assertTrue(check.area == null || check.area.length == 5 && check.area[0] <= check.area[2] && check.area[1] <= check.area[3], where);
-		for (var part : check.all != null ? check.all : check.any != null ? check.any : java.util.List.<Step.Check>of()) checkShape(part, where);
+		Object[] kinds = {check.varbit, check.varp, check.item, check.area, check.all, check.any, check.not, check.of, check.npc,
+			check.talking, check.object, check.ground, check.widget, check.dialog, check.chat, check.instance, check.loaded};
+		assertEquals(1, java.util.Arrays.stream(kinds).filter(java.util.Objects::nonNull).count(), where);
+		Object[] tests = {check.ge, check.eq, check.bit, check.in, check.gt, check.lt, check.le, check.ne};
+		boolean value = check.varbit != null || check.varp != null || check.of != null;
+		assertEquals(value ? 1 : 0, java.util.Arrays.stream(tests).filter(java.util.Objects::nonNull).count(), where);
+		for (int[] area : new int[][]{check.area, check.within})
+			assertTrue(area == null || (area.length == 5 || area.length == 6) && area[0] <= area[2] && area[1] <= area[3], where);
+		var parts = check.all != null ? check.all : check.any != null ? check.any : check.of != null ? check.of : java.util.List.<Step.Check>of();
+		for (var part : parts) checkShape(part, where);
 		if (check.not != null) checkShape(check.not, where);
 	}
 
