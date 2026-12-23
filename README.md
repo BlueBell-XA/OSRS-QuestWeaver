@@ -5,17 +5,20 @@ Work towards your **Quest point cape** without planning every trip yourself. Que
 - **Route:** every step you have left, across all your quests, woven into one order. Jobs in the same area share a trip, so you walk and bank less than you would doing one quest at a time.
 - **Rewards:** which skills still hold back your quest cape, and where to put lamps and other choose-a-skill XP so they open your next quests.
 
-<img src="docs/sidebar.png" alt="The QuestWeaver sidebar: the Route tab on Sheep Shearer with its guide steps and bring list, the Route tab on Cook's Assistant with a bring list, and the Rewards tab with skill cards">
+<img src="docs/with-quest-helper.png" alt="QuestWeaver's Route tab beside the game, with Quest Helper highlighting the NPC for the same Children of the Sun step">
 
-*QuestWeaver's sidebar with example characters.*
+*QuestWeaver's route on the right, with Quest Helper marking the same step in the game.*
 
 ## Get started
 
-1. Install **QuestWeaver** from the Plugin Hub.
-2. Sign in and click the **QuestWeaver shield** in the RuneLite sidebar. Your route appears once you've left Tutorial Island.
-3. Open your bank once per session, so QuestWeaver knows which items you already have.
+**You'll also want Quest Helper.** QuestWeaver plans your route, and Quest Helper shows you each step in the game: it marks the NPCs, objects and paths you need. Install both from the Plugin Hub.
 
-QuestWeaver works best next to **Quest Helper**, which marks NPCs, objects and paths in the game world.
+1. Install **QuestWeaver** and **Quest Helper** from the Plugin Hub.
+2. Sign in and click the **QuestWeaver shield** in the RuneLite sidebar. Your route appears once you've left Tutorial Island.
+3. Open the quest that QuestWeaver shows under **NOW** in Quest Helper.
+4. Open your bank once per session, so QuestWeaver knows which items you already have.
+
+<img src="docs/sidebar.png" alt="The QuestWeaver sidebar: the Route tab on Sheep Shearer with its guide steps and bring list, the Route tab on Cook's Assistant with a bring list, and the Rewards tab with skill cards">
 
 ## Route
 
@@ -23,7 +26,8 @@ QuestWeaver works best next to **Quest Helper**, which marks NPCs, objects and p
 - **Guide steps** lists the quest's Quest Helper steps for this part of the quest. It shows how many are done, the one you're on, and what comes next.
 - **Bring** lists the items the step needs and where to get each one. Items you carry are marked **Have**, and items that were in your bank are marked **In bank**.
 - **Next** shows the step after this one.
-- **Woven quest steps** lists every step left, grouped under its quest. An open scroll marks a quest's last step. Steps you can't reach yet come last, with what they need, such as a skill level or another quest. Press **?** to see how far your current levels and rewards can take you, and what stops you next.
+- **Woven quest steps** lists every step you can do now, grouped under its quest. An open scroll marks a quest's last step. Press **?** to see how far your current levels and rewards can take you, and what stops you next.
+- **Blocked for now** appears when quests need more than you have yet. It says where your route stops and what you need to go further, such as a skill level, a combat level or more quest points, with the quests each one opens. **Show blocked steps** adds those steps to the end of the list, with what each one needs. The **Rewards** tab shows the quickest way to get there.
 
 Steps tick off by themselves as you play. QuestWeaver watches your quest progress, other game values, the items you carry, wear or had in your bank, where you're standing, nearby NPCs and objects, and game messages and dialogue.
 
@@ -43,9 +47,15 @@ Rewards plays your remaining quests forward from the XP you have now. It counts 
 
 On a free world, members' quests are hidden from the route. If your account has no membership, QuestWeaver aims for every free quest instead of the Quest point cape, and only suggests free skills for rewards.
 
+<img src="docs/free-account.png" width="301" alt="The Route tab for a free account: 6 of 47 free quest points, a note that the route covers every free quest, and Misthalin Mystery as the next step">
+
 ## Quest Helper
 
-When your route moves on to a different quest, QuestWeaver asks Quest Helper to open that quest's guide. Quest Helper doesn't accept these requests from other plugins yet ([Quest Helper pull request 2756](https://github.com/Zoinkwiz/quest-helper/pull/2756)), so for now, open the guide in Quest Helper yourself. To stop QuestWeaver sending the request, turn off **Open quests in Quest Helper** in QuestWeaver's settings.
+When your route moves on to a different quest, QuestWeaver asks Quest Helper to open that quest's guide, so you never have to switch quests by hand. Quest Helper doesn't accept these requests from other plugins yet, so for now, open the guide in Quest Helper yourself.
+
+**Help make it seamless.** The Quest Helper team has said they aren't sure players want this. If you'd like QuestWeaver and Quest Helper to switch quests together, say so: leave a comment on [Quest Helper pull request 2756](https://github.com/Zoinkwiz/quest-helper/pull/2756), or ask in the [RuneLite Discord](https://runelite.net/discord). It works in QuestWeaver as soon as Quest Helper adds it.
+
+To stop QuestWeaver sending the request, turn off **Open quests in Quest Helper** in QuestWeaver's settings.
 
 ## Good to know
 

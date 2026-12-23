@@ -34,6 +34,10 @@ final class RouteView extends JPanel
 	private final Pager bottomPager = new Pager();
 	private final Disclosure routeCard = new Disclosure("Woven quest steps", routeBody);
 	private List<Entry> entries = List.of();
+	private final JPanel blocked = column();
+	private final JButton showBlocked = button("Show blocked steps");
+	private boolean blockedShown;
+	private Planner.Result shownResult;
 	private int page;
 	private Step current;
 	private List<Object> shown;
@@ -85,12 +89,27 @@ final class RouteView extends JPanel
 		addRow(this, nextStop);
 		gap(this);
 		addRow(this, routeCard);
+		gap(this);
+		addRow(this, blocked);
+		showBlocked.addActionListener(event -> {
+			blockedShown = !blockedShown;
+			entries = entries(shownResult, blockedShown);
+			showBlocked.setText(blockedShown ? "Hide blocked steps" : "Show blocked steps");
+			if (blockedShown)
+			{
+				// Open the steps at the page where the blocked ones begin.
+				routeCard.setExpanded(true);
+				page = shownResult.getRoute().size() / PAGE_SIZE;
+			}
+			refreshPage();
+		});
 	}
 
 	void reset()
 	{
 		shown = null;
 		page = 0;
+		blockedShown = false;
 		routeCard.setExpanded(false);
 	}
 
@@ -147,8 +166,10 @@ final class RouteView extends JPanel
 			addRow(nextStop, section("Next", preview));
 		}
 
-		entries = entries(result);
+		shownResult = result;
+		entries = entries(result, blockedShown);
 		routeCard.setVisible(!entries.isEmpty());
+		updateBlocked(result);
 		intro.setText(intro(route, result.goal()));
 		updateJourney(result);
 		refreshPage();
@@ -235,16 +256,95 @@ final class RouteView extends JPanel
 		return items.getOrDefault(item.item, 0) >= item.qty || item.makes != null && items.getOrDefault(item.makes, 0) > 0;
 	}
 
-	private static List<Entry> entries(Planner.Result result)
+	/** The route, then the steps it cannot reach yet when the player asked to see them. */
+	private static List<Entry> entries(Planner.Result result, boolean withBlocked)
 	{
 		var entries = new ArrayList<Entry>();
 		for (Step step : result.getRoute())
 			entries.add(new Entry(step.quest, step.title, entries.isEmpty() ? State.CURRENT : State.UPCOMING, step.id.equals(step.quest.finish)));
+		if (!withBlocked) return entries;
 		var shown = new HashSet<String>();
 		result.getLocked().forEach((step, reason) -> {
 			if (shown.add(step.quest.id + reason)) entries.add(new Entry(step.quest, step.title + " · " + reason, State.LOCKED, false));
 		});
 		return entries;
+	}
+
+	/**
+	 * Where the route stops for now, and what would take it further. Levels, combat and quest points come first;
+	 * quests that only wait for those quests are counted.
+	 */
+	private void updateBlocked(Planner.Result result)
+	{
+		blocked.removeAll();
+		var locked = result.getLocked();
+		if (locked.isEmpty())
+		{
+			blockedShown = false;
+			return;
+		}
+		var causes = new java.util.LinkedHashMap<String, java.util.TreeSet<String>>();
+		var waiting = new java.util.TreeSet<String>();
+		locked.forEach((step, reason) -> {
+			if (reason.matches("needs (\\d+|combat level) .*") || reason.matches("needs \\d+ quest points"))
+				causes.computeIfAbsent(cause(reason), key -> new java.util.TreeSet<>()).add(step.quest.name);
+			else waiting.add(step.quest.name);
+		});
+		causes.values().forEach(waiting::removeAll);
+		JPanel body = paddedColumn();
+		int steps = result.getRoute().size();
+		addRow(body, prose(steps == 0 ? "Nothing more is open until you meet one of these:"
+			: String.format(Locale.ENGLISH, "Your route stops after %,d %s. To go further, you need:", steps, steps == 1 ? "step" : "steps"),
+			MUTED, SMALL));
+		gap(body);
+		// One heading per skill, with each level it needs and the quests at that level.
+		var groups = new java.util.TreeMap<String, java.util.TreeMap<Integer, java.util.TreeSet<String>>>();
+		causes.forEach((cause, quests) -> {
+			var level = java.util.regex.Pattern.compile("([A-Za-z]+) (\\d+)").matcher(cause);
+			if (level.matches()) groups.computeIfAbsent(level.group(1), key -> new java.util.TreeMap<>()).put(Integer.parseInt(level.group(2)), quests);
+			else groups.computeIfAbsent(cause, key -> new java.util.TreeMap<>()).put(-1, quests);
+		});
+		var ordered = new ArrayList<>(groups.entrySet());
+		ordered.sort(java.util.Comparator.comparingInt((java.util.Map.Entry<String, java.util.TreeMap<Integer, java.util.TreeSet<String>>> group) ->
+			-group.getValue().values().stream().mapToInt(java.util.Set::size).sum()).thenComparing(java.util.Map.Entry::getKey));
+		int shownGroups = 6;
+		for (var group : ordered.subList(0, Math.min(shownGroups, ordered.size())))
+		{
+			addRow(body, prose(group.getKey(), AMBER, STRONG));
+			group.getValue().forEach((level, quests) -> addRow(body, prose((level >= 0 ? "Level " + level + ": " : "")
+				+ String.join(", ", quests), MUTED, SMALL)));
+		}
+		if (ordered.size() > shownGroups)
+		{
+			var rest = ordered.subList(shownGroups, ordered.size()).stream().map(java.util.Map.Entry::getKey).collect(java.util.stream.Collectors.joining(", "));
+			addRow(body, prose("Also: " + rest + ".", MUTED, SMALL));
+		}
+		if (!waiting.isEmpty())
+		{
+			gap(body);
+			addRow(body, prose(waiting.size() + (waiting.size() == 1 ? " more quest waits" : " more quests wait")
+				+ " on those quests.", MUTED, SMALL));
+		}
+		gap(body);
+		addRow(body, prose("Rewards shows the quickest way to train for them.", MUTED, SMALL));
+		gap(body);
+		showBlocked.setText(blockedShown ? "Hide blocked steps" : "Show blocked steps");
+		showBlocked.setToolTipText("Add the steps you can’t reach yet to the end of Woven quest steps, with what each one needs.");
+		showBlocked.setMaximumSize(new Dimension(Integer.MAX_VALUE, showBlocked.getPreferredSize().height));
+		addRow(body, showBlocked);
+		var card = section("Blocked for now", body);
+		addRow(blocked, card);
+	}
+
+	/** A reason in a few words, such as "Magic 59". */
+	private static String cause(String reason)
+	{
+		var level = java.util.regex.Pattern.compile("needs (\\d+) (\\w+)").matcher(reason);
+		if (reason.startsWith("needs combat level")) return "Combat level " + reason.substring("needs combat level ".length());
+		if (reason.endsWith("quest points")) return reason.substring("needs ".length());
+		if (reason.contains("Attack and Strength")) return "Attack + Strength " + reason.replaceAll("\\D+", "") + " combined";
+		if (level.matches()) return level.group(2) + " " + level.group(1);
+		return Character.toUpperCase(reason.charAt(0)) + reason.substring(1);
 	}
 
 	private static String intro(List<Step> route, String goal)
@@ -253,7 +353,8 @@ final class RouteView extends JPanel
 		return String.format(Locale.ENGLISH, "Your plan for " + goal + ": %,d %s across %,d %s.\n\n"
 			+ "Steps from different quests are woven together, so jobs in the same area share a trip. "
 			+ "The aim is less walking than doing one quest at a time.\n\n"
-			+ "An open scroll marks the last step of a quest. Steps you can’t reach yet are at the end, with what they need.",
+			+ "An open scroll marks the last step of a quest. Steps you can’t reach yet are hidden. "
+			+ "The Blocked card below the steps says what they need.",
 			route.size(), route.size() == 1 ? "step" : "steps", quests, quests == 1 ? "quest" : "quests");
 	}
 
