@@ -43,6 +43,11 @@ gradle run
 
 The data files were generated from the full version of QuestWeaver by the exporter in `tools/export`, which also finds each step’s done-when checks and copies the Quest Helper guides.
 
-## Credits
+## Help and credits
+
+- The GitHub button at the top of the sidebar opens this page. [Report a bug or suggest an improvement](https://github.com/BlueBell-XA/OSRS-QuestWeaver/issues).
+- The cup button opens [QuestWeaver on Ko-fi](https://ko-fi.com/bluebell_downunder).
+
+### Credits
 
 The step data, including each quest’s guide steps and their conditions, was built from [Quest Helper](https://github.com/Zoinkwiz/quest-helper) by Zoinkwiz and contributors, under the BSD 2-Clause licence. See `LICENSE` and `COPYRIGHT-NOTICES`.

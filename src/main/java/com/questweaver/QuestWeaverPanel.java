@@ -12,10 +12,14 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.LinkBrowser;
 
 /** The sidebar. Use it on the Swing thread. */
 final class QuestWeaverPanel extends PluginPanel
 {
+	private static final String KOFI = "https://ko-fi.com/bluebell_downunder";
+	private static final String GITHUB = "https://github.com/BlueBell-XA/OSRS-QuestWeaver/tree/stripped-down-runelite-plugin";
 	private final Sprites sprites = new Sprites();
 	private final JPanel questPoints = column();
 	private final JTextArea message = prose("");
@@ -72,7 +76,19 @@ final class QuestWeaverPanel extends PluginPanel
 		}
 		JPanel masthead = new JPanel(new BorderLayout());
 		masthead.setBackground(BASE);
-		masthead.add(title, BorderLayout.NORTH);
+		JPanel links = new JPanel(new GridLayout(1, 2, 3, 0));
+		links.setOpaque(false);
+		links.add(link("kofi.png", "Support QuestWeaver on Ko-fi", KOFI));
+		links.add(link("github.png", "QuestWeaver on GitHub", GITHUB));
+		JPanel heading = new JPanel(new BorderLayout());
+		heading.setOpaque(false);
+		heading.setBorder(new EmptyBorder(0, 0, 0, GAP));
+		heading.add(title);
+		JPanel right = new JPanel(new GridBagLayout());
+		right.setOpaque(false);
+		right.add(links);
+		heading.add(right, BorderLayout.EAST);
+		masthead.add(heading, BorderLayout.NORTH);
 		masthead.add(tabs, BorderLayout.SOUTH);
 		add(masthead, BorderLayout.NORTH);
 
@@ -86,6 +102,19 @@ final class QuestWeaverPanel extends PluginPanel
 		styleScrollbar(scroll.getVerticalScrollBar());
 		add(scroll);
 		disconnected("Sign in to plan your route.");
+	}
+
+	/** A small square button that opens a web page in the player's browser. */
+	private static JButton link(String icon, String name, String url)
+	{
+		JButton button = new JButton(new ImageIcon(ImageUtil.loadImageResource(QuestWeaverPanel.class, icon)));
+		button(button);
+		button.setBorder(BorderFactory.createCompoundBorder(new javax.swing.border.LineBorder(STEEL, 1, true), new EmptyBorder(3, 3, 3, 3)));
+		button.setToolTipText(name);
+		button.getAccessibleContext().setAccessibleName(name);
+		button.setFocusPainted(false);
+		button.addActionListener(event -> LinkBrowser.browse(url));
+		return button;
 	}
 
 	void disconnected(String text)

@@ -1,0 +1,1 @@
+`make_icons.py` draws the sidebar's GitHub and Ko-fi buttons into `src/main/resources/com/questweaver`. The GitHub mark comes from GitHub's Octicons (MIT licence). Run `python make_icons.py ../../src/main/resources/com/questweaver` with Pillow installed.
