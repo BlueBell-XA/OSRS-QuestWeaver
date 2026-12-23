@@ -52,11 +52,22 @@ class PlannerTest
 	void aFreeAccountWorksTowardsEveryFreeQuest() throws Exception
 	{
 		var base = RouteTest.account(30, Map.of(), Set.of(catalogue.quest("LEARNING_THE_ROPES")));
-		var free = new Progress(Map.of(), base.getFinished(), base.getExperience(), 1, 357, false, true, Map.of(), Set.of(), Map.of(), Map.of(), Map.of());
+		// An X Marks the Spot lamp can go to any skill, members' skills included.
+		Lamp any = catalogue.lamps.stream().filter(lamp -> lamp.name.equals("X Marks the Spot lamp")).findFirst().orElseThrow();
+		var free = new Progress(Map.of(), base.getFinished(), base.getExperience(), 1, 357, false, true, Map.of(any, 1), Set.of(), Map.of(), Map.of(), Map.of());
 		var result = plan(free, Set.of(), Set.of());
 		assertTrue(result.getRoute().stream().allMatch(step -> step.quest.free));
 		assertEquals(Map.of(), result.getLocked(), "members' quests are left out, not listed as locked");
 		assertTrue(result.getRewards().getNeeds().stream().allMatch(need -> need.getQuest().free));
+		// A free account cannot put XP into members' skills, now or later.
+		var freeSkills = java.util.EnumSet.of(Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE, Skill.HITPOINTS, Skill.RANGED, Skill.PRAYER, Skill.MAGIC,
+			Skill.COOKING, Skill.WOODCUTTING, Skill.FISHING, Skill.FIREMAKING, Skill.CRAFTING, Skill.SMITHING, Skill.MINING, Skill.RUNECRAFT);
+		var choices = new java.util.ArrayList<>(result.getRewards().getUpcoming());
+		choices.addAll(result.getRewards().getReady());
+		assertFalse(choices.isEmpty());
+		for (var choice : choices)
+			for (var advice : java.util.List.of(choice.getSkills(), choice.getSpare(), choice.getKeep()))
+				assertTrue(freeSkills.containsAll(advice.keySet()), choice.getName() + " " + advice);
 		assertEquals("every free quest", result.goal());
 		assertEquals(catalogue.quests.stream().filter(quest -> quest.free).mapToInt(quest -> quest.points).sum(), result.getGoalPoints());
 		assertEquals(1, result.getPoints());

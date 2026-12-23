@@ -156,22 +156,23 @@ final class CapeRewards
 	 * @param questPoints points the player has now
 	 * @param held rewards available now
 	 * @param usable skills that this world lets the player put held rewards into
+	 * @param claimable skills that rewards from quests still to come can go to
 	 */
 	static Plan plan(Catalogue catalogue, Map<Skill, Integer> experience, Set<Quest> unfinished, int questPoints,
-		Map<Lamp, Integer> held, Set<Skill> usable, Set<Skill> preferred)
+		Map<Lamp, Integer> held, Set<Skill> usable, Set<Skill> claimable, Set<Skill> preferred)
 	{
-		var plan = new CapeJourney(catalogue, experience, unfinished, questPoints, held, usable, preferred, false, false).plan();
+		var plan = new CapeJourney(catalogue, experience, unfinished, questPoints, held, usable, claimable, preferred, false, false).plan();
 		boolean useToday = plan.ready.stream().anyMatch(choice -> !choice.keep.isEmpty());
 		if (useToday)
 		{
 			// Another needed skill may take the reward now, instead of keeping it until the next quest's skill is high enough.
-			var today = new CapeJourney(catalogue, experience, unfinished, questPoints, held, usable, preferred, true, false).plan();
+			var today = new CapeJourney(catalogue, experience, unfinished, questPoints, held, usable, claimable, preferred, true, false).plan();
 			useToday = today.costsNoMoreThan(plan);
 			if (useToday) plan = today;
 		}
 		if (plan.ready.stream().allMatch(choice -> choice.spare.isEmpty())) return plan;
 		// A reward in hand should not go spare while a later one opens a quest. Swap them if that costs the player nothing.
-		var handFirst = new CapeJourney(catalogue, experience, unfinished, questPoints, held, usable, preferred, useToday, true).plan();
+		var handFirst = new CapeJourney(catalogue, experience, unfinished, questPoints, held, usable, claimable, preferred, useToday, true).plan();
 		return handFirst.costsNoMoreThan(plan) ? handFirst : plan;
 	}
 }

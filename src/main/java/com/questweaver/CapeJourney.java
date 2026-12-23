@@ -120,6 +120,8 @@ final class CapeJourney
 	private final Set<Quest> claiming;
 	private final Set<Skill> preferred;
 	private final Set<Skill> usable;
+	/** Skills that rewards from quests still to come can go to. A free account cannot put XP into members' skills. */
+	private final Set<Skill> claimable;
 	/** Use rewards in hand whenever they are enough, even if later rewards would fit the gap more closely. */
 	private final boolean handFirst;
 	private final Map<Skill, Goal> goals = new EnumMap<>(Skill.class);
@@ -134,7 +136,7 @@ final class CapeJourney
 	private Journey journey;
 
 	CapeJourney(Catalogue catalogue, Map<Skill, Integer> experience, Set<Quest> unfinished, int questPoints,
-		Map<Lamp, Integer> held, Set<Skill> usable, Set<Skill> preferred,
+		Map<Lamp, Integer> held, Set<Skill> usable, Set<Skill> claimable, Set<Skill> preferred,
 		boolean useToday, boolean handFirst)
 	{
 		this.catalogue = catalogue;
@@ -145,6 +147,7 @@ final class CapeJourney
 		lockedAtStart.addAll(unfinished);
 		this.questPoints = questPoints;
 		this.usable = usable;
+		this.claimable = claimable;
 		this.preferred = Set.copyOf(preferred);
 		for (var quest : open)
 			quest.levels.forEach((skill, level) -> {
@@ -255,7 +258,7 @@ final class CapeJourney
 		for (var award : catalogue.awards)
 			if (award.source == quest)
 				for (int i = 0; i < award.count; i++)
-					earn(new Reward(null, award, award.xp, award.level, allowed(award.skills, xp.keySet())));
+					earn(new Reward(null, award, award.xp, award.level, allowed(award.skills, claimable)));
 	}
 
 	/** Skill levels that keep this quest from being finished. */

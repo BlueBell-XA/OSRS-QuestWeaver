@@ -118,12 +118,14 @@ final class Planner
 		// A free account works towards every free quest instead of the cape.
 		if (progress.isFreeAccount()) unfinished.removeIf(quest -> !quest.free);
 		var usable = progress.isMembers() ? EnumSet.allOf(Skill.class) : FREE_SKILLS;
+		// A members account on a free world can still claim later rewards on a members world. A free account cannot.
+		var claimable = progress.isFreeAccount() ? FREE_SKILLS : EnumSet.allOf(Skill.class);
 		// The reward plan takes the longest and depends on few inputs, so most plans can reuse the last one.
-		var inputs = List.of(progress.getExperience(), unfinished, progress.getQuestPoints(), progress.getHeld(), usable, starred);
+		var inputs = List.of(progress.getExperience(), unfinished, progress.getQuestPoints(), progress.getHeld(), usable, claimable, starred);
 		if (!inputs.equals(rewardInputs))
 		{
 			rewardPlan = CapeRewards.plan(catalogue, progress.getExperience(), unfinished, progress.getQuestPoints(),
-				progress.getHeld(), usable, starred);
+				progress.getHeld(), usable, claimable, starred);
 			rewardInputs = inputs;
 		}
 		var rewards = rewardPlan;
