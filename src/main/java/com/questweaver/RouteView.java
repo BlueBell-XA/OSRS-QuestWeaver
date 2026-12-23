@@ -34,7 +34,9 @@ final class RouteView extends JPanel
 	private final Pager bottomPager = new Pager();
 	private final Disclosure routeCard = new Disclosure("Woven quest steps", routeBody);
 	private List<Entry> entries = List.of();
-	private final JPanel blocked = column();
+	private final JPanel blockedBody = paddedColumn();
+	/** Closed until the player opens it, like Woven quest steps. */
+	private final Disclosure blocked = new Disclosure("Blocked for now", blockedBody);
 	private final JButton showBlocked = button("Show blocked steps");
 	private boolean blockedShown;
 	private Planner.Result shownResult;
@@ -90,6 +92,8 @@ final class RouteView extends JPanel
 		gap(this);
 		addRow(this, routeCard);
 		gap(this);
+		blocked.describe("Show or hide where your route stops and what you need to go further.");
+		blocked.setVisible(false);
 		addRow(this, blocked);
 		showBlocked.addActionListener(event -> {
 			blockedShown = !blockedShown;
@@ -111,6 +115,7 @@ final class RouteView extends JPanel
 		page = 0;
 		blockedShown = false;
 		routeCard.setExpanded(false);
+		blocked.setExpanded(false);
 	}
 
 	void update(Planner.Result result)
@@ -276,8 +281,9 @@ final class RouteView extends JPanel
 	 */
 	private void updateBlocked(Planner.Result result)
 	{
-		blocked.removeAll();
+		blockedBody.removeAll();
 		var locked = result.getLocked();
+		blocked.setVisible(!locked.isEmpty());
 		if (locked.isEmpty())
 		{
 			blockedShown = false;
@@ -291,7 +297,7 @@ final class RouteView extends JPanel
 			else waiting.add(step.quest.name);
 		});
 		causes.values().forEach(waiting::removeAll);
-		JPanel body = paddedColumn();
+		JPanel body = blockedBody;
 		int steps = result.getRoute().size();
 		addRow(body, prose(steps == 0 ? "Nothing more is open until you meet one of these:"
 			: String.format(Locale.ENGLISH, "Your route stops after %,d %s. To go further, you need:", steps, steps == 1 ? "step" : "steps"),
@@ -332,8 +338,6 @@ final class RouteView extends JPanel
 		showBlocked.setToolTipText("Add the steps you can’t reach yet to the end of Woven quest steps, with what each one needs.");
 		showBlocked.setMaximumSize(new Dimension(Integer.MAX_VALUE, showBlocked.getPreferredSize().height));
 		addRow(body, showBlocked);
-		var card = section("Blocked for now", body);
-		addRow(blocked, card);
 	}
 
 	/** A reason in a few words, such as "Magic 59". */
